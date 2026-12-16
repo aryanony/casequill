@@ -1,0 +1,6 @@
+{
+  "name": "CaseQuill",
+  "description": "Mobile-first, offline-capable clinical documentation, learning, and presentation workspace for medical students, interns, and doctors. Synthetic-data prototype with AI disabled.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

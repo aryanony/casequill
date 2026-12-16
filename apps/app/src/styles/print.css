@@ -1,0 +1,49 @@
+/* Clean A4 Clinical Print Rules (PRD Section 4.8)
+ * Hides all app navigation, headers, toolbars, and buttons.
+ * Prints ONLY the deterministic Case Sheet or 30-Second Viva Cue Card.
+ */
+#casequill-print-document {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 16mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #172b36 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  nav,
+  aside,
+  header,
+  footer,
+  button {
+    display: none !important;
+  }
+
+  #casequill-app-shell {
+    display: none !important;
+  }
+
+  #casequill-print-document {
+    display: block !important;
+    width: 100% !important;
+    color: #172b36 !important;
+    background: #ffffff !important;
+  }
+
+  #casequill-print-document .print-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 10pt;
+  }
+}

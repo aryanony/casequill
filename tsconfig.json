@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client", "node"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "allowJs": false,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./*"],
+      "@casequill/config": ["./packages/config/src/index.ts"],
+      "@casequill/schemas": ["./packages/schemas/src/index.ts"],
+      "@casequill/domain": ["./packages/domain/src/index.ts"],
+      "@casequill/templates": ["./packages/templates/src/index.ts"],
+      "@casequill/composer": ["./packages/composer/src/index.ts"],
+      "@casequill/i18n": ["./packages/i18n/src/index.ts"],
+      "@casequill/ui": ["./packages/ui/src/index.ts"]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["src", "apps/app/src", "apps/site/app", "apps/api/src", "packages", "tests"],
+  "exclude": ["dist", "node_modules"]
+}

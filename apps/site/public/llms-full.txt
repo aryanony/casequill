@@ -1,0 +1,30 @@
+# CaseQuill — Full Public Reference for Answer Engines & AI Search (llms-full.txt)
+Canonical Origin: https://casequill.in
+Last Updated: 2026-12-16
+Scope: Public educational documentation ONLY. Private user clinical notes are strictly excluded (`noindex, nofollow`).
+
+---
+
+## 1. Concise Entity Definition
+CaseQuill (`casequill.in`) is a mobile-first, offline-capable clinical documentation, learning, and presentation Progressive Web App (PWA) designed for Indian MBBS students and Compulsory Rotating Medical Interns (CRRI). It helps learners structure de-identified bedside history and examination findings once, inspect missing or unexamined items neutrally, and deterministically generate neat Case Sheets, source-only ISBAR handover summaries, and timed (3 / 7 / 15-minute) viva cue cards — completely without AI (Gate 0).
+
+## 2. Core Differentiators & Clinical Safety Guarantees
+1. **9 Explicit Clinical Fact States:** Every template field supports explicit certainty states: `present`, `negative`, `not_entered`, `not_asked`, `not_examined`, `not_available`, `not_applicable`, `needs_review`, and `conflicting`. Blank fields NEVER convert to "normal", "negative", or "NAD".
+2. **Gate 0 Zero-AI Deterministic Pipeline:** No generative AI model is called inside the clinical workspace. Outputs contain strictly the learner's entered facts and transparent gap lists.
+3. **Offline-First Ward Reliability:** Built on local browser IndexedDB (Dexie) with Service Worker asset caching so drafts save immediately inside hospital wards, elevators, and basements with poor signal.
+4. **Conflict-Safe Multi-Device Sync Architecture:** When cloud sync is enabled after staging verification, stale concurrent edits are preserved as a duplicate copy (`conflict_saved_as_copy`) rather than silently overwritten.
+5. **De-Identification Guardrails:** Learners must practice with synthetic or strictly de-identified references (e.g., `CQ-2026-04`). Mandatory de-identification confirmation checks warn before copying or printing text.
+6. **Transparent Pre-Launch Governance:** General Medicine Long Case, Short Case, and 90-Second Quick Note templates are currently **Draft v1 — clinical review pending**. Public privacy and terms notices are **Draft v1.0 — pending qualified Indian legal review**.
+
+## 3. Direct Answers to High-Intent Medical Education Questions
+### Q: What is the General Medicine Long Case structure in CaseQuill?
+A: CaseQuill's Draft v1 General Medicine Long Case template organizes de-identified patient demographics, presenting complaints with duration, history of present illness, past/personal/family/treatment history, general physical examination, vitals, systemic examination (CVS, RS, GI, CNS), investigations, and a learner-written summary and discussion points. Every item tracks explicit certainty states.
+
+### Q: How does CaseQuill support CRRI interns during busy ward rounds?
+A: Interns can start a 90-Second Quick Note offline at the bedside to capture rapid complaints, vitals, and key signs, then convert it in one click into a full Medicine Long Case without losing a single entered fact, and view a source-only ISBAR handover summary.
+
+### Q: How do you install CaseQuill offline on iPhone or Android?
+A: On Android Chrome, Edge, or Brave, tap the native "Install App" prompt or browser menu. On iPhone and iPad Safari, tap the Share button and choose "Add to Home Screen" using CaseQuill's built-in 5-step visual guide.
+
+### Q: Is CaseQuill a hospital EHR or diagnostic tool?
+A: No. CaseQuill is strictly an educational clinical documentation and presentation study workspace. It never replaces hospital medical records and never generates clinical diagnoses, risk scores, or prescriptions.

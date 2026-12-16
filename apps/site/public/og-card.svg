@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="CaseQuill — Clinical Documentation and Learning Workspace">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B171D" />
+      <stop offset="60%" stop-color="#084E4A" />
+      <stop offset="100%" stop-color="#0F6B66" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect x="64" y="56" width="1072" height="518" rx="28" fill="#112028" fill-opacity="0.88" stroke="#72C8C0" stroke-opacity="0.35" stroke-width="2" />
+  <rect x="112" y="108" width="64" height="64" rx="16" fill="#0F6B66" />
+  <text x="144" y="150" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="28" font-weight="700">CQ</text>
+  <text x="196" y="138" fill="#FFFFFF" font-family="Manrope, Inter, system-ui, sans-serif" font-size="30" font-weight="700">CaseQuill</text>
+  <text x="196" y="166" fill="#72C8C0" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600">casequill.in · Educational Clinical Documentation Workspace</text>
+
+  <text x="112" y="256" fill="#FFFFFF" font-family="Manrope, Inter, system-ui, sans-serif" font-size="50" font-weight="700">Bedside clinical notes that</text>
+  <text x="112" y="318" fill="#FFFFFF" font-family="Manrope, Inter, system-ui, sans-serif" font-size="50" font-weight="700">never pretend blank is normal.</text>
+
+  <text x="112" y="382" fill="#D2F2EE" font-family="Inter, system-ui, sans-serif" font-size="24">Structured Medicine Long &amp; Short Cases · Source-Only ISBAR · Timed Viva Cue Cards</text>
+
+  <g font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600">
+    <rect x="112" y="438" width="290" height="52" rx="12" fill="#084E4A" stroke="#72C8C0" stroke-opacity="0.45" />
+    <text x="257" y="470" text-anchor="middle" fill="#E6F3F1">9 Explicit Clinical Fact States</text>
+
+    <rect x="422" y="438" width="260" height="52" rx="12" fill="#084E4A" stroke="#72C8C0" stroke-opacity="0.45" />
+    <text x="552" y="470" text-anchor="middle" fill="#E6F3F1">Offline-First Ward PWA</text>
+
+    <rect x="702" y="438" width="320" height="52" rx="12" fill="#084E4A" stroke="#72C8C0" stroke-opacity="0.45" />
+    <text x="862" y="470" text-anchor="middle" fill="#E6F3F1">Zero AI (Gate 0) · Non-Diagnostic</text>
+  </g>
+</svg>

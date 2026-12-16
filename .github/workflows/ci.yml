@@ -1,0 +1,52 @@
+name: CaseQuill CI & Staging Verification
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run unit, integration, security, and concurrency tests
+        run: npm run test
+      - name: Build private PWA bundle
+        run: npm run build
+      - name: Verify zero server secrets or AI SDK leaked into client bundle
+        run: |
+          if grep -rnIE "SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET|@google/genai|GEMINI_API_KEY" dist/assets/; then
+            echo "ERROR: Forbidden secret or AI SDK reference found in dist/assets/"
+            exit 1
+          fi
+          echo "PASS: Client bundle free of server secrets and AI SDK references."
+
+  staging-db-verify:
+    needs: verify
+    if: github.ref == 'refs/heads/staging' && secrets.STAGING_DATABASE_URL != ''
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL client & pgTAP runner
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client libtap-parser-sourcehandler-pgtap-perl
+      - name: Verify staging schema, RLS & triggers
+        env:
+          CASEQUILL_ENV: staging
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: node scripts/verify-staging-migration.mjs
+      - name: Run pgTAP RLS security tests against staging DB
+        env:
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: pg_prove "$STAGING_DATABASE_URL" supabase/tests/0001_rls_security.pgtap.sql

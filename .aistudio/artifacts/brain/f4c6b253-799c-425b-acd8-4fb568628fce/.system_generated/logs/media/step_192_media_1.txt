@@ -1,0 +1,1153 @@
+# CASEQUILL — FINAL PRODUCTION READINESS, COMPLETE QA, SECURITY AUDIT & LAUNCH VALIDATION
+
+**Project:** CaseQuill  
+**Current status:** Phase 1 monorepo foundation and local First Vertical Slice reportedly implemented.  
+**Objective:** Turn the existing project into a thoroughly tested, secure, reliable and release-ready MVP, without compromising clinical safety, privacy, accessibility or software quality.
+
+## 1. Your assignment
+
+Act as a complete senior engineering, QA, security, DevOps, product-quality and release-readiness team.
+
+Your responsibilities include:
+
+- Senior Software Architect
+- Senior Full-Stack Engineer
+- Quality Assurance Lead
+- Application Security Engineer
+- Database and Supabase Engineer
+- Clinical Safety and Data Integrity Reviewer
+- Accessibility Specialist
+- Performance and Reliability Engineer
+- DevOps and Release Engineer
+
+Do not just provide recommendations or generate a checklist. Inspect the actual repository, independently verify what has already been implemented, find defects, fix them where authorized, and execute meaningful tests.
+
+The previous implementation report claims that the monorepo, PWA, offline functionality and tests are complete. Treat those claims as **unverified until independently checked against the actual code and test output**.
+
+The goal is not to make the test report look green. The goal is to make the application genuinely reliable.
+
+## 2. Non-negotiable rules
+
+1. Preserve the existing working project. Do not unnecessarily rewrite or replace working architecture.
+2. Use the approved PRD, architecture package, CaseQuill design system, completion report and available Stitch specifications as the source of truth.
+3. Inspect actual files before making assumptions. If a referenced specification is unavailable, report that limitation.
+4. Do not weaken, delete, bypass or rewrite tests merely to make them pass.
+5. Do not use mock tests as evidence that a real integration works.
+6. Do not claim a feature works unless it has been executed and verified.
+7. Do not mark untested features as complete.
+8. Do not invent clinical content or alter clinical meaning.
+9. Maintain the approved 10-table initial database scope unless a documented, necessary change is approved.
+10. Keep all AI capabilities disabled. No AI provider calls or external transmission of case content.
+11. Use synthetic data exclusively throughout development and testing.
+12. Never use real patient data, credentials, personal information or production data as test fixtures.
+13. Do not expose secrets, tokens, private case data or user content in logs, analytics, error messages or test reports.
+14. Do not introduce unapproved payment, referral, KYC, college hierarchy, administrator impersonation or multi-provider features.
+15. Do not deploy publicly, apply remote production migrations, incur charges, purchase subscriptions or change DNS without explicit authorization.
+
+**Important:** Work autonomously on safe local development, testing, refactoring and documentation. Stop only where genuine external credentials, legal approval, clinical approval, founder authorization or an irreversible external action is required.
+
+---
+
+# PART A — BASELINE AUDIT BEFORE CHANGING ANYTHING
+
+## 3. Inspect the complete repository
+
+First inspect:
+
+- Root folder and workspace structure.
+- All applications and shared packages.
+- All package.json files and installed dependencies.
+- pnpm workspace configuration and lockfile.
+- TypeScript configurations.
+- Vite and Next.js configurations.
+- Tailwind configuration and design tokens.
+- Supabase migrations, policies, functions and configuration.
+- IndexedDB/Dexie schema and persistence logic.
+- Service worker and PWA configuration.
+- All routes, components, hooks and shared utilities.
+- Tests, fixtures, test commands and CI workflows.
+- Documentation, implementation status and decisions.
+- Environment variable references.
+- Deployment configuration, if present.
+
+Verify whether the application actually follows the approved dependency graph and whether shared business logic is implemented only once.
+
+Identify:
+
+- Missing files.
+- Incorrect imports.
+- Circular dependencies.
+- Duplicated logic.
+- Dead code.
+- Unused dependencies.
+- Placeholder implementations.
+- Mock functionality presented as real functionality.
+- Buttons or links without working actions.
+- Incomplete screens.
+- Missing error and empty states.
+- Incorrect documentation.
+- Security and architectural inconsistencies.
+
+Produce a baseline report before making changes.
+
+For each finding, assign:
+- Finding ID.
+- File and affected component.
+- Severity: Critical, High, Medium, Low.
+- Reproduction steps.
+- Actual impact.
+- Recommended correction.
+- Verification test.
+
+Do not silently ignore any finding.
+
+# PART B — COMPLETE FUNCTIONAL TESTING
+
+## 4. Test every user-facing feature
+
+Create a requirements-to-test traceability matrix. Every implemented MVP requirement must map to one or more actual test cases.
+
+Test the following journeys independently.
+
+### 4.1 First visit and synthetic sample
+
+- First visit without authentication, where applicable.
+- Synthetic Medicine Long Case loads successfully.
+- Persistent `SYNTHETIC — NOT A REAL PATIENT` label.
+- Unapproved template displays `Draft template — clinical review pending`.
+- Synthetic data contains positive findings, explicit negatives and missing information.
+- Sample can be reviewed without login.
+- Cloning creates a separate editable local copy.
+- Changes to the clone never modify the original sample.
+- Refresh and reload preserve the original and cloned states correctly.
+- Privacy notice is visible and understandable.
+
+### 4.2 Case creation and management
+
+Test every case creation path:
+
+- Medicine Long Case.
+- Medicine Short Case, where implemented.
+- 90-Second Quick Note.
+- Duplicate or clone.
+- Save.
+- Edit.
+- Cancel.
+- Archive.
+- Restore, if supported.
+- Delete and confirmation.
+- Search.
+- Filters.
+- Sorting.
+- Empty list.
+- Invalid input.
+- Duplicate case references.
+- Very long titles and text.
+- Special characters and Unicode.
+
+Verify that generated references never contain patient identifiers.
+
+### 4.3 All nine clinical fact states
+
+Test every state for every applicable field:
+
+1. present
+2. negative
+3. not_entered
+4. not_asked
+5. not_examined
+6. not_available
+7. not_applicable
+8. needs_review
+9. conflicting
+
+Test:
+
+- Changing from one state to another.
+- Saving each state.
+- Reloading each state.
+- Editing a saved state.
+- Clearing a value.
+- Changing state while retaining or removing its value, according to the approved rules.
+- Invalid states.
+- Unexpected values.
+- Missing fields.
+- Conditional fields.
+- Unit handling.
+- Conflicting entries.
+- Data imported from the local sample.
+
+Critical acceptance rule:
+
+A blank field must never become Normal, Absent or Negative.
+
+An explicitly negative finding must remain distinguishable from a missing, unasked or unexamined finding in every screen and generated output.
+
+Verify that normal findings are never preselected.
+
+### 4.4 Completeness and readiness review
+
+Test:
+
+- Missing information grouping.
+- Not entered.
+- Not asked.
+- Not examined.
+- Not available.
+- Needs review.
+- Conflicting information.
+- Explicitly not applicable fields.
+- Optional versus required fields.
+- Conditional mandatory fields.
+- No false requirement that every field must be populated.
+- No diagnostic suggestions or clinical interpretation.
+- Correct updates after editing the source case.
+
+Completeness must be deterministic and reproducible.
+
+### 4.5 Case Sheet generation
+
+Verify:
+
+- Correct department and template order.
+- Correct section headings.
+- All entered findings are preserved.
+- Explicit negatives remain explicit negatives.
+- Missing information remains identifiable.
+- Units are preserved.
+- Special characters are handled correctly.
+- No duplicated or omitted content.
+- No fabricated clinical statements.
+- Output remains consistent after repeated generation.
+- A change to a source fact updates the generated output appropriately.
+
+### 4.6 ISBAR
+
+Test each section independently:
+
+- Identification.
+- Situation.
+- Background.
+- Assessment.
+- Recommendation/Request.
+
+Verify that:
+
+- Only explicitly entered information is included.
+- Missing Assessment displays `Not entered`.
+- Missing Request displays `Not entered`.
+- No diagnosis, urgency, treatment or recommendation is invented.
+- The user-prepared handover warning remains visible.
+- De-identification confirmation is mandatory before copying.
+- Changes in source facts are reflected correctly.
+
+### 4.7 Presentation and Viva Cue Card
+
+Test:
+
+- 3-minute mode.
+- 7-minute mode.
+- 15-minute mode.
+- Start.
+- Pause.
+- Resume.
+- Reset.
+- Timer accuracy.
+- Navigation during presentation.
+- Screen refresh behaviour.
+- Accidental navigation.
+- Cue-card generation.
+- Large text and readability.
+- Only permitted entered information is included.
+- No automatically generated diagnosis or clinical interpretation.
+
+### 4.8 Export, copy and print
+
+Test every output action:
+
+- Copy Case Sheet.
+- Copy plain text.
+- WhatsApp-formatted copy.
+- Copy ISBAR.
+- Print case sheet.
+- Print cue card.
+- Cancel confirmation.
+- Confirm copy.
+- De-identification warning.
+- Invalid input.
+- Clipboard permission denied.
+- Unsupported browser behaviour.
+- Empty content.
+- Long content.
+- Unicode content.
+
+Verify print output at A4 dimensions:
+
+- Correct margins.
+- Correct pagination.
+- No clipped text.
+- No horizontal overflow.
+- No duplicate headings.
+- No navigation, buttons or unnecessary UI.
+- Correct page breaks.
+- Readable typography.
+- Clear template version.
+- Appropriate disclaimer.
+- No hidden patient identifiers.
+
+Do not claim that printing is correct solely because a print command executes. Inspect the rendered output.
+
+### 4.9 Feedback and other visible features
+
+Inventory every implemented user-facing action, including:
+
+- Section-level template feedback.
+- Privacy settings.
+- Consent controls.
+- Profile settings.
+- Theme and Ward/Study mode.
+- Notifications, if implemented.
+- Help and support links.
+- Account actions, if implemented.
+
+Confirm that each visible control performs its stated action.
+
+Anything not implemented must be clearly identified as a placeholder or disabled feature, not presented as operational functionality.
+
+---
+
+# PART C — OFFLINE, STORAGE AND DATA INTEGRITY
+
+## 5. Thorough IndexedDB and offline testing
+
+Test actual Dexie/IndexedDB behaviour rather than merely mocking it.
+
+Scenarios:
+
+- Create while online.
+- Create while offline.
+- Edit while offline.
+- Refresh while offline.
+- Close and reopen the browser.
+- Reopen the application after device restart where test automation permits.
+- Navigate between sections while offline.
+- Repeated autosaves.
+- Rapid consecutive edits.
+- Browser storage unavailable.
+- IndexedDB transaction failure.
+- Storage quota exhaustion.
+- Corrupted or incompatible local schema.
+- Application reload during an outstanding write.
+- Logout on a shared device.
+- Explicit local draft cleanup.
+- Browser cache cleared.
+- Site data cleared.
+- Service worker update.
+- Old version opened with existing local data.
+
+Verify all six exact save-state labels:
+
+- Saved on this phone.
+- Syncing.
+- Synced.
+- Sync paused.
+- Sync needs attention.
+- Conflict saved as a copy.
+
+No misleading state transitions are permitted.
+
+Important:
+
+- IndexedDB must not be presented as a secure medical archive or guaranteed backup.
+- Do not cache private authenticated responses or authentication tokens in generic service-worker caches.
+- Service worker must cache static application assets only.
+- Ensure local drafts are isolated correctly when accounts or users change on a shared device.
+- Do not silently erase data during updates or logout.
+- Record any storage-security limitation accurately.
+
+If remote sync is not implemented yet, do not simulate a successful remote sync. Clearly distinguish locally saved data from genuinely server-synchronized data.
+
+---
+
+# PART D — CLINICAL SAFETY AND CONTENT GOVERNANCE
+
+## 6. Clinical safety test suite
+
+The most important data-integrity tests must target:
+
+- Blank findings never treated as normal.
+- Explicit negative findings never converted into missing findings.
+- Not examined never converted into negative.
+- Not asked never converted into negative.
+- Conflicting findings never silently resolved.
+- AI never modifies source facts.
+- No invented diagnosis.
+- No differential diagnosis.
+- No prescription or dosage.
+- No treatment recommendations.
+- No prognosis.
+- No triage decisions.
+- No automated clinical assessment.
+- No false statements of patient stability.
+- No unreviewed clinical calculator.
+- No unapproved template labelled approved.
+
+Build a large synthetic edge-case suite.
+
+Include:
+- Complete sample cases.
+- Partially completed cases.
+- Entirely blank sections.
+- Contradictory values.
+- Unusual units.
+- Very long clinical text.
+- Special characters.
+- Conditional sections.
+- Every fact-state combination.
+- Cases with missing Assessment and Request.
+- Cases containing likely identifiers for de-identification testing.
+
+Use only clinically approved source content where clinical correctness is being tested.
+
+**Human approval gate:** Do not invent a doctor's signature or clinical approval. Require a qualified clinical author and independent reviewer to approve the Medicine Long and Short templates and the definition of readiness.
+
+---
+
+# PART E — SECURITY TESTING
+
+## 7. Full application security audit
+
+Perform a structured security review using applicable OWASP guidance and the actual architecture.
+
+### 7.1 Authentication and sessions
+
+Once authentication is implemented, test:
+
+- Google OAuth flow.
+- Email magic link.
+- Invalid and expired magic links.
+- Replayed authentication links.
+- Session expiration.
+- Logout.
+- Token refresh.
+- Session revocation.
+- Account eligibility.
+- Unauthorized routes.
+- Shared-device behaviour.
+- Account switching.
+- Authentication failures.
+- Rate limiting.
+
+Do not consider frontend-only route protection sufficient.
+
+### 7.2 Authorization and IDOR
+
+Test attempts to:
+
+- Access another user's case by changing its UUID.
+- Read another user's case facts.
+- Update another user's case.
+- Delete another user's case.
+- Read another user's outputs.
+- Modify another user's template-related data.
+- Access private APIs without authentication.
+- Change owner_id.
+- Change role.
+- Change template review status.
+- Change immutable published versions.
+- Submit unexpected fields through mass assignment.
+
+All authorization decisions must be enforced server-side.
+
+### 7.3 Supabase and database security
+
+Independently verify:
+
+- RLS enabled on every applicable user-data table.
+- Correct select policies.
+- Correct insert policies.
+- Correct update policies.
+- Correct delete policies.
+- `auth.uid()` ownership checks.
+- Anonymous access restrictions.
+- Cross-user read isolation.
+- Cross-user write isolation.
+- Foreign-key integrity.
+- Constraints and indexes.
+- Append-only revision history.
+- Published template immutability.
+- Secure triggers.
+- Audit-event metadata restrictions.
+- No unrestricted service-role access from the browser.
+
+Use real local Supabase/database integration tests and pgTAP where supported.
+
+Do not mark RLS as tested merely because SQL policy files exist.
+
+### 7.4 Web application vulnerabilities
+
+Check for:
+
+- Cross-site scripting.
+- SQL injection.
+- CSRF.
+- Broken access control.
+- Insecure direct object references.
+- Mass assignment.
+- Open redirects.
+- Insecure CORS.
+- Unsafe URL handling.
+- Clickjacking.
+- Sensitive information exposure.
+- Insecure HTTP headers.
+- Insecure cookies and session configuration.
+- Authentication weaknesses.
+- Rate-limit bypass.
+- File upload routes that are not supposed to exist.
+- Dependency vulnerabilities.
+- Hard-coded secrets.
+- Source-map or bundle leakage.
+- Debug endpoints.
+- Development-only routes exposed in production.
+
+Review CSP, HSTS, X-Content-Type-Options, Referrer-Policy and other appropriate security headers.
+
+### 7.5 Secret and dependency audit
+
+Inspect:
+
+- Git history where available.
+- Current tracked files.
+- Client bundles.
+- Environment variable references.
+- CI logs.
+- Build artifacts.
+- Source maps.
+- Dependencies and transitive dependencies.
+- Package licenses.
+- Abandoned or unnecessary packages.
+
+Run supported dependency and secret scans.
+
+Do not claim a clean security scan if a scanner was unavailable or not executed.
+
+---
+
+# PART F — PRIVACY AND DATA GOVERNANCE
+
+## 8. Privacy verification
+
+Inspect every place where information may be collected, stored, copied, transmitted or deleted.
+
+Verify:
+
+- No required patient identity fields.
+- No patient names, phone numbers, addresses, ABHA IDs or hospital numbers in the case schema.
+- No automatic screenshot collection.
+- No automatic session replay.
+- No case text in analytics.
+- No case content in error reporting.
+- No private case text in logs.
+- No case content in URLs.
+- No case content in browser titles or notifications.
+- No undisclosed third-party network requests.
+- No external AI calls.
+- Granular purpose-specific consent.
+- Consent is not pre-ticked.
+- Consent withdrawal works.
+- No analytics tracking without the appropriate approval and consent.
+- Data export is complete.
+- Account deletion works correctly.
+- Local data deletion is clearly explained.
+- Retention and deletion behaviour is documented.
+- Privacy notices are versioned.
+- Third-party subprocessors are identified.
+
+Test the de-identification detector with synthetic examples:
+
+- Ten-digit mobile-like numbers.
+- ABHA-like number patterns.
+- Hospital/MRN-like patterns.
+- Email addresses.
+- Addresses.
+- Names in deliberately synthetic test strings.
+
+Verify warnings are accurate and avoid silently altering text.
+
+Keep the founder's unresolved decision D-07 open until the hard-block versus confirmation policy is explicitly approved.
+
+**Legal gate:** Do not declare DPDP compliance, CERT-In compliance or any other legal compliance solely from code tests. Prepare evidence and a legal-review checklist for qualified Indian counsel.
+
+---
+
+# PART G — AUTHENTICATION, API AND SYNC RELEASE REQUIREMENTS
+
+## 9. Complete the remaining approved MVP infrastructure
+
+The original architecture describes an authenticated private workspace, server-side authorization and persistent synchronized storage.
+
+The previous report explicitly says remote Supabase sync remains open. Therefore, a local-only prototype must not be misrepresented as the production MVP.
+
+Implement the remaining approved work where the environment permits:
+
+### Authentication
+
+- Supabase Auth integration.
+- Google OAuth.
+- Email magic link.
+- Secure session handling.
+- Server-side eligibility enforcement.
+- Profile creation and updating.
+- Safe account switching.
+- Logout and shared-device cleanup.
+
+Do not collect date of birth or other unnecessary personal information without legal approval.
+
+### API
+
+- Versioned `/api/v1` structure.
+- Strict request and response Zod schemas.
+- Authentication and authorization on the server.
+- Idempotency keys for operations where necessary.
+- Request IDs.
+- Allowlisted errors.
+- Appropriate rate limits.
+- Rejection of unexpected sensitive fields.
+- No service-role key in the browser.
+- No sensitive information in logs.
+
+### Synchronization
+
+- Local-first writes.
+- Sync queue.
+- Stable operation IDs.
+- Base-version checks.
+- Server-side optimistic concurrency.
+- Duplicate-draft conflict preservation.
+- Append-only fact revisions.
+- Retry handling.
+- Network interruption handling.
+- Reconnection.
+- Duplicate operation handling.
+- Failed synchronization handling.
+- Consistent save-state indicators.
+
+Never silently overwrite acknowledged user changes.
+
+### Database
+
+Use the approved initial 10-table design.
+
+Validate schema constraints, relationships, indexes, triggers, migrations, seed data, RLS and ownership rules.
+
+Use synthetic seed data only.
+
+**External dependency gate:** If Supabase credentials, local database services or required infrastructure are unavailable, build only the safe, testable parts and record exactly what remains unverified. Never substitute an in-memory mock for a passing real integration test.
+
+---
+
+# PART H — ACCESSIBILITY AND RESPONSIVE UI
+
+## 10. Full accessibility audit
+
+Target WCAG 2.2 AA.
+
+Test:
+
+- Keyboard-only navigation.
+- Visible focus indicators.
+- Logical focus order.
+- Screen-reader labels.
+- Accessible names for buttons.
+- Form labels.
+- Validation announcements.
+- Modal focus management.
+- Escape behaviour.
+- Focus restoration.
+- Semantic heading structure.
+- Accessible tables and lists.
+- Colour contrast.
+- Non-colour status indicators.
+- Text resizing.
+- Reduced motion.
+- Touch target sizing.
+- Screen-reader output for save and error states.
+- Timer announcements without excessive interruption.
+
+Use axe-core but do not rely on automated results alone.
+
+Perform manual keyboard checks and screen-reader checks where supported.
+
+Acceptance:
+- Zero unresolved critical or serious automated accessibility violations.
+- No critical keyboard blockers.
+- All core journeys usable without a mouse.
+- Status and errors communicated without colour alone.
+- Touch targets meet the approved minimum of 44 × 44 CSS pixels.
+
+## 11. Responsive and browser testing
+
+Test at:
+
+- 360px.
+- 390px.
+- 768px.
+- 1024px.
+- 1280px.
+- 1440px.
+
+Inspect:
+
+- No unintended horizontal overflow.
+- No clipped dialogs.
+- No inaccessible dropdowns.
+- No hidden buttons.
+- No content obscured by the mobile navigation.
+- No keyboard covering critical form fields.
+- Usable long forms.
+- Readable clinical text.
+- Usable presentation mode.
+- Correct landscape behaviour.
+
+Test available supported browsers:
+
+- Chrome desktop.
+- Edge desktop.
+- Firefox desktop.
+- Safari where an appropriate test environment exists.
+- Android Chrome.
+- iOS Safari where an appropriate test environment exists.
+
+Document unavailable browser/device coverage rather than claiming it passed.
+
+---
+
+# PART I — PERFORMANCE, STABILITY AND RELIABILITY
+
+## 12. Performance tests
+
+Evaluate the optimized production build, not just the development server.
+
+Measure:
+
+- Initial load.
+- JavaScript bundle size.
+- Route-level code splitting.
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+- Long tasks.
+- Memory usage.
+- IndexedDB performance.
+- Case list performance.
+- Large case rendering.
+- Search performance.
+- Print performance.
+- Mobile CPU and network throttling.
+
+Use Core Web Vitals targets where measurable:
+
+- LCP: 2.5 seconds or less.
+- INP: 200 milliseconds or less.
+- CLS: 0.1 or less.
+
+Identify the measurement environment and do not claim real-user field performance based only on a local benchmark.
+
+Do not add large libraries without demonstrating the need.
+
+## 13. Load and reliability testing
+
+Use synthetic accounts and records.
+
+At minimum, validate the architecture's planned load profile:
+
+- 50 concurrent synthetic users.
+- 100-user burst scenario.
+
+Measure:
+
+- Request success rate.
+- Response times.
+- Error rates.
+- Database behaviour.
+- Connection exhaustion.
+- Rate limiting.
+- Autosave reliability.
+- Sync reliability.
+- Duplicate operation handling.
+- Resource usage.
+
+Target fewer than 1% errors for the planned synthetic workload, with zero lost acknowledged writes and zero cross-user data leaks.
+
+If the environment cannot support these tests, clearly mark them BLOCKED. Do not invent results.
+
+## 14. Recovery and migration tests
+
+Test:
+
+- Fresh database installation.
+- Migration from the previous schema.
+- Failed migration.
+- Migration rollback strategy.
+- Duplicate migration protection.
+- Seed data.
+- Referential integrity.
+- Backup creation.
+- Backup restoration.
+- Account deletion.
+- Export and re-import where supported.
+- Local data migration between IndexedDB schema versions.
+- Application update with existing local drafts.
+
+A backup is not verified until a restore has actually succeeded.
+
+Document recovery time assumptions, data recovery limitations and responsible owners.
+
+---
+
+# PART J — PWA, PUBLIC WEBSITE AND SEARCH ENGINE SAFETY
+
+## 15. PWA validation
+
+Inspect:
+
+- Manifest.
+- Icons.
+- Installability.
+- Service worker registration.
+- Cache versioning.
+- Application updates.
+- Offline startup.
+- Offline navigation.
+- Asset availability.
+- Cache invalidation.
+- Failed service worker updates.
+- Safe recovery from an old cached version.
+
+Verify private API responses, tokens and case content are never put in generic static caches.
+
+## 16. Public website validation
+
+Test `apps/site` independently:
+
+- Landing page.
+- How It Works.
+- Students page.
+- Interns page.
+- Medicine Long Case preview.
+- Medicine Short Case preview.
+- Guides.
+- Privacy.
+- Terms.
+- Security.
+- Contact.
+- Status.
+- Open Graph images.
+- Sitemap.
+- Robots.
+- Structured data.
+- Metadata.
+- Canonical URLs.
+- Broken links.
+- Mobile rendering.
+- Page performance.
+- Error and not-found pages.
+
+Only clinically reviewed material may be represented as clinically approved.
+
+Verify:
+- Public educational content can be indexed.
+- Private app routes return appropriate noindex directives.
+- Authenticated content is never accessible to search crawlers.
+- No private case information leaks through metadata, Open Graph images, caching or server-rendered pages.
+
+SEO is secondary to privacy and clinical safety.
+
+---
+
+# PART K — DEPLOYMENT AND PRODUCTION OPERATIONS
+
+## 17. Production environment preparation
+
+Prepare a separate staging environment before considering production.
+
+Document and verify:
+
+- GitHub repository configuration.
+- CI checks.
+- Environment variable inventory.
+- Supabase region decision.
+- Supabase project settings.
+- Vercel or other approved hosting settings.
+- Domain and DNS requirements.
+- HTTPS.
+- CORS.
+- Security headers.
+- Database backups.
+- Error monitoring.
+- Uptime monitoring.
+- Status page.
+- Alert routing.
+- Deployment logs.
+- Rollback procedure.
+- Release versioning.
+- Database migration procedure.
+
+Never put server secrets into the frontend.
+
+Never use production credentials in automated local tests.
+
+Do not deploy to production automatically.
+
+## 18. Operational readiness
+
+Prepare:
+
+- Release checklist.
+- Incident response runbook.
+- Security incident severity matrix.
+- Backup and restore runbook.
+- Account export and deletion runbook.
+- Dependency update process.
+- Vulnerability disclosure procedure.
+- Support policy.
+- Monitoring and alerting plan.
+- Rollback runbook.
+- Known limitations.
+- Maintenance procedure.
+- Responsible owner for each operational task.
+
+Do not create monitoring that captures clinical text.
+
+---
+
+# PART L — EXISTING UNRESOLVED FOUNDER, CLINICAL AND LEGAL DECISIONS
+
+## 19. Revisit all unresolved decisions
+
+Keep these decisions visible and do not silently assume approval.
+
+| Decision | Required action |
+|---|---|
+| D-01: CaseQuill name and domain | Trademark, domain and brand clearance |
+| D-02: Age eligibility | Indian legal counsel and founder approval |
+| D-03: Medicine Long/Short templates | Clinical author and independent reviewer sign-off |
+| D-04: Commercial AI provider | Remains deferred; AI disabled |
+| D-05: Supabase region and hosting plans | Founder and security/legal review |
+| D-06: Legal and regulatory checkpoints | Qualified Indian legal counsel |
+| D-07: De-identification hard block versus confirmation | Founder and privacy/legal approval |
+| D-08: Workspace execution approach | Resolved by approval of Option A |
+
+For D-03, require the actual signed clinical review evidence before calling the templates approved.
+
+For D-02, do not invent eligibility rules.
+
+For D-04, do not enable AI as part of launch readiness.
+
+For D-06, prepare legal evidence and documents, but do not self-certify compliance.
+
+---
+
+# PART M — TEST AUTOMATION AND EVIDENCE
+
+## 20. Build a complete repeatable QA system
+
+Create a structured QA folder and maintain it throughout the work.
+
+Recommended documentation:
+
+- `docs/qa/production-readiness-master-plan.md`
+- `docs/qa/requirements-traceability-matrix.md`
+- `docs/qa/functional-test-cases.md`
+- `docs/qa/clinical-safety-tests.md`
+- `docs/qa/security-test-report.md`
+- `docs/qa/privacy-test-report.md`
+- `docs/qa/accessibility-test-report.md`
+- `docs/qa/performance-test-report.md`
+- `docs/qa/reliability-test-report.md`
+- `docs/qa/browser-device-matrix.md`
+- `docs/qa/defect-register.md`
+- `docs/qa/release-readiness-report.md`
+
+Use a stable test ID for every test case.
+
+Every test result must record:
+
+- Test ID.
+- Requirement.
+- Preconditions.
+- Test data.
+- Execution steps.
+- Expected result.
+- Actual result.
+- PASS / FAIL / BLOCKED / NOT APPLICABLE.
+- Test environment.
+- Command or method used.
+- Evidence location.
+- Defect reference, where applicable.
+
+Create repeatable CI commands for unit, component, integration, database/security, accessibility and end-to-end tests.
+
+Suggested command groups:
+
+- `pnpm format:check`
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test:unit`
+- `pnpm test:component`
+- `pnpm test:integration`
+- `pnpm test:security`
+- `pnpm test:e2e`
+- `pnpm test:a11y`
+- `pnpm test:performance`
+- `pnpm build`
+
+Use the existing script names where appropriate. Add scripts only when the underlying tests genuinely exist.
+
+Run the full relevant suite after each major remediation and again against the final release candidate.
+
+Do not create artificial test results, fake screenshots, fabricated command output or misleading coverage reports.
+
+---
+
+# PART N — DEFECT MANAGEMENT AND FINAL RELEASE GATE
+
+## 21. Remediate defects by severity
+
+Use this order:
+
+**P0 — Critical:** Data exposure, cross-user access, clinical data corruption, severe privacy breaches, lost acknowledged writes, authentication bypass.
+
+**P1 — High:** Broken core workflows, failed sync, incorrect output, serious accessibility blockers, major security vulnerabilities.
+
+**P2 — Medium:** Incomplete non-critical functionality, recoverable workflow defects, moderate performance problems.
+
+**P3 — Low:** Visual inconsistencies, minor usability problems and non-blocking polish.
+
+Fix P0 and P1 issues before release consideration.
+
+Do not close a defect until its fix has a regression test.
+
+Do not hide unresolved problems in documentation.
+
+## 22. Strict release acceptance criteria
+
+The MVP can be labelled **Release Candidate — Ready for Final Human Approval** only when:
+
+- All core user journeys pass.
+- All critical clinical fact-state integrity tests pass.
+- No blank finding is treated as normal or negative.
+- All deterministic outputs pass source-integrity tests.
+- Offline persistence passes.
+- Real synchronization works, if remote sync is included in the release.
+- Actual RLS isolation tests pass.
+- Authentication and authorization tests pass.
+- No unresolved critical or high security vulnerabilities remain.
+- No critical or serious unresolved accessibility violations remain.
+- The supported browser/device matrix is documented.
+- Performance and reliability requirements have evidence.
+- Backup and restoration have been verified where applicable.
+- Data export and account deletion have been verified.
+- No case text leaks into logs, analytics, service-worker caches or third-party services.
+- All public and private indexing boundaries are verified.
+- Clinician sign-off is recorded for released templates.
+- Applicable legal and privacy approvals are recorded.
+- Production deployment and rollback instructions are reviewed.
+- All known limitations are disclosed.
+
+A test suite passing does not override a missing clinical, legal or founder approval.
+
+Do not use the words `production ready`, `fully secure`, `compliant` or `launch approved` without the relevant evidence and approvals.
+
+---
+
+# PART O — EXECUTION INSTRUCTIONS
+
+## 23. Work in controlled stages
+
+Follow this execution sequence:
+
+**Stage 1 — Read-only baseline audit**
+
+Inspect the entire actual repository. Produce the current implementation inventory, requirements traceability and initial defect register.
+
+**Stage 2 — Architecture and code remediation**
+
+Correct defects, missing functionality, broken integrations, weak validation, poor error handling and maintainability issues within the approved MVP scope.
+
+**Stage 3 — Functional and clinical data-integrity testing**
+
+Build and execute the complete synthetic test suite. Resolve failures.
+
+**Stage 4 — Authentication, backend, database and sync**
+
+Implement and verify the remaining approved production MVP infrastructure, using real local/staging services where available.
+
+**Stage 5 — Security, privacy and accessibility**
+
+Run independent audits, remediate vulnerabilities and validate the actual application behaviour.
+
+**Stage 6 — Performance, reliability and recovery**
+
+Run production builds, mobile testing, load tests, offline tests and backup/restore tests.
+
+**Stage 7 — Release candidate**
+
+Run the entire regression suite again. Produce a release-readiness report and a list of external approvals still required.
+
+Do not skip directly to Stage 7.
+
+## 24. Final report format
+
+At completion, provide:
+
+1. Executive summary.
+2. Actual repository and architecture audit.
+3. Features independently verified.
+4. Features implemented or repaired.
+5. Full test execution summary.
+6. Security findings and remediation.
+7. Clinical safety results.
+8. Privacy results.
+9. Accessibility results.
+10. Performance and load-test results.
+11. Browser/device compatibility.
+12. Database, RLS and synchronization verification.
+13. Backup and recovery verification.
+14. Outstanding defects.
+15. Blocked tests and their reasons.
+16. Outstanding founder decisions.
+17. Outstanding clinical and legal approvals.
+18. Production deployment prerequisites.
+19. Final launch recommendation.
+
+Use this status vocabulary:
+
+- **PASS:** Actually executed and passed.
+- **FAIL:** Executed and failed.
+- **BLOCKED:** Cannot be verified because a credential, service, approval or environment is unavailable.
+- **NOT IMPLEMENTED:** Required functionality does not exist.
+- **NOT APPLICABLE:** Genuinely outside the approved MVP scope.
+
+Give me a final overall status:
+
+- NOT READY
+- REMEDIATION IN PROGRESS
+- RELEASE CANDIDATE — PENDING HUMAN APPROVAL
+- APPROVED FOR RELEASE
+
+Only the founder and relevant clinical/legal approvers can provide the final human approvals.
+
+## 25. Start now
+
+Begin with Stage 1.
+
+Inspect the actual workspace and compare it with the complete approved CaseQuill architecture and PRD.
+
+Do not just tell me what should be tested. Build the test coverage, execute the tests, find and fix the real defects, and document the evidence.
+
+Continue through all stages that can safely be completed within this environment.
+
+Where an external credential, environment, clinical reviewer or legal decision is required, record the exact blocker and continue with everything else that can be completed safely.
+
+**The final objective is a genuinely dependable, secure, clinically responsible and thoroughly tested CaseQuill MVP — not merely a successful development preview or a green test summary.**

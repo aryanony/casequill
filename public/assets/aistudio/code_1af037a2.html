@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Future Modules — AI, Business &amp; Organisations (Disabled) — CaseQuill Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-teal': '#0F6B66',
+        'dark-teal': '#084E4A',
+        'teal-tint': '#E6F3F1',
+        'ink': '#172B36',
+        'ink-secondary': '#526571',
+        'warm-paper': '#FCFAF5',
+        'cool-surface': '#EEF3F4',
+        'border-subtle': '#DFE7E7',
+        'calm-green': '#23856D',
+        'soft-green': '#E7F4EC',
+        'amber-attention': '#A86B16',
+        'soft-amber': '#FFF4DF',
+        'clinical-error': '#B64A42',
+        'soft-error': '#FCEDEA',
+        'info-blue': '#356F9D',
+        'soft-info': '#EAF2F9',
+        'light-primary': '#0F6B66',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F3F1',
+        'light-on-primary-container': '#084E4A',
+        'light-secondary': '#23856D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F4EC',
+        'light-on-secondary-container': '#0E4B3B',
+        'light-tertiary': '#356F9D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EAF2F9',
+        'light-on-tertiary-container': '#1E4768',
+        'light-warning': '#A86B16',
+        'light-on-warning': '#0A0A0A',
+        'light-warning-container': '#FFF4DF',
+        'light-on-warning-container': '#6B4208',
+        'light-error': '#B64A42',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FCEDEA',
+        'light-on-error-container': '#7A2822',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#172B36',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#172B36',
+        'light-surface-paper': '#FCFAF5',
+        'light-on-surface-paper': '#172B36',
+        'light-surface-container-low': '#F7F9F8',
+        'light-surface-container': '#EEF3F4',
+        'light-surface-container-high': '#E6F3F1',
+        'light-on-surface-variant': '#526571',
+        'light-outline': '#7A8C96',
+        'light-outline-variant': '#DFE7E7',
+        'dark-primary': '#72C8C0',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#084E4A',
+        'dark-on-primary-container': '#D2F2EE',
+        'dark-secondary': '#7DD7BB',
+        'dark-on-secondary': '#00382B',
+        'dark-secondary-container': '#0E4B3B',
+        'dark-on-secondary-container': '#C8F5E6',
+        'dark-tertiary': '#8CC2ED',
+        'dark-on-tertiary': '#0D3452',
+        'dark-tertiary-container': '#1E4768',
+        'dark-on-tertiary-container': '#D6EBFA',
+        'dark-warning': '#F0B865',
+        'dark-on-warning': '#422700',
+        'dark-warning-container': '#5C3804',
+        'dark-on-warning-container': '#FFF4DF',
+        'dark-error': '#F29D96',
+        'dark-on-error': '#541814',
+        'dark-error-container': '#7A2822',
+        'dark-on-error-container': '#FCEDEA',
+        'dark-background': '#0B171D',
+        'dark-on-background': '#E2ECEF',
+        'dark-surface': '#112028',
+        'dark-on-surface': '#E2ECEF',
+        'dark-surface-paper': '#16262F',
+        'dark-on-surface-paper': '#E2ECEF',
+        'dark-surface-container-low': '#112028',
+        'dark-surface-container': '#182A33',
+        'dark-surface-container-high': '#203540',
+        'dark-on-surface-variant': '#A3B4BE',
+        'dark-outline': '#667A85',
+        'dark-outline-variant': '#263B46',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin-mobile': '16px',
+        'page-margin-desktop': '32px',
+        'touch-min': '44px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'presentation': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'presentation-lg': ['24px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Structured 11-Group Admin Sidebar -->
+    <aside class="w-64 bg-light-surface border-r border-light-outline-variant p-gutter-md flex flex-col justify-between shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="w-8 h-8 rounded bg-dark-teal text-light-on-primary inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+          </span>
+          <div>
+            <span class="font-headline text-title-md text-light-on-surface block leading-tight">CaseQuill</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">admin.casequill.in</span>
+          </div>
+        </div>
+
+        <input type="search" aria-label="Jump to module" placeholder="Jump to module..." class="min-h-touch-min px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-sm focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+
+        <nav aria-label="Admin Control Centre navigation" class="flex flex-col gap-gutter-sm text-body-sm">
+          <div>
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant block mb-1">A. OVERVIEW</span>
+            <a href="#command" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Command Centre</a>
+            <a href="#analytics" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Product Analytics</a>
+            <a href="#health" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">System Health &amp; Incidents</a>
+          </div>
+          <div>
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant block mb-1">B. USERS &amp; COMMUNITY</span>
+            <a href="#users" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">User Management</a>
+            <a href="#feedback" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center justify-between">
+              <span>User Feedback</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">18</span>
+            </a>
+            <a href="#reviews" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Reviews, Bugs &amp; Requests</a>
+          </div>
+          <div>
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant block mb-1">C &amp; D. PRODUCT &amp; CLINICAL</span>
+            <a href="#flags" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Feature Flags &amp; Roadmap</a>
+            <a href="#templates" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Templates &amp; Clinical Queue</a>
+          </div>
+          <div>
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant block mb-1">E–G. FUTURE / GATED</span>
+            <a href="#future" class="min-h-10 px-gutter-sm rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-between font-label text-label-md">
+              <span>AI, Business &amp; Orgs</span>
+              <span class="font-label text-label-sm">Off</span>
+            </a>
+          </div>
+          <div>
+            <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant block mb-1">H–K. OPS &amp; GOVERNANCE</span>
+            <a href="#comms" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Announcements &amp; SEO</a>
+            <a href="#security" class="min-h-10 px-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container flex items-center gap-gutter-sm">Security, Privacy &amp; Audit</a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="border-t border-light-outline-variant pt-gutter-sm flex items-center justify-between px-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface">Platform Owner</span>
+        <span class="font-label text-label-sm text-light-on-secondary-container bg-light-secondary-container px-2 py-0.5 rounded-full">MFA</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col">
+      <header class="bg-light-surface border-b border-light-outline-variant px-page-margin-desktop py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <h1 class="font-headline text-headline-md text-light-on-surface">Future Modules (Gated in V1)</h1>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">Demo Data • Staging</span>
+        </div>
+        <span class="px-gutter-md py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">V1 Policy: Read-only preview</span>
+      </header>
+
+      <main class="p-page-margin-desktop flex flex-col gap-gutter-xl">
+
+        <!-- Gated Policy Notice -->
+        <section role="status" class="bg-light-tertiary-container border border-light-tertiary/25 rounded-md p-gutter-lg flex items-start gap-gutter-md text-light-on-tertiary-container">
+          <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">lock</span>
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-title-md">All E–G modules are inactive in V1</h2>
+            <p class="font-body text-body-sm">AI clinical inference, paid subscriptions, and institutional college workspaces are intentionally disabled for V1. Deterministic rules power 100% of ISBAR and Case Sheet outputs, and student accounts remain free and private.</p>
+          </div>
+        </section>
+
+        <!-- E. AI Management (Disabled in V1) -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface">E. AI Management &amp; Guardrails</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Controls for future assisted phrasing and study prompts. No generative clinical diagnosis is permitted.</p>
+            </div>
+            <span class="px-gutter-md py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Disabled (V1)</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-md">
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Summary engine</span>
+              <span class="font-headline text-title-md text-light-on-surface">100% Deterministic</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Zero LLM calls active</span>
+            </div>
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Diagnosis / Rx generation</span>
+              <span class="font-headline text-title-md text-light-on-surface">Hard Blocked</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Clinical safety policy</span>
+            </div>
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Monthly AI spend cap</span>
+              <span class="font-headline text-title-md text-light-on-surface tabular-nums">₹0 / $0</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">API keys disconnected</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- F & G Side-by-Side -->
+        <div class="grid grid-cols-2 gap-gutter-lg">
+          <!-- F. Business & Subscriptions -->
+          <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm text-light-on-surface">F. Business, Plans &amp; Referrals</h2>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Disabled (V1)</span>
+            </div>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-2 flex items-center justify-between">
+                <span>Student Free Tier (All V1 features)</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Active (₹0)</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Pro / PG Prep Plan</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Off until V2</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Payment Gateway &amp; Coupons</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Disconnected</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Referral Rewards Engine</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Off</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- G. Organisations & Medical Colleges -->
+          <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm text-light-on-surface">G. Organisations &amp; Colleges</h2>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Disabled (V1)</span>
+            </div>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-2 flex items-center justify-between">
+                <span>Institutional Cohorts &amp; Batches</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Off</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Faculty Review Seats</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Off (V2 milestone)</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Campus SSO (SAML / OIDC)</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Not configured</span>
+              </div>
+              <div class="py-2 flex items-center justify-between">
+                <span>Student Case Sharing to Faculty</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Blocked (Private)</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Release Gate Checklist -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-title-md text-light-on-surface">V2 Activation Gate</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Enabling any gated module requires Platform Owner MFA, clinical safety sign-off, and updated user consent.</p>
+          </div>
+          <button type="button" disabled class="min-h-touch-min px-gutter-lg rounded bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant font-label text-label-md cursor-not-allowed">Locked in V1</button>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+
+</body></html>

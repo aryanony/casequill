@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    /* Typography Tokens */
+    --cq-font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+    --cq-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --cq-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Surface & Ink Tokens (Ward Bright Light) */
+    --cq-bg: #f7f9f8;
+    --cq-surface: #ffffff;
+    --cq-surface-subtle: #eef3f4;
+    --cq-border: #dfe7e7;
+    --cq-ink: #172b36;
+    --cq-ink-muted: #526571;
+
+    /* Brand & Semantic Status Tokens */
+    --cq-brand: #0f6b66;
+    --cq-brand-strong: #084e4a;
+    --cq-brand-soft: #e6f3f1;
+
+    --cq-success: #166534;
+    --cq-success-soft: #e6f4ea;
+    --cq-info: #1e4768;
+    --cq-info-soft: #eaf2f9;
+    --cq-warning: #7a4b06;
+    --cq-warning-soft: #fff4df;
+    --cq-error: #8c261f;
+    --cq-error-soft: #fcedea;
+    --cq-pending: #475569;
+    --cq-pending-soft: #f1f5f9;
+    --cq-sync: #0f6b66;
+    --cq-sync-soft: #e6f3f1;
+    --cq-review: #7a4b06;
+    --cq-review-soft: #fff4df;
+    --cq-conflict: #8c261f;
+    --cq-conflict-soft: #fcedea;
+    --cq-disabled: #64748b;
+    --cq-disabled-soft: #eef2f4;
+
+    /* Elevation & Motion Tokens */
+    --cq-radius-sm: 8px;
+    --cq-radius-md: 12px;
+    --cq-radius-lg: 16px;
+    --cq-radius-xl: 24px;
+    --cq-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --cq-duration-fast: 140ms;
+    --cq-duration-base: 180ms;
+
+    color-scheme: light;
+  }
+
+  .theme-paper {
+    --cq-bg: #fcfaf5;
+    --cq-surface: #fffdf9;
+    --cq-surface-subtle: #f4efe4;
+    --cq-border: #e5dfd1;
+  }
+
+  .dark {
+    --cq-bg: #0b171d;
+    --cq-surface: #112028;
+    --cq-surface-subtle: #182a33;
+    --cq-border: #263b46;
+    --cq-ink: #e2ecef;
+    --cq-ink-muted: #a3b4be;
+
+    --cq-brand: #72c8c0;
+    --cq-brand-strong: #d2f2ee;
+    --cq-brand-soft: #084e4a;
+
+    --cq-success: #86efac;
+    --cq-success-soft: #103324;
+    --cq-info: #bfdbfe;
+    --cq-info-soft: #16324a;
+    --cq-warning: #fde68a;
+    --cq-warning-soft: #4d2e04;
+    --cq-error: #fecaca;
+    --cq-error-soft: #5c1c18;
+    --cq-pending: #cbd5e1;
+    --cq-pending-soft: #1e2d36;
+    --cq-sync: #72c8c0;
+    --cq-sync-soft: #0c3b38;
+    --cq-review: #fde68a;
+    --cq-review-soft: #4d2e04;
+    --cq-conflict: #fecaca;
+    --cq-conflict-soft: #5c1c18;
+    --cq-disabled: #94a3b8;
+    --cq-disabled-soft: #1a2931;
+
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    font-family: var(--cq-font-body);
+    background-color: var(--cq-bg);
+    color: var(--cq-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  html.theme-paper,
+  html.theme-paper body {
+    background-color: #fcfaf5;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #0b171d;
+    color: #e2ecef;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-headline {
+    font-family: var(--cq-font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-code {
+    font-family: var(--cq-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible focus ring across light, paper, and dark modes */
+  :focus-visible {
+    outline: 2px solid #0f6b66;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: #72c8c0;
+  }
+}
+
+/* Purposeful, subtle, compositor-only micro-interactions (<= 180ms) */
+.cq-press {
+  transition:
+    transform var(--cq-duration-fast) var(--cq-ease-standard),
+    background-color var(--cq-duration-fast) var(--cq-ease-standard),
+    border-color var(--cq-duration-fast) var(--cq-ease-standard),
+    color var(--cq-duration-fast) var(--cq-ease-standard);
+}
+
+.cq-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cq-card-interactive {
+  transition:
+    transform var(--cq-duration-base) var(--cq-ease-standard),
+    border-color var(--cq-duration-base) var(--cq-ease-standard),
+    box-shadow var(--cq-duration-base) var(--cq-ease-standard);
+}
+
+.cq-card-interactive:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes cqFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cq-fade-in {
+  animation: cqFadeInUp var(--cq-duration-base) var(--cq-ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cq-card-interactive:hover,
+  .cq-press:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* iOS & Android Safe-Area & Dynamic Viewport Helpers */
+.min-h-app-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-px {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Prevent iOS Safari auto-zoom on form controls by maintaining >= 16px on small touch screens */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,1344 @@
+# CASEQUILL — STAGE 9: RESPONSIVE EXPERIENCE, ADVANCED CROSS-PLATFORM PWA & SECURE ADMIN CONTROL CENTRE
+
+**Project:** CaseQuill  
+**Current reported status:** Stage 8 local engineering, staging architecture, authentication/synchronization code and QA documentation completed.  
+**Public launch status:** NOT READY — live staging credentials, real infrastructure verification and human approvals remain outstanding.
+
+**Main objective:** Upgrade CaseQuill into a professionally designed, highly responsive desktop/tablet/mobile application, build the best practical Android and iPhone PWA experience, and implement a secure, comprehensive Admin Control Centre with environment and integration management.
+
+This is a continuation of the existing project. Do not create a replacement application.
+
+---
+
+# PART 1 — INSPECT THE EXISTING PROJECT
+
+## 1. Begin with a fresh repository audit
+
+Inspect the actual current workspace and all existing files.
+
+Check:
+
+- `apps/app`
+- `apps/api`
+- `apps/site`
+- All `packages/*`
+- Existing Supabase authentication and synchronization code.
+- Dexie/IndexedDB and service worker.
+- Current manifest and PWA assets.
+- Existing responsive components and design tokens.
+- Existing admin Stitch specifications.
+- Feedback implementation and storage.
+- All existing tests and QA reports.
+- `IMPLEMENTATION_STATUS.md`
+- `DECISIONS.md`
+- `docs/architecture/*`
+- `docs/qa/*`
+- Environment variable configuration.
+- Current build and deployment configuration.
+
+Compare the actual code against the last Stage 8 report.
+
+Do not assume all reported features are correctly implemented. Verify them.
+
+Preserve existing functionality, architecture, design decisions and working tests.
+
+Do not rewrite working modules unnecessarily.
+
+## 2. Architectural direction
+
+Maintain one shared product and one underlying clinical domain.
+
+The intended workspace responsibilities are:
+
+- `apps/site` — public marketing, educational content and SEO.
+- `apps/app` — private user application and PWA.
+- `apps/admin` — separate privileged Admin Control Centre.
+- `apps/api` — trusted backend and administrative operations.
+- `packages/ui` — shared responsive design system.
+- `packages/domain` — shared business logic and clinical fact rules.
+- `packages/schemas` — shared validation.
+- `packages/templates` — versioned clinical templates.
+- `packages/composer` — deterministic outputs.
+- Other existing shared packages — retain their approved responsibilities.
+
+If `apps/admin` does not yet exist, establish it as a separate application sharing the existing packages.
+
+Do not duplicate application logic.
+
+Use `admin.casequill.in` as the proposed admin hostname, subject to D-01 domain clearance. Support local development without requiring the domain.
+
+Do not build a Capacitor or React Native rewrite. The primary mobile distribution strategy remains the responsive PWA.
+
+---
+
+# PART 2 — COMPLETE RESPONSIVE APPLICATION EXPERIENCE
+
+## 3. Create a true multi-device design system
+
+The app must not look like a mobile page stretched across a large desktop monitor.
+
+Create intentionally adapted interfaces for:
+
+**Mobile phones**
+- 320px minimum compatibility check.
+- 360px.
+- 375px.
+- 390px.
+- 414px.
+- 430px.
+
+**Tablets**
+- 768px.
+- 820px.
+- 1024px.
+- Portrait and landscape.
+
+**Desktop and laptops**
+- 1280px.
+- 1366px.
+- 1440px.
+- 1600px.
+- 1920px.
+
+Include larger desktop displays where practical.
+
+Maintain the existing CaseQuill design system:
+
+- Ward/Capture mode.
+- Study/Present mode.
+- Dark mode.
+- Existing typography.
+- Existing colours and design tokens.
+- WCAG 2.2 AA.
+- Minimum 44 × 44 CSS pixel touch targets.
+- Consistent component behaviour.
+
+Do not introduce an unrelated visual design system.
+
+## 4. Desktop interface — make it a genuine professional workspace
+
+At desktop widths, implement an appropriate desktop application shell.
+
+### Desktop navigation
+
+Use:
+
+- Persistent left sidebar.
+- Collapsible navigation rail.
+- Top application bar.
+- Main content workspace.
+- Contextual right-side panel where useful.
+- Global search.
+- Notifications and account controls.
+- Clear workspace navigation.
+- Responsive split panes.
+
+### Desktop Today dashboard
+
+Display useful information without unnecessary decoration:
+
+- Today's workspace.
+- Recent cases.
+- Continue working.
+- Quick Note action.
+- Long Case and Short Case actions.
+- Recent templates.
+- Sync and storage state.
+- Learning resources.
+- Context-aware feedback access.
+
+### Desktop Cases workspace
+
+Use a productive split-view interface:
+
+- Left: searchable case list with filters, sorting and status.
+- Right: selected case details and actions.
+- Quick navigation between cases.
+- Keyboard-accessible selection.
+- Resizable or collapsible panes where useful.
+- Clear case status and synchronization state.
+
+### Desktop clinical capture
+
+Use a carefully designed two- or three-column layout where it improves usability:
+
+- Left: section navigator and completion indicators.
+- Centre: active clinical form.
+- Right: contextual guidance and state information, when appropriate.
+
+Do not squeeze forms into narrow columns.
+
+Allow collapsing side panels so the actual clinical entry area remains comfortably readable.
+
+Keep focused capture and presentation modes distraction-free.
+
+### Desktop outputs
+
+Provide professional desktop layouts for:
+
+- Case Sheet.
+- Completeness Review.
+- ISBAR.
+- Presentation.
+- Viva Cue Card.
+- Print Preview.
+- Export and Copy.
+
+Use appropriate keyboard support, readable text, clear focus states and browser-native printing.
+
+## 5. Tablet interface
+
+Do not simply reuse mobile or desktop navigation unchanged.
+
+Use an adaptive tablet layout:
+
+- Collapsible navigation rail.
+- Two-pane views where appropriate.
+- Form and section navigation arranged for landscape.
+- Comfortable single-column or split-pane capture in portrait.
+- Touch-friendly controls.
+- Keyboard support for external keyboards.
+- Safe handling of on-screen keyboard and orientation changes.
+
+## 6. Mobile interface
+
+Preserve the existing mobile-first Ward Mode experience.
+
+Use:
+
+- Four-tab bottom navigation: Today, Cases, Learn, Account.
+- Hide bottom navigation during focused capture and presentation.
+- Single-column clinical forms.
+- Sticky bottom actions where appropriate.
+- Compact top navigation.
+- One-handed interaction.
+- Touch-friendly fact-state controls.
+- Mobile-friendly dialogs and bottom sheets.
+- Safe-area-aware navigation.
+- Keyboard-aware scrolling.
+- Clear save-state visibility.
+
+Never hide unsaved changes or critical actions behind inaccessible controls.
+
+## 7. Clinical safety across every screen size
+
+All responsive implementations must preserve the same domain rules.
+
+Every applicable clinical field must continue to support the nine explicit fact states.
+
+No preselected normal findings.
+
+No blank-as-negative conversion.
+
+No invented diagnosis, treatment, dosage, prognosis, triage or clinical recommendations.
+
+No UI transformation may silently discard a selected fact state or entered value.
+
+---
+
+# PART 3 — ADVANCED PROGRESSIVE WEB APP
+
+## 8. PWA architecture and metadata
+
+Audit and complete the PWA configuration.
+
+Implement a stable web application manifest with:
+
+- Stable application ID.
+- Application name.
+- Short name.
+- Description.
+- Start URL.
+- Scope.
+- Appropriate standalone display behaviour.
+- Theme colour.
+- Background colour.
+- Correct icons.
+- Maskable icons.
+- Install screenshots where supported.
+- Appropriate application shortcuts on platforms that support them.
+
+Provide high-quality icons at the appropriate sizes, including 192px and 512px assets.
+
+Provide the 180px Apple touch icon and any required Apple metadata.
+
+Implement the appropriate HTML metadata:
+
+- `apple-mobile-web-app-capable`.
+- `apple-mobile-web-app-status-bar-style`.
+- `viewport-fit=cover`.
+- Theme colour.
+- Appropriate mobile viewport configuration.
+
+Do not rely on a manifest alone to provide offline functionality. Verify service worker registration, caching and offline navigation independently.
+
+## 9. Priority: iPhone and iOS Home Screen web app
+
+Treat iPhone as a first-class target, not a secondary compatibility case.
+
+Support modern iOS/iPadOS Home Screen web apps.
+
+### 9.1 iPhone installation experience
+
+Implement platform-aware installation instructions.
+
+For iPhone users who have not installed CaseQuill:
+
+- Show a subtle, dismissible installation hint after the second visit.
+- Do not show an intrusive first-visit pop-up.
+- Explain that installation improves the app-like experience and makes the offline application accessible from the Home Screen.
+- Show a visually clear installation guide.
+
+The guide should explain:
+
+1. Open CaseQuill in Safari.
+2. Tap the Share button.
+3. Select Add to Home Screen.
+4. Keep `Open as Web App` enabled when the option appears.
+5. Tap Add.
+
+The UI must use appropriate visual instructions.
+
+Do not invent an iOS JavaScript installation API.
+
+Do not use `beforeinstallprompt` as an iOS installation mechanism.
+
+### 9.2 Detect the installed experience correctly
+
+Implement safe detection using:
+
+- `matchMedia('(display-mode: standalone)')`.
+- `navigator.standalone` where applicable.
+
+Use feature detection instead of assuming every iPhone has identical capabilities.
+
+When CaseQuill is already running as a Home Screen web app:
+
+- Hide the installation hint.
+- Show the correct installed-app navigation.
+- Respect iOS safe areas.
+- Use the configured status bar presentation.
+- Avoid unnecessary browser-specific UI.
+- Display an appropriate app update experience.
+
+Do not rely on the Chromium `appinstalled` event to detect iOS installation.
+
+Explain during onboarding that a Home Screen web app may have a separate browser storage and authentication context from a Safari tab. The user may need to sign in again after installation.
+
+### 9.3 iOS visual and ergonomic refinement
+
+Implement:
+
+- Safe-area-aware top navigation.
+- `env(safe-area-inset-top)`.
+- `env(safe-area-inset-bottom)`.
+- Appropriate left and right safe-area handling.
+- Responsive dynamic viewport height with fallbacks.
+- Keyboard-aware form positioning.
+- Scroll restoration.
+- Correct modal behaviour.
+- Bottom navigation above the home indicator.
+- Appropriate touch feedback.
+- Proper standalone navigation.
+- Loading, error and offline states.
+- Update notifications that do not destroy unsynced drafts.
+
+Test portrait and landscape.
+
+### 9.4 iOS storage and offline handling
+
+Use IndexedDB/Dexie for local structured drafts.
+
+Where supported, use:
+
+- `navigator.storage.estimate()`.
+- `navigator.storage.persist()`.
+- `navigator.storage.persisted()`.
+
+Handle unsupported APIs gracefully.
+
+Implement:
+
+- Storage usage information in settings.
+- QuotaExceededError handling.
+- Failed transaction handling.
+- Storage pressure warnings.
+- Safe retry.
+- Recovery guidance.
+- Explicit local export.
+- Local cleanup with user confirmation.
+- Remote synchronization as the primary backup mechanism when configured.
+
+Never tell users their local notes can never be deleted.
+
+Never call local PWA storage a medical archive or a guaranteed backup.
+
+### 9.5 iOS synchronization limitation
+
+Do not rely on Background Sync or Periodic Background Sync being available on iOS Safari.
+
+Implement dependable synchronization triggers:
+
+- On app launch.
+- On successful authentication.
+- When the app returns to the foreground.
+- On `visibilitychange`.
+- On `online`.
+- After a successful user action.
+- During an explicit Sync Now action.
+
+Use the existing Dexie sync queue.
+
+Preserve every unacknowledged operation safely.
+
+Never mark content `Synced` until the server has acknowledged it.
+
+Do not promise that iOS will perform arbitrary background synchronization after the user has closed the web app.
+
+## 10. iPhone push notifications and app badges
+
+Prepare an optional notification system.
+
+Requirements:
+
+- Notifications are disabled by default.
+- Request permission only following an explicit user interaction.
+- Explain the reason before asking for permission.
+- iOS push must require an installed Home Screen web app where platform requirements apply.
+- Provide clear unsupported-device messaging.
+- Implement opt-in and opt-out.
+- Provide a notification settings page.
+- Allow permission status to be checked.
+- Provide a backend delivery health check.
+- Handle expired push subscriptions.
+- Handle delivery errors.
+- Use minimal notification content.
+
+Never include patient information, case narratives, medical findings or other confidential clinical content in notifications or lock-screen previews.
+
+Notifications are for appropriate general product information only, not emergency alerts or clinical decisions.
+
+If real push credentials or infrastructure are unavailable, build the safe interface and integration contract, document the missing dependency, and do not pretend notifications were delivered.
+
+App badge support must be capability-detected.
+
+## 11. Android PWA experience
+
+Provide a polished Android experience.
+
+Support Chrome/Chromium installation where available.
+
+Implement:
+
+- Installability checks.
+- `beforeinstallprompt` handling where actually supported.
+- A clear Install CaseQuill action when the native prompt is available.
+- Appropriate fallback instructions when unavailable.
+- `appinstalled` detection where supported.
+- Correct Android icons.
+- Maskable icons.
+- Appropriate install screenshots.
+- Offline startup.
+- Push notification permission.
+- App badge support where available.
+- App update handling.
+- Android back-button/navigation behaviour where practical.
+- Responsive Android keyboard handling.
+
+Do not show an install button that does nothing.
+
+Do not claim an APK exists.
+
+Do not promise all Android manufacturers and browsers have identical installation behaviour.
+
+## 12. Desktop PWA experience
+
+Support installable application behaviour in compatible desktop browsers.
+
+Implement:
+
+- Chrome and Edge installation guidance.
+- Safari macOS Add to Dock guidance where supported.
+- Installed-mode detection where available.
+- Suitable desktop app icon and manifest.
+- Professional desktop window layout.
+- Appropriate application launch URL.
+- Offline shell.
+- Safe update handling.
+- Keyboard navigation.
+
+Ensure the normal web app remains usable in browsers that do not support PWA installation.
+
+## 13. Service worker and update management
+
+Review the existing static-asset-only service worker.
+
+Preserve strict exclusions for:
+
+- `/api/*`.
+- `/auth/*`.
+- Authentication tokens.
+- Private authenticated API responses.
+- Case content.
+- User-specific data.
+- Sensitive response headers.
+
+Implement sensible cache versioning.
+
+When an update is available:
+
+- Inform the user.
+- Do not force a destructive refresh during active capture.
+- Check whether local writes are pending.
+- Preserve unsynced drafts.
+- Apply updates safely.
+- Provide recovery if an update fails.
+
+Do not implement a generic caching strategy that accidentally caches authenticated content.
+
+---
+
+# PART 4 — COMPLETE ADMIN CONTROL CENTRE
+
+## 14. Build a real separate Admin application
+
+Create the production-oriented administrative interface using the existing CaseQuill design system.
+
+Target:
+
+`admin.casequill.in` — provisional until D-01 domain clearance.
+
+The admin interface must be:
+
+- Desktop-first.
+- Responsive on tablets and phones.
+- Professionally designed.
+- Secure by default.
+- Role-based.
+- Fully auditable.
+- Independent of the private user's clinical workspace.
+
+Do not make it a static collection of attractive mockup screens.
+
+Every implemented button, setting and workflow must either work or clearly display that its required integration is unavailable.
+
+## 15. Admin navigation and modules
+
+Create a well-organized sidebar with these categories.
+
+### A. Command Centre
+
+- Executive overview.
+- User activity overview.
+- Application health.
+- API health.
+- Database health.
+- Authentication health.
+- Sync queue health.
+- PWA health.
+- Storage and infrastructure status.
+- Feedback summary.
+- Incidents and alerts.
+- Recent administrative actions.
+
+### B. Environment & Integrations
+
+This is a priority module.
+
+Create dedicated environment management screens:
+
+1. Environment overview.
+2. Development environment.
+3. Staging environment.
+4. Production environment.
+5. Environment configuration.
+6. Service integrations.
+7. Credential registry.
+8. Connection testing.
+9. OAuth configuration status.
+10. API configuration status.
+11. Deployment configuration.
+12. Domain and CORS configuration.
+13. Environment health history.
+14. Configuration change history.
+
+Support clear separation of:
+
+- Development.
+- Staging.
+- Production.
+
+Never allow an administrator to confuse staging with production.
+
+Show the current environment prominently on every relevant admin screen.
+
+### C. Environment configuration and secret safety
+
+I specifically want environment setup and management accessible from the Admin Control Centre.
+
+Design this carefully.
+
+The admin should be able to manage appropriate non-secret application configuration, including:
+
+- Application URLs.
+- API URLs.
+- Allowed origins.
+- Maintenance mode.
+- Public application settings.
+- Feature flags.
+- Service availability switches.
+- Notification availability.
+- Integration enable/disable settings.
+- Safe operational limits.
+- Environment-specific settings.
+- Integration health checks.
+
+Create a credential registry that displays:
+
+- Required variable name.
+- Associated service.
+- Environment.
+- Required or optional.
+- Configured / missing / unknown status.
+- Last verified date.
+- Last rotated date, only when verifiable.
+- Owner or responsible team.
+- External secret manager/provider location.
+
+Example integrations:
+
+- Supabase URL and public key.
+- Supabase server-side credentials.
+- Google OAuth.
+- Email delivery.
+- VAPID/Web Push.
+- Hosting provider.
+- Error monitoring.
+- Uptime monitoring.
+
+**Critical secret-handling policy:**
+
+Never show or retrieve raw secret values in the Admin UI.
+
+Never store server secrets in the application database.
+
+Never make a secret-reveal or copy-secret function.
+
+Never put service-role keys or OAuth client secrets into frontend code.
+
+Use the hosting provider's environment variable manager or an approved secrets manager for the actual secret material.
+
+For a secret change, provide a secure setup workflow that directs an authorized operator to the correct provider console. If a supported secrets-management API is later integrated, it must remain server-side, encrypted, restricted, audited and independently reviewed.
+
+The admin panel can verify whether a connection works without returning its secret value.
+
+Display missing credentials clearly rather than silently using mock values.
+
+### D. Deployment & Release Management
+
+- Deployment overview.
+- Release history.
+- Current application version.
+- Git commit reference.
+- Build status.
+- Deployment status.
+- Staging release history.
+- Production release history.
+- Rollback readiness.
+- Service version matrix.
+- Deployment health checks.
+- Release notes.
+
+Do not permit uncontrolled production deployment from the browser.
+
+A production release must have an explicit approval workflow.
+
+### E. Database Operations
+
+- Environment-specific database status.
+- Current schema version.
+- Applied migration history.
+- Pending migrations.
+- Migration checksum.
+- RLS verification status.
+- Connection health.
+- Backup status.
+- Backup restore evidence.
+- Database alert history.
+
+The admin panel must not execute arbitrary SQL.
+
+Do not provide a generic SQL editor.
+
+Do not apply production migrations from an ordinary admin button.
+
+Use reviewed migration files and controlled CI/CD operations.
+
+### F. Application Configuration
+
+- Feature flags.
+- Module availability.
+- Maintenance mode.
+- Registration availability.
+- Notification availability.
+- Public website banners.
+- Product-wide configuration.
+- Release announcements.
+- Safe operational configuration.
+
+Every setting must have:
+
+- Current value.
+- Environment.
+- Description.
+- Responsible role.
+- Validation rules.
+- Change history.
+- Confirmation for sensitive changes.
+- Audit record.
+- Safe rollback where possible.
+
+Keep AI features hard-disabled under Gate 0.
+
+An ordinary administrator must not be able to activate AI simply by changing a UI toggle.
+
+### G. Security & Access Management
+
+- Admin user list.
+- Roles and permissions.
+- MFA status.
+- Active administrator sessions.
+- Access history.
+- Security audit logs.
+- Failed authentication overview.
+- Security incidents.
+- Credential rotation reminders.
+- Integration health.
+- Admin account suspension.
+- Admin permission change approval.
+
+Use least-privilege roles.
+
+Suggested roles:
+
+- Owner.
+- Platform Administrator.
+- Operations Administrator.
+- Security Administrator.
+- Clinical Content Reviewer.
+- Support Read-only Administrator.
+
+Enforce authorization on the server, not only through frontend navigation.
+
+Admin roles must come from a trusted authorization mechanism such as verified server-side claims or a controlled allowlist.
+
+Never trust a user-editable profile field to grant admin access.
+
+Require MFA and re-authentication for sensitive operations.
+
+Consider two-person approval for high-risk production operations.
+
+No admin impersonation.
+
+No unrestricted superuser access to private case content.
+
+### H. Feedback Intelligence
+
+Implement the context-aware feedback system previously specified for CaseQuill.
+
+Admin should be able to manage:
+
+- General feedback.
+- Screen-specific feedback.
+- Field-specific feedback.
+- Feature/action feedback.
+- Missing template field reports.
+- Confusing workflows.
+- Bug reports.
+- Feature requests.
+- UX improvement suggestions.
+- Performance complaints.
+- Accessibility issues.
+- Incorrect educational content reports.
+- Reviews and ratings.
+- User appreciation.
+- Duplicate reports.
+
+Each feedback entry may include only appropriate, disclosed context:
+
+- Screen ID.
+- Feature ID.
+- Field ID.
+- Template and version.
+- App version.
+- Device class.
+- Browser/platform.
+- Timestamp.
+- Connectivity state.
+- Minimal disclosed navigation context.
+
+Never automatically attach case narratives, clinical values, patient information, private screenshots, credentials, tokens or AI prompts.
+
+Include:
+
+- Feedback inbox.
+- Search and filters.
+- Category.
+- Severity.
+- Priority.
+- Assignment.
+- Status.
+- Tags.
+- Internal notes.
+- Duplicate linking.
+- Related reports.
+- Resolution details.
+- User notification where consented.
+- Feedback analytics.
+- Time-to-review and resolution metrics.
+
+Suggested workflow:
+
+New → Under Review → Needs Information → Accepted → Planned → In Progress → Resolved → Released.
+
+Also support Rejected, Duplicate and Closed.
+
+Separate private feedback from public reviews and testimonials.
+
+Require explicit permission before publishing any user's feedback or testimonial.
+
+### I. Clinical Content Management
+
+- Department management.
+- Template list.
+- Template versions.
+- Draft review queue.
+- Clinical approval records.
+- Reviewer identity and role.
+- Change history.
+- Synthetic case fixtures.
+- Template feedback.
+- Publication status.
+- Retired templates.
+
+Do not allow an ordinary platform admin to mark a clinical template approved without the required clinical review.
+
+The admin console must never expose private user case bodies.
+
+### J. User & Privacy Operations
+
+- User account status.
+- Profile metadata with minimum necessary access.
+- Authentication status.
+- Consent status.
+- Data export requests.
+- Deletion requests.
+- Account status management.
+- Support status.
+- Privacy request audit trail.
+
+Support and administrative personnel must not browse private clinical notes.
+
+Never add an admin case-browser screen.
+
+### K. Monitoring, Alerts and Incident Management
+
+- Service availability.
+- API latency.
+- Error counts.
+- Authentication failures.
+- Sync failures.
+- Database connectivity.
+- Service worker version.
+- Backup verification.
+- Deployment health.
+- Rate-limit alerts.
+- Integration outages.
+- Incident severity.
+- Incident history.
+- Incident runbooks.
+- Maintenance announcements.
+
+Logs must be structured and scrubbed.
+
+Never display patient narratives or case values in the admin console.
+
+---
+
+# PART 5 — ADMIN SECURITY AND INFRASTRUCTURE CONTROL
+
+## 16. Secure administrative actions
+
+Implement all privileged actions through trusted server-side endpoints.
+
+For each privileged operation:
+
+- Verify the authenticated administrator.
+- Verify trusted admin role.
+- Verify MFA or step-up authentication where required.
+- Validate the request with Zod.
+- Validate the target environment.
+- Validate permission scope.
+- Record the action.
+- Require a reason for high-risk operations.
+- Require confirmation for irreversible operations.
+- Return a safe response.
+- Never expose secrets.
+
+Keep an append-only audit history of administrative actions, without logging sensitive values.
+
+Ensure a support administrator cannot grant themselves security or owner privileges.
+
+Ensure production controls are more restrictive than development and staging.
+
+## 17. Environment setup wizard
+
+Create a guided, status-driven setup experience.
+
+The wizard should show:
+
+**Application**
+- Public site.
+- Private PWA.
+- Admin application.
+- API.
+
+**Authentication**
+- Supabase Auth.
+- Google OAuth.
+- Email magic link.
+- Redirect URLs.
+
+**Database**
+- Connection.
+- Schema version.
+- RLS verification.
+- Migration status.
+
+**Infrastructure**
+- Hosting.
+- Domain.
+- HTTPS.
+- CORS.
+- Service health.
+
+**Notifications**
+- Email configuration.
+- Web Push configuration.
+- Permission status.
+
+**Monitoring**
+- Error monitoring.
+- Uptime checks.
+- Alert delivery.
+
+Each step must display:
+
+- Ready.
+- Missing configuration.
+- Needs verification.
+- Blocked.
+- Failed.
+- Not applicable.
+
+Provide setup instructions and safe connection tests.
+
+Do not report Ready until the actual check succeeds.
+
+Do not create fictional connection status.
+
+## 18. Admin control centre must not expand unsafe privileges
+
+The Admin Control Centre can provide strong operational control, but:
+
+- No private case text access.
+- No patient-data access.
+- No unrestricted database editor.
+- No arbitrary code execution.
+- No secret extraction.
+- No impersonation.
+- No silent data deletion.
+- No bypass of clinical approval.
+- No unauthorized production changes.
+
+The objective is operational control with privacy and separation of duties, not unrestricted access to everything.
+
+---
+
+# PART 6 — DATABASE AND BACKEND CHANGES
+
+## 19. Preserve the original clinical schema
+
+Do not silently alter:
+
+`0001_initial_core_schema.sql`
+
+The original 10-table clinical schema remains the approved baseline.
+
+If the newly requested admin, feedback and configuration workflows require additional persistent data:
+
+1. Identify the minimum required entities.
+2. Explain why existing tables are insufficient.
+3. Produce a separate additive migration proposal, for example `0002_admin_operations_feedback.sql`.
+4. Document new relationships and security boundaries.
+5. Include RLS policies and automated isolation tests.
+6. Do not apply it to remote infrastructure without approval.
+7. Do not create speculative business, billing, referral, KYC or college tables.
+
+Keep the operational control plane separate from private clinical content.
+
+Do not use existing case tables as a general admin configuration store.
+
+## 20. Admin API
+
+Add a properly secured admin API contract.
+
+Potential endpoint groups:
+
+- `/api/v1/admin/overview`
+- `/api/v1/admin/environments`
+- `/api/v1/admin/integrations`
+- `/api/v1/admin/config`
+- `/api/v1/admin/feature-flags`
+- `/api/v1/admin/deployments`
+- `/api/v1/admin/database`
+- `/api/v1/admin/health`
+- `/api/v1/admin/feedback`
+- `/api/v1/admin/reviews`
+- `/api/v1/admin/templates`
+- `/api/v1/admin/users`
+- `/api/v1/admin/privacy-requests`
+- `/api/v1/admin/audit`
+- `/api/v1/admin/incidents`
+
+These are proposed route groups, not permission to expose an unimplemented endpoint.
+
+For every endpoint, document:
+
+- Method.
+- Input schema.
+- Output schema.
+- Required role.
+- MFA requirement.
+- Environment scope.
+- Rate limit.
+- Audit behaviour.
+- Error behaviour.
+- Test coverage.
+
+Fail closed.
+
+No browser-side service-role access.
+
+---
+
+# PART 7 — TESTING AND VALIDATION
+
+## 21. Responsive UI testing
+
+Build Playwright tests for:
+
+- 320px.
+- 360px.
+- 390px.
+- 430px.
+- 768px.
+- 820px.
+- 1024px.
+- 1280px.
+- 1366px.
+- 1440px.
+- 1920px.
+
+Test all major app routes and all major admin routes.
+
+Verify:
+
+- Zero unintended horizontal overflow.
+- No clipped modals.
+- No inaccessible navigation.
+- No hidden actions.
+- Correct split-pane behaviour.
+- Correct tablet adaptation.
+- Safe-area spacing.
+- Keyboard navigation.
+- Form usability.
+- Print layouts.
+- Responsive tables.
+- Admin confirmation dialogs.
+- No inaccessible action menu.
+
+## 22. PWA verification
+
+Verify:
+
+- Manifest validity.
+- Installability where supported.
+- Correct icons.
+- Service worker lifecycle.
+- Offline startup.
+- Offline navigation.
+- Static-cache boundaries.
+- IndexedDB persistence.
+- Storage quota failure handling.
+- Update behaviour.
+- Data preservation during update.
+- Save-state accuracy.
+- Foreground sync.
+- Background Sync capability detection.
+- iOS installation guidance.
+- Android installation prompt handling.
+- Desktop installation guidance.
+- Standalone-mode detection.
+- Safe-area behaviour.
+- Push permission gating.
+- Push subscription lifecycle where implemented.
+
+Explicitly test that iOS does not depend on unsupported Background Sync APIs.
+
+## 23. Admin security testing
+
+Test:
+
+- Anonymous admin access blocked.
+- Normal user admin access blocked.
+- Unauthorized administrator roles blocked.
+- Role escalation blocked.
+- Client-side role tampering blocked.
+- MFA requirement enforced.
+- Sensitive operations require appropriate confirmation.
+- Admin API validates environment scope.
+- Secrets never appear in API responses.
+- Service-role credentials never appear in browser bundles.
+- No admin endpoint can retrieve private case bodies.
+- Audit records are written correctly.
+- Audit records do not contain sensitive values.
+- Production changes are appropriately restricted.
+
+## 24. PWA, privacy and clinical regression
+
+Repeat relevant existing tests:
+
+- All nine clinical fact states.
+- No blank-as-negative conversion.
+- Deterministic Case Sheet.
+- Source-only ISBAR.
+- De-identification confirmation.
+- IndexedDB storage.
+- Two-device sync.
+- Conflict preservation.
+- Account switching.
+- Logout and shared-device cleanup.
+- RLS isolation.
+- Case data exclusion from caches.
+- No AI network requests.
+- No case data in logs.
+- No case data in notifications.
+
+## 25. Accessibility
+
+Target WCAG 2.2 AA.
+
+Run axe-core across all major application and admin routes.
+
+Also perform manual checks where possible:
+
+- Keyboard-only operation.
+- Modal focus handling.
+- Screen reader labels.
+- Focus restoration.
+- Semantic headings.
+- Form validation announcements.
+- Colour contrast.
+- Reduced motion.
+- Screen scaling.
+- Touch targets.
+- Responsive zoom.
+
+Do not claim physical iPhone accessibility verification based solely on Chromium automation.
+
+Create a real-device checklist for:
+
+- iPhone Safari/Home Screen web app.
+- Android Chrome installed PWA.
+- iPad.
+- Desktop keyboard and screen-reader use.
+
+## 26. Existing test commands
+
+Use current project scripts where available.
+
+Run the relevant existing commands:
+
+- `pnpm format:check`
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test:unit`
+- `pnpm test:component`
+- `pnpm test:integration`
+- `pnpm test:security`
+- `pnpm test:e2e`
+- `pnpm test:a11y`
+- `pnpm build`
+
+Add new test commands only when the underlying test suite exists and is executable.
+
+Do not weaken existing tests.
+
+Do not fabricate browser test results.
+
+---
+
+# PART 8 — DELIVERY AND DECISION GATES
+
+## 27. Documentation to create or update
+
+Create:
+
+- `docs/architecture/responsive-experience.md`
+- `docs/architecture/pwa-architecture.md`
+- `docs/architecture/admin-control-plane.md`
+- `docs/architecture/environment-management.md`
+- `docs/security/admin-security-model.md`
+- `docs/security/secrets-management-policy.md`
+- `docs/operations/environment-setup-runbook.md`
+- `docs/operations/pwa-installation-and-support.md`
+- `docs/qa/responsive-device-test-report.md`
+- `docs/qa/pwa-platform-compatibility-report.md`
+- `docs/qa/ios-pwa-manual-test-checklist.md`
+- `docs/qa/android-pwa-manual-test-checklist.md`
+- `docs/qa/admin-security-test-report.md`
+- `docs/qa/admin-functional-test-report.md`
+
+Update:
+
+- `IMPLEMENTATION_STATUS.md`
+- `DECISIONS.md`
+- Architecture documentation.
+- Existing QA reports.
+- Release-readiness report.
+
+Every report must distinguish actual execution from preparation and blocked tests.
+
+## 28. External dependencies
+
+If the following are unavailable, do not stop unrelated development:
+
+- Supabase staging project and credentials.
+- Hosting provider credentials.
+- Google OAuth credentials.
+- Email delivery configuration.
+- Push notification/VAPID configuration.
+- Domain/DNS approval.
+- Real iPhone.
+- Real Android device.
+- Legal or clinical approvals.
+
+Implement what can be tested locally.
+
+Prepare exact instructions for me to supply the missing configuration securely.
+
+Never ask me to paste private secrets into chat or source files.
+
+Do not deploy production, change DNS, incur charges or apply remote migrations without explicit approval.
+
+---
+
+# PART 9 — FINAL EXECUTION ORDER
+
+Perform this work in controlled increments.
+
+**Stage 9A — Responsive Design System**
+- Desktop application shell.
+- Tablet navigation.
+- Mobile refinement.
+- All major routes and states.
+- Responsive regression tests.
+
+**Stage 9B — PWA Platform Experience**
+- iOS Home Screen experience.
+- Android installation flow.
+- Desktop PWA.
+- Service worker.
+- Offline reliability.
+- Storage handling.
+- Optional push infrastructure.
+- Installation guidance.
+
+**Stage 9C — Admin Control Centre**
+- Separate admin application.
+- Secure admin authentication and RBAC.
+- Environment and integration management.
+- Credential registry with no secret disclosure.
+- Deployment and database operations.
+- Feature flags and maintenance controls.
+- Feedback intelligence.
+- Clinical content governance.
+- Security and audit operations.
+
+**Stage 9D — Integration and QA**
+- Admin API.
+- Migration proposal if needed.
+- Responsive testing.
+- PWA testing.
+- Security tests.
+- Accessibility.
+- Regression tests.
+- Documentation.
+
+Do not mark work complete simply because a screen exists.
+
+Clearly distinguish:
+- Implemented.
+- Functional and tested.
+- Prepared but awaiting credentials.
+- Blocked.
+- Not implemented.
+- Awaiting founder/clinical/legal approval.
+
+## 29. Final report
+
+At completion, report:
+
+1. Repository changes.
+2. Responsive desktop/tablet/mobile features.
+3. iOS PWA capabilities implemented.
+4. Android PWA capabilities implemented.
+5. Desktop installation features.
+6. Unsupported platform features and fallbacks.
+7. Storage and offline behaviour.
+8. Admin Control Centre pages.
+9. Environment management capabilities.
+10. Secret-management safeguards.
+11. Feedback administration capabilities.
+12. Admin RBAC and audit security.
+13. API and database changes.
+14. Test results with actual evidence.
+15. Blocked real-device tests.
+16. Missing environment credentials.
+17. Outstanding schema approvals.
+18. Outstanding legal and clinical gates.
+19. Remaining defects.
+20. Recommended next stage.
+
+Use only these statuses:
+
+- PASS.
+- FAIL.
+- BLOCKED.
+- NOT IMPLEMENTED.
+- NOT APPLICABLE.
+
+Do not claim public production readiness.
+
+## 30. Start now
+
+Inspect the actual repository and begin Stage 9A.
+
+Continue through the stages that can safely be implemented and tested in the current Google AI Studio workspace.
+
+Prioritise a genuinely excellent responsive user experience, especially iPhone PWA behaviour, and a secure, functional Admin Control Centre.
+
+Do not stop to ask me unnecessary questions. Record genuine unresolved decisions and continue with safe work.
+
+**Final objective: One cohesive, professional CaseQuill product that works beautifully on desktop, tablet, Android and especially iPhone, with a reliable PWA experience and a secure central Admin Control Centre for product and infrastructure operations.**

@@ -1,0 +1,4 @@
+Contact: mailto:security@casequill.in
+Preferred-Languages: en
+Policy: https://casequill.in/security
+# Placeholder contact pending final domain clearance (Decision D-01).
