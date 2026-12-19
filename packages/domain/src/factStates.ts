@@ -1,4 +1,9 @@
-import { FACT_STATES, type FactState, type SaveStateCode } from '@casequill/schemas';
+import {
+  FACT_STATES,
+  type FactState,
+  type LocalSaveHealth,
+  type SaveStateCode,
+} from '@casequill/schemas';
 
 export interface FactStateMeta {
   code: FactState;
@@ -111,6 +116,18 @@ export const SAVE_STATE_LABELS: Record<SaveStateCode, string> = {
 
 export function getSaveStateLabel(code: SaveStateCode): string {
   return SAVE_STATE_LABELS[code];
+}
+
+export const LOCAL_SAVE_HEALTH_LABELS: Record<LocalSaveHealth, string> = {
+  idle: 'Ready on this device',
+  saving: 'Saving…',
+  saved_on_device: 'Saved on this device',
+  save_failed: 'Save failed — export JSON backup',
+  storage_nearly_full: 'Storage nearly full',
+};
+
+export function getLocalSaveHealthLabel(code: LocalSaveHealth): string {
+  return LOCAL_SAVE_HEALTH_LABELS[code];
 }
 
 export function getFactStateLabel(state: FactState): string {

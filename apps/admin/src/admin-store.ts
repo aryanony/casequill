@@ -1,4 +1,12 @@
 import { ALL_TEMPLATES } from '@casequill/templates';
+import {
+  ALL_NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_META,
+  type NotificationCategory,
+  type NotificationIconKey,
+  type NotificationPriority,
+  type SoundCueKey,
+} from '@casequill/ui';
 
 export type AdminEnv = 'development' | 'staging' | 'production';
 export type AdminRole =
@@ -107,6 +115,34 @@ export interface AdminAuditRecord {
   environment: AdminEnv | 'global';
   reason: string;
   outcome: 'allowed' | 'denied';
+}
+
+export interface NotificationTemplateRule {
+  category: NotificationCategory;
+  label: string;
+  templateTitle: string;
+  templateBody: string;
+  iconKey: NotificationIconKey;
+  priority: NotificationPriority;
+  defaultSound: SoundCueKey;
+  enabled: boolean;
+  channels: Array<'in_app' | 'web_push'>;
+}
+
+export interface FailedNotificationLogItem {
+  id: string;
+  category: NotificationCategory;
+  channel: 'in_app' | 'web_push';
+  reason: string;
+  status: 'failed' | 'retried';
+  timestamp: string;
+}
+
+export interface QuietHoursGovernancePolicy {
+  defaultStartHHMM: string;
+  defaultEndHHMM: string;
+  allowUserOverride: boolean;
+  enforceZeroClinicalText: true;
 }
 
 export const SETUP_WIZARD_STEPS: SetupWizardStep[] = [
@@ -469,5 +505,56 @@ export function createInitialAdminWorkspaceState() {
     },
   ];
 
-  return { environments, credentials, flags, feedback, templates, auditLog };
+  const notificationTemplates: NotificationTemplateRule[] = ALL_NOTIFICATION_CATEGORIES.map((cat) => {
+    const meta = NOTIFICATION_CATEGORY_META[cat];
+    return {
+      category: cat,
+      label: meta.label,
+      templateTitle: `CaseQuill ${meta.shortLabel} Update`,
+      templateBody: `Generic zero-clinical-text update for ${meta.label.toLowerCase()} events.`,
+      iconKey: meta.iconKey,
+      priority: meta.defaultPriority,
+      defaultSound: meta.defaultSound,
+      enabled: true,
+      channels: cat === 'sync_offline' || cat === 'update_release' ? ['in_app', 'web_push'] : ['in_app'],
+    };
+  });
+
+  const failedNotificationEvents: FailedNotificationLogItem[] = [
+    {
+      id: 'fnotif_01',
+      category: 'sync_offline',
+      channel: 'web_push',
+      reason: 'VAPID public/private keypair not provisioned in staging environment (expected pre-launch state).',
+      status: 'failed',
+      timestamp: now,
+    },
+    {
+      id: 'fnotif_02',
+      category: 'update_release',
+      channel: 'in_app',
+      reason: 'Client tab entered background before service worker confirmation; eligible for safe retry.',
+      status: 'failed',
+      timestamp: now,
+    },
+  ];
+
+  const quietHoursPolicy: QuietHoursGovernancePolicy = {
+    defaultStartHHMM: '22:00',
+    defaultEndHHMM: '07:00',
+    allowUserOverride: true,
+    enforceZeroClinicalText: true,
+  };
+
+  return {
+    environments,
+    credentials,
+    flags,
+    feedback,
+    templates,
+    auditLog,
+    notificationTemplates,
+    failedNotificationEvents,
+    quietHoursPolicy,
+  };
 }

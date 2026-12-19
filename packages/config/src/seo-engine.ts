@@ -394,6 +394,12 @@ const ROUTE_DIRECT_ANSWERS: Record<string, { primaryKeyword: string; intent: Sea
     answer:
       'CaseQuill combines 9 explicit clinical fact states, offline IndexedDB drafting, conflict-preserving sync, built-in de-identification checks, and deterministic A4 Case Sheet, ISBAR, and viva cue card generation — with zero AI generation or diagnostic claims.',
   },
+  '/pricing': {
+    primaryKeyword: 'casequill pricing plans india mbbs medical notes app',
+    intent: 'commercial',
+    answer:
+      'CaseQuill is free forever on your own device (up to 15 active cases and portable SHA-256 JSON backups). Optional encrypted cloud storage, cross-device sync, and automated restore points start at ₹49/month (Starter), ₹149/month (Plus), and ₹299/month (Pro) with clear annual discounts.',
+  },
   '/for-students': {
     primaryKeyword: 'mbbs clinical case presentation study workspace',
     intent: 'commercial',
@@ -441,6 +447,30 @@ const ROUTE_DIRECT_ANSWERS: Record<string, { primaryKeyword: string; intent: Sea
     intent: 'informational',
     answer:
       'Every Case Sheet, ISBAR handover, and viva cue card in CaseQuill is deterministically formatted directly from the exact entries you recorded, explicitly listing gaps rather than filling them with AI assumptions.',
+  },
+  '/referral-programme': {
+    primaryKeyword: 'casequill student referral programme mbbs reward',
+    intent: 'commercial',
+    answer:
+      'Verified CaseQuill students can invite batchmates with a personal code or QR card. Friends receive a 7-day Plus preview with no payment card required, and referrers earn ₹49 non-withdrawable subscription wallet credit once the friend completes a verified paid subscription.',
+  },
+  '/affiliate': {
+    primaryKeyword: 'casequill affiliate partner programme medical creators',
+    intent: 'commercial',
+    answer:
+      'Medical educators, MBBS content creators, and student communities earn transparent net revenue commissions (starting at 20% for Standard Affiliates for 6 months, excluding GST, refunds, and wallet credits) through tracked links and authorised coupons.',
+  },
+  '/campus-ambassador': {
+    primaryKeyword: 'casequill medical college campus ambassador programme india',
+    intent: 'commercial',
+    answer:
+      'MBBS students and CRRI interns can apply to become CaseQuill Campus Ambassadors, host voluntary workflow walkthroughs, earn 15% eligible commission, and unlock a verified certificate upon genuine completion—with zero MLM recruitment chains.',
+  },
+  '/growth-terms': {
+    primaryKeyword: 'casequill growth referral affiliate terms draft',
+    intent: 'informational',
+    answer:
+      'Draft v1.0 growth rules covering 30-day attribution windows, anti-self-referral protections, 14-day refund hold reversals, non-withdrawable wallet limits, and advertising disclosures pending Indian legal counsel review.',
   },
 };
 
@@ -502,10 +532,20 @@ export function buildRouteSeoSpec(
   const schemaTypes: string[] = [];
   if (isPublicIndexable) {
     schemaTypes.push('Organization', 'WebSite', 'BreadcrumbList');
-    if (found.path === '/' || found.path === '/product' || found.path === '/features') {
+    if (
+      found.path === '/' ||
+      found.path === '/product' ||
+      found.path === '/features' ||
+      found.path === '/pricing'
+    ) {
       schemaTypes.push('SoftwareApplication');
     }
-    if (found.path === '/' || found.path === '/faq' || found.path === '/clinical-safety') {
+    if (
+      found.path === '/' ||
+      found.path === '/faq' ||
+      found.path === '/clinical-safety' ||
+      found.path === '/pricing'
+    ) {
       schemaTypes.push('FAQPage');
     }
     if (found.path === '/install' || found.path === '/docs/pwa-installation' || found.path === '/how-it-works') {
@@ -525,7 +565,7 @@ export function buildRouteSeoSpec(
     canonicalUrl,
     robots: isPublicIndexable ? 'index, follow' : 'noindex, nofollow',
     ogType,
-    ogImage: `${cleanOrigin}/og-card.svg`,
+    ogImage: `${cleanOrigin}/og-image.png`,
     locale: 'en_IN',
     hreflangs: isPublicIndexable
       ? [
@@ -566,7 +606,7 @@ export function buildRouteJsonLdGraph(
       '@id': `${cleanOrigin}/#organization`,
       name: 'CaseQuill',
       url: `${cleanOrigin}/`,
-      logo: `${cleanOrigin}/icon.svg`,
+      logo: `${cleanOrigin}/brand/casequill-mark.png`,
       description:
         'Educational clinical documentation, deterministic Case Sheet, ISBAR handover, and viva learning workspace for Indian medical students and interns. Gate 0 Zero-AI.',
       areaServed: {
@@ -613,14 +653,47 @@ export function buildRouteJsonLdGraph(
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web, Android Chrome PWA, iOS Safari PWA, Windows, macOS, Linux',
       url: `${cleanOrigin}/`,
+      image: `${cleanOrigin}/og-image.png`,
       description:
         'Mobile-first, offline-capable clinical case documentation workspace with 9 explicit clinical fact states, deterministic Case Sheet, source-only ISBAR handover, and viva cue cards. AI disabled (Gate 0).',
       isAccessibleForFree: true,
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'INR',
-      },
+      offers:
+        found.path === '/pricing'
+          ? [
+              {
+                '@type': 'Offer',
+                name: 'Free Local-First',
+                price: '0',
+                priceCurrency: 'INR',
+                url: `${cleanOrigin}/pricing`,
+              },
+              {
+                '@type': 'Offer',
+                name: 'Starter Monthly',
+                price: '49',
+                priceCurrency: 'INR',
+                url: `${cleanOrigin}/pricing`,
+              },
+              {
+                '@type': 'Offer',
+                name: 'Plus Monthly',
+                price: '149',
+                priceCurrency: 'INR',
+                url: `${cleanOrigin}/pricing`,
+              },
+              {
+                '@type': 'Offer',
+                name: 'Pro Monthly',
+                price: '299',
+                priceCurrency: 'INR',
+                url: `${cleanOrigin}/pricing`,
+              },
+            ]
+          : {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'INR',
+            },
       publisher: { '@id': `${cleanOrigin}/#organization` },
       featureList: [
         '9 Explicit Clinical Fact States (Negative separated from Not Examined)',

@@ -14,7 +14,13 @@ import {
   PRIMARY_SYNTHETIC_CASE,
   SYNTHETIC_CASES,
 } from '@casequill/templates';
-import { CaseQuillIllustration, WorkflowStrip } from '@casequill/ui';
+import {
+  CaseQuillBrandMark,
+  CaseQuillIllustration,
+  SelectDropdown,
+  StatusBadge,
+  WorkflowStrip,
+} from '@casequill/ui';
 import {
   AlertTriangle,
   ArrowRight,
@@ -43,9 +49,10 @@ import {
   OfflineSyncConflictDiagram,
   ProductEcosystemDiagram,
   PwaInstallFlowDiagram,
-  RoadmapGatesDiagram,
   SecurityTrustBoundaryDiagram,
 } from './components/VisualDiagrams.tsx';
+import { InteractiveRoadmapPage } from './components/InteractiveRoadmapPage.tsx';
+import { InteractiveSitemapPage } from './components/InteractiveSitemapPage.tsx';
 import {
   capturePublicAcquisitionIfConsented,
   readAnalyticsConsentPreferences,
@@ -55,11 +62,20 @@ import {
   withdrawAndDeleteAllAnalyticsData,
   type AnalyticsConsentPreferences,
 } from '../../app/src/lib/analytics-engine.ts';
+import type { BillingInterval, PlanTier } from '@casequill/schemas';
+import {
+  AffiliateProgrammePublicPage,
+  CampusAmbassadorPublicPage,
+  GrowthTermsPublicPage,
+  ReferralProgrammePublicPage,
+} from './components/GrowthPublicPages.tsx';
+import { HomePricingPreviewSection, PricingPageSection } from './components/PricingPageSection.tsx';
 import { syncRouteSeoHead } from '../../app/src/lib/seo-head-sync.ts';
 
 export interface PublicSiteAppProps {
   initialPath?: string;
-  onLaunchClinicalApp: () => void;
+  onLaunchClinicalApp: (selectedPlan?: { planTier: PlanTier; interval: BillingInterval }) => void;
+  onLaunchReferralsHub?: () => void;
   onOpenKnowledgeHub: (docPath?: string) => void;
   onOpenSystemStates: () => void;
   onOpenAdmin: () => void;
@@ -70,6 +86,11 @@ type SitePagePath =
   | '/product'
   | '/how-it-works'
   | '/features'
+  | '/pricing'
+  | '/referral-programme'
+  | '/affiliate'
+  | '/campus-ambassador'
+  | '/growth-terms'
   | '/for-students'
   | '/for-interns'
   | '/future-audiences'
@@ -344,6 +365,7 @@ const LEGAL_POLICY_META: Record<
 export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
   initialPath = '/',
   onLaunchClinicalApp,
+  onLaunchReferralsHub,
   onOpenKnowledgeHub,
   onOpenSystemStates,
   onOpenAdmin,
@@ -357,6 +379,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [demoTab, setDemoTab] = useState<'case_sheet' | 'isbar'>('case_sheet');
   const [selectedDemoId, setSelectedDemoId] = useState(PRIMARY_SYNTHETIC_CASE.id);
+  const [contactTopic, setContactTopic] = useState('Template Clinical Feedback');
   const [contactSaved, setContactSaved] = useState(false);
 
   const currentRoute = useMemo<ProductRouteDefinition>(
@@ -428,7 +451,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
       <article className="space-y-6">
         <div className="rounded-2xl border border-[#C98A2B]/40 bg-[#FFF4DF] dark:bg-[#5C3804]/40 p-4 sm:p-5 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-[#9A5B0B] dark:text-[#F0B865] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="text-xs sm:text-sm text-[#6B4208] dark:text-[#FFF4DF] space-y-1">
+          <div className="flex-1 min-w-0 max-w-prose text-xs sm:text-sm text-[#6B4208] dark:text-[#FFF4DF] space-y-1">
             <div className="font-bold uppercase tracking-wide">{policy.badge}</div>
             <p className="leading-relaxed">
               {policy.version}. Do not rely on this draft as legally executed compliance counsel.
@@ -502,8 +525,8 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                 Works offline on your phone · Zero AI (Gate 0) · Pre-launch Draft v1 templates
               </p>
 
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.618fr)_minmax(310px,1fr)] gap-8 items-center">
+                <div className="min-w-0 space-y-4">
                   <h1 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight text-[#172B36] dark:text-[#E2ECEF]">
                     Bedside clinical notes that never pretend an unchecked finding is normal.
                   </h1>
@@ -515,7 +538,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   <div className="flex flex-wrap gap-2.5 pt-2">
                     <button
                       type="button"
-                      onClick={onLaunchClinicalApp}
+                      onClick={() => onLaunchClinicalApp()}
                       data-testid="site-launch-app-cta"
                       className="cq-press min-h-[44px] px-4 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 hover:bg-[#084E4A]"
                     >
@@ -541,12 +564,22 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 rounded-2xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
-                      Four Safety Promises
+                <div className="min-w-0 rounded-2xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-4">
+                  <div className="flex items-center gap-3.5 pb-3 border-b border-[#DFE7E7] dark:border-[#263B46]">
+                    <CaseQuillBrandMark
+                      variant="lockup"
+                      size="sm"
+                      decorative={false}
+                      alt="CaseQuill clinical education emblem and wordmark"
+                    />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
+                        Four Safety Promises
+                      </div>
+                      <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-snug">
+                        Structured history &amp; examination workspace — capture once, present clearly.
+                      </p>
                     </div>
-                    <CaseQuillIllustration name="getting-started" className="w-16 h-12 shrink-0" />
                   </div>
                   {[
                     ['9 Clear Finding Labels', 'Separate Confirmed Absent from Not Checked or Not Asked.'],
@@ -556,7 +589,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   ].map(([title, desc]) => (
                     <div key={title} className="flex items-start gap-2.5 text-xs sm:text-sm">
                       <CheckCircle2 className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5" aria-hidden="true" />
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <span className="font-semibold text-[#172B36] dark:text-[#E2ECEF]">{title}:</span>{' '}
                         <span className="text-[#526571] dark:text-[#A3B4BE]">{desc}</span>
                       </div>
@@ -595,8 +628,8 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             </section>
 
             {/* Audience Cards with Explicit FUTURE distinction */}
-            <section className="grid md:grid-cols-3 gap-4">
-              <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col justify-between gap-4">
+            <section className="grid md:grid-cols-3 gap-4 items-stretch">
+              <div className="cq-card-hover rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col justify-between gap-4 h-full">
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
                     Active MVP Audience
@@ -619,7 +652,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col justify-between gap-4">
+              <div className="cq-card-hover rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col justify-between gap-4 h-full">
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
                     Active MVP Audience
@@ -642,11 +675,9 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-[#F7F9F8] dark:bg-[#0E1C24] border border-dashed border-[#9FB3B8] dark:border-[#3A5260] p-5 flex flex-col justify-between gap-4">
+              <div className="cq-card-hover rounded-2xl bg-[#F7F9F8] dark:bg-[#0E1C24] border border-dashed border-[#9FB3B8] dark:border-[#3A5260] p-5 flex flex-col justify-between gap-4 h-full">
                 <div className="space-y-2">
-                  <span className="inline-block px-2 py-0.5 rounded bg-[#E2E8F0] dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wide text-[#334155] dark:text-slate-300">
-                    FUTURE · NOT LIVE IN MVP
-                  </span>
+                  <StatusBadge status="pending" label="FUTURE · NOT LIVE IN MVP" />
                   <h3 className="font-headline text-lg font-bold text-[#172B36] dark:text-[#E2ECEF]">
                     PGs, Doctors &amp; Faculty
                   </h3>
@@ -665,7 +696,33 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                 </button>
               </div>
             </section>
+
+            {/* Transparent INR Pricing Preview Section */}
+            <HomePricingPreviewSection
+              onNavigatePricing={() => navigateSite('/pricing')}
+              onSelectPlan={(planTier, interval) => {
+                if (planTier === 'free') {
+                  onLaunchClinicalApp();
+                } else {
+                  onLaunchClinicalApp({ planTier, interval });
+                }
+              }}
+            />
           </div>
+        );
+
+      case '/pricing':
+        return (
+          <PricingPageSection
+            onSelectPlan={(planTier, interval) => {
+              if (planTier === 'free') {
+                onLaunchClinicalApp();
+              } else {
+                onLaunchClinicalApp({ planTier, interval });
+              }
+            }}
+            onTrySyntheticDemo={() => navigateSite('/synthetic-demo')}
+          />
         );
 
       case '/how-it-works':
@@ -802,7 +859,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               </ul>
               <button
                 type="button"
-                onClick={onLaunchClinicalApp}
+                onClick={() => onLaunchClinicalApp()}
                 className="min-h-[42px] px-4 rounded-xl bg-[#0F6B66] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
               >
                 <span>Open Clinical Workspace</span>
@@ -819,7 +876,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
           <div className="space-y-6">
             <div className="rounded-2xl border border-[#C98A2B]/40 bg-[#FFF4DF] dark:bg-[#5C3804]/40 p-4 text-xs sm:text-sm text-[#6B4208] dark:text-[#FFF4DF] flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
+              <span className="flex-1 min-w-0 max-w-prose">
                 <strong>Draft template — clinical review pending:</strong> General Medicine Long
                 Case, Short Case, and Quick Note Draft v1 templates are structured for educational
                 practice and await formal Indian faculty clinician sign-off before public launch.
@@ -828,7 +885,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
               {currentRoute.title}
             </h1>
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid md:grid-cols-3 gap-4 items-stretch">
               {[
                 {
                   path: '/templates/medicine-long-case' as SitePagePath,
@@ -946,7 +1003,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               {demoTab === 'case_sheet' ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE7E7] dark:border-[#263B46] pb-3">
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <div className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
                         {demoCase.caseRef} · {demoTemplate.name}
                       </div>
@@ -954,7 +1011,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                         {demoCase.title}
                       </h2>
                     </div>
-                    <span className="text-xs px-2.5 py-1 rounded bg-[#FFF4DF] text-[#6B4208] font-semibold">
+                    <span className="text-xs px-2.5 py-1 rounded bg-[#FFF4DF] text-[#6B4208] font-semibold shrink-0">
                       {demoOpenGapCount} explicit open gap(s)
                     </span>
                   </div>
@@ -976,7 +1033,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={onLaunchClinicalApp}
+                  onClick={() => onLaunchClinicalApp()}
                   className="min-h-[42px] px-4 rounded-xl bg-[#0F6B66] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
                 >
                   <span>Clone &amp; Edit in Clinical Workspace</span>
@@ -1068,18 +1125,27 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
               About CaseQuill
             </h1>
-            <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 space-y-4 text-sm text-[#364954] dark:text-[#CBD7DD] leading-relaxed">
-              <p>
-                CaseQuill was architected around a simple bedside observation: generic note apps
-                lose clinical structure, while automated or AI-padded templates risk inventing
-                "normal" physical findings that were never actually examined.
-              </p>
-              <p>
-                By combining a mobile-first offline IndexedDB workspace, 9 explicit clinical fact
-                states, deterministic Case Sheet and source-only ISBAR rendering, and strict
-                de-identification guards, CaseQuill supports Indian MBBS students and interns in
-                building disciplined clinical reasoning habits.
-              </p>
+            <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-sm text-[#364954] dark:text-[#CBD7DD] leading-relaxed">
+              <CaseQuillBrandMark
+                variant="lockup"
+                size="sm"
+                decorative={false}
+                alt="CaseQuill full logo lockup"
+                className="shrink-0"
+              />
+              <div className="flex-1 min-w-0 max-w-prose space-y-4">
+                <p>
+                  CaseQuill was architected around a simple bedside observation: generic note apps
+                  lose clinical structure, while automated or AI-padded templates risk inventing
+                  &quot;normal&quot; physical findings that were never actually examined.
+                </p>
+                <p>
+                  By combining a mobile-first offline IndexedDB workspace, 9 explicit clinical fact
+                  states, deterministic Case Sheet and source-only ISBAR rendering, and strict
+                  de-identification guards, CaseQuill supports Indian MBBS students and interns in
+                  building disciplined clinical reasoning habits.
+                </p>
+              </div>
             </div>
             <ProductEcosystemDiagram />
           </div>
@@ -1148,15 +1214,11 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
 
       case '/roadmap':
         return (
-          <div className="space-y-6">
-            <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-              Public Roadmap (NOW / NEXT / LATER)
-            </h1>
-            <p className="text-sm text-[#526571] dark:text-[#A3B4BE]">
-              CaseQuill advances strictly by dependency and approval gates — never arbitrary dates.
-            </p>
-            <RoadmapGatesDiagram />
-          </div>
+          <InteractiveRoadmapPage
+            onOpenKnowledgeHub={onOpenKnowledgeHub}
+            onOpenSitemap={() => navigateSite('/sitemap')}
+            onLaunchClinicalApp={() => onLaunchClinicalApp()}
+          />
         );
 
       case '/status':
@@ -1178,7 +1240,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   key={name}
                   className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex items-center justify-between gap-3"
                 >
-                  <span className="text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
+                  <span className="flex-1 min-w-0 text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
                     {name}
                   </span>
                   <span
@@ -1200,70 +1262,13 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
 
       case '/sitemap':
         return (
-          <div className="space-y-6">
-            <header className="space-y-2">
-              <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Visual Master Sitemap
-              </h1>
-              <p className="text-sm text-[#526571] dark:text-[#A3B4BE]">
-                Every canonical surface in CaseQuill — showing public indexable routes vs strictly
-                private <code className="font-mono-code">noindex</code> operational surfaces.
-              </p>
-            </header>
-            <ProductEcosystemDiagram />
-            {(['site', 'docs', 'app', 'admin', 'system'] as const).map((group) => {
-              const routes = PRODUCT_ROUTE_REGISTRY.filter((r) => r.surface === group);
-              return (
-                <section
-                  key={group}
-                  className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-headline text-base font-bold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
-                      Surface: {group} ({routes.length} routes)
-                    </h2>
-                    <span className="text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE]">
-                      {group === 'site' || group === 'docs'
-                        ? 'Indexable · Included in sitemap.xml'
-                        : 'Private / System · STRICT noindex · Excluded from sitemap.xml'}
-                    </span>
-                  </div>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    {routes.map((route) => (
-                      <button
-                        key={route.id}
-                        type="button"
-                        onClick={() => {
-                          if (route.surface === 'site') {
-                            navigateSite(route.path as SitePagePath);
-                          } else if (route.surface === 'docs') {
-                            onOpenKnowledgeHub(route.path);
-                          } else if (route.surface === 'admin') {
-                            onOpenAdmin();
-                          } else if (route.surface === 'system') {
-                            onOpenSystemStates();
-                          } else {
-                            onLaunchClinicalApp();
-                          }
-                        }}
-                        className="text-left p-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66] bg-[#F7F9F8] dark:bg-[#0B171D] space-y-1"
-                      >
-                        <div className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
-                          {route.path}
-                        </div>
-                        <div className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] line-clamp-1">
-                          {route.title.split(' — ')[0]}
-                        </div>
-                        <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
-                          {route.status}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
+          <InteractiveSitemapPage
+            onNavigateSite={(path) => navigateSite(path as SitePagePath)}
+            onOpenKnowledgeHub={onOpenKnowledgeHub}
+            onLaunchClinicalApp={() => onLaunchClinicalApp()}
+            onOpenAdmin={onOpenAdmin}
+            onOpenSystemStates={onOpenSystemStates}
+          />
         );
 
       case '/contact':
@@ -1292,15 +1297,20 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   <label htmlFor="contact-topic" className="block text-xs font-semibold mb-1">
                     Topic
                   </label>
-                  <select
+                  <SelectDropdown
                     id="contact-topic"
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-sm"
-                  >
-                    <option>Template Clinical Feedback</option>
-                    <option>Accessibility Improvement</option>
-                    <option>Privacy / Data Inquiry</option>
-                    <option>Security Report (No Patient Data)</option>
-                  </select>
+                    testId="contact-topic-select"
+                    ariaLabel="Contact inquiry topic"
+                    value={contactTopic}
+                    onChange={setContactTopic}
+                    className="w-full"
+                    options={[
+                      { value: 'Template Clinical Feedback', label: 'Template Clinical Feedback' },
+                      { value: 'Accessibility Improvement', label: 'Accessibility Improvement' },
+                      { value: 'Privacy / Data Inquiry', label: 'Privacy / Data Inquiry' },
+                      { value: 'Security Report (No Patient Data)', label: 'Security Report (No Patient Data)' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label htmlFor="contact-message" className="block text-xs font-semibold mb-1">
@@ -1330,6 +1340,46 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
           </div>
         );
 
+      case '/referral-programme':
+        return (
+          <ReferralProgrammePublicPage
+            onNavigateSite={(p) => navigateSite(p)}
+            onLaunchReferralsHub={() =>
+              onLaunchReferralsHub ? onLaunchReferralsHub() : onLaunchClinicalApp()
+            }
+          />
+        );
+
+      case '/affiliate':
+        return (
+          <AffiliateProgrammePublicPage
+            onNavigateSite={(p) => navigateSite(p)}
+            onLaunchReferralsHub={() =>
+              onLaunchReferralsHub ? onLaunchReferralsHub() : onLaunchClinicalApp()
+            }
+          />
+        );
+
+      case '/campus-ambassador':
+        return (
+          <CampusAmbassadorPublicPage
+            onNavigateSite={(p) => navigateSite(p)}
+            onLaunchReferralsHub={() =>
+              onLaunchReferralsHub ? onLaunchReferralsHub() : onLaunchClinicalApp()
+            }
+          />
+        );
+
+      case '/growth-terms':
+        return (
+          <GrowthTermsPublicPage
+            onNavigateSite={(p) => navigateSite(p)}
+            onLaunchReferralsHub={() =>
+              onLaunchReferralsHub ? onLaunchReferralsHub() : onLaunchClinicalApp()
+            }
+          />
+        );
+
       default:
         return null;
     }
@@ -1343,15 +1393,13 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
       {/* Public Top Navigation */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#112028]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => navigateSite('/')}
               className="flex items-center gap-2.5 text-left shrink-0"
             >
-              <div className="w-8 h-8 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] font-headline font-bold text-sm flex items-center justify-center">
-                CQ
-              </div>
+              <CaseQuillBrandMark variant="mark" size="sm" decorative />
               <div>
                 <div className="font-headline font-bold text-sm sm:text-base leading-none">
                   CaseQuill
@@ -1366,6 +1414,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               {[
                 ['/', 'Home'],
                 ['/how-it-works', 'How It Works'],
+                ['/pricing', 'Pricing'],
                 ['/templates', 'Templates'],
                 ['/synthetic-demo', 'Demo'],
                 ['/clinical-safety', 'Safety'],
@@ -1405,7 +1454,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             </button>
             <button
               type="button"
-              onClick={onLaunchClinicalApp}
+              onClick={() => onLaunchClinicalApp()}
               className="cq-press min-h-[38px] px-3.5 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold whitespace-nowrap shrink-0"
             >
               Open App
@@ -1450,7 +1499,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                       }
                       className="w-full px-3.5 py-2.5 text-left hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] flex items-center justify-between gap-2"
                     >
-                      <div className="min-w-0">
+                      <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate">
                           {res.title}
                         </div>
@@ -1471,11 +1520,15 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
       </header>
 
       {/* Mobile Compact Page Switcher */}
-      <div className="lg:hidden border-b border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] px-4 py-2 overflow-x-auto">
+      <div className="lg:hidden border-b border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-md px-4 py-2 overflow-x-auto cq-scroller-x">
         <div className="flex items-center gap-1.5 min-w-max">
           {[
             ['/', 'Home'],
             ['/how-it-works', 'How It Works'],
+            ['/pricing', 'Pricing'],
+            ['/referral-programme', 'Referrals'],
+            ['/affiliate', 'Affiliates'],
+            ['/campus-ambassador', 'Ambassadors'],
             ['/templates', 'Templates'],
             ['/synthetic-demo', 'Demo'],
             ['/install', 'Install'],
@@ -1486,10 +1539,10 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               key={p}
               type="button"
               onClick={() => navigateSite(p as SitePagePath)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+              className={`cq-press px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
                 activePath === p
-                  ? 'bg-[#0F6B66] text-white'
-                  : 'bg-[#F7F9F8] dark:bg-[#0B171D] text-[#526571] dark:text-[#A3B4BE]'
+                  ? 'cq-tab-active'
+                  : 'bg-[#F7F9F8] dark:bg-[#0B171D] border-transparent text-[#526571] dark:text-[#A3B4BE]'
               }`}
             >
               {label}
@@ -1498,7 +1551,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
           <button
             type="button"
             onClick={() => onOpenKnowledgeHub('/docs')}
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#E6F3F1] text-[#084E4A]"
+            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE]"
           >
             Docs
           </button>
@@ -1530,10 +1583,26 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
 
       {/* Complete Public Footer */}
       <footer className="border-t border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] mt-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#DFE7E7]/70 dark:border-[#263B46]/70">
+          <div className="flex items-center gap-3">
+            <CaseQuillBrandMark variant="mark" size="sm" decorative />
+            <div>
+              <div className="font-headline font-bold text-sm text-[#172B36] dark:text-[#E2ECEF]">
+                CaseQuill
+              </div>
+              <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+                Capture once. Present with confidence.
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-mono-code text-[#0F6B66] dark:text-[#72C8C0]">
+            casequill.in · Gate 0 Zero-AI
+          </span>
+        </div>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
           <div className="space-y-2">
-            <div className="font-headline font-bold text-[#172B36] dark:text-[#E2ECEF]">Product</div>
-            {(['/', '/product', '/how-it-works', '/features', '/for-students', '/for-interns', '/future-audiences'] as SitePagePath[]).map((p) => {
+            <div className="font-headline font-bold text-[#172B36] dark:text-[#E2ECEF]">Product &amp; Growth</div>
+            {(['/', '/product', '/how-it-works', '/features', '/pricing', '/referral-programme', '/affiliate', '/campus-ambassador', '/for-students', '/for-interns', '/future-audiences'] as SitePagePath[]).map((p) => {
               const r = publicSiteRoutes.find((x) => x.path === p);
               return (
                 <button
@@ -1567,7 +1636,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
 
           <div className="space-y-2">
             <div className="font-headline font-bold text-[#172B36] dark:text-[#E2ECEF]">Trust &amp; Legal (Draft)</div>
-            {(['/clinical-safety', '/privacy', '/terms', '/acceptable-use', '/data-handling', '/security', '/accessibility', '/subprocessors'] as SitePagePath[]).map((p) => {
+            {(['/clinical-safety', '/privacy', '/terms', '/growth-terms', '/acceptable-use', '/data-handling', '/security', '/accessibility', '/subprocessors'] as SitePagePath[]).map((p) => {
               const r = publicSiteRoutes.find((x) => x.path === p);
               return (
                 <button
@@ -1584,7 +1653,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
 
           <div className="space-y-2">
             <div className="font-headline font-bold text-[#172B36] dark:text-[#E2ECEF]">Surfaces</div>
-            <button type="button" onClick={onLaunchClinicalApp} className="block text-left font-semibold text-[#0F6B66] dark:text-[#72C8C0]">
+            <button type="button" onClick={() => onLaunchClinicalApp()} className="block text-left font-semibold text-[#0F6B66] dark:text-[#72C8C0]">
               Clinical Workspace (Private App)
             </button>
             <button type="button" onClick={() => onOpenKnowledgeHub('/docs')} className="block text-left text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66]">
@@ -1700,7 +1769,7 @@ const PublicConsentBanner: React.FC<{ currentPath: string }> = ({ currentPath })
       className="fixed bottom-3 inset-x-3 sm:left-auto sm:right-4 sm:max-w-lg z-40 rounded-2xl bg-white dark:bg-[#112028] border border-[#0F6B66]/40 dark:border-[#72C8C0]/40 shadow-xl p-4 flex flex-col gap-3"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="space-y-1">
+        <div className="flex-1 min-w-0 space-y-1">
           <div className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
             Privacy-First Website Analytics (Off by Default)
           </div>

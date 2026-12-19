@@ -43,10 +43,16 @@ export const HorizontalBarChart: React.FC<{
                     {item.value}
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-[#DFE7E7] dark:bg-[#1E333E] overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-[#DCE7E9]/80 dark:bg-[#0D1E27]/90 border border-white/75 dark:border-[#38BDF8]/15 shadow-inner overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${pct}%`, backgroundColor: accentColor }}
+                    className="h-full rounded-full cq-progress-sheen transition-all duration-300 shadow-[0_0_10px_rgba(14,165,160,0.35)]"
+                    style={{
+                      width: `${pct}%`,
+                      background:
+                        accentColor === '#0F6B66'
+                          ? 'linear-gradient(90deg, #0F6B66 0%, #0EA5A0 55%, #38BDF8 100%)'
+                          : `linear-gradient(90deg, ${accentColor}, #38BDF8)`,
+                    }}
                   />
                 </div>
               </div>
@@ -76,7 +82,7 @@ export const FunnelStageChart: React.FC<{
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-6 h-6 rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#72C8C0] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#0F6B66] via-[#0EA5A0] to-[#38BDF8] dark:from-[#2DD4BF] dark:to-[#38BDF8] text-white dark:text-[#032220] shadow-[0_2px_8px_rgba(14,165,160,0.4)] font-bold flex items-center justify-center shrink-0 tabular-nums">
                   {s.step}
                 </span>
                 <span className="font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate">
@@ -90,9 +96,9 @@ export const FunnelStageChart: React.FC<{
                 </span>
               </div>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-[#DFE7E7] dark:bg-[#1E333E] overflow-hidden">
+            <div className="h-2.5 w-full rounded-full bg-[#DCE7E9]/80 dark:bg-[#0D1E27]/90 border border-white/75 dark:border-[#38BDF8]/15 shadow-inner overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#0F6B66] dark:bg-[#72C8C0] transition-all duration-300"
+                className="h-full rounded-full cq-neon-bar cq-progress-sheen transition-all duration-300"
                 style={{ width: `${barWidth}%` }}
               />
             </div>

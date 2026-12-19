@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface ServiceWorkerUpdateState {
   updateAvailable: boolean;
@@ -16,13 +16,14 @@ export function useServiceWorkerUpdate(): ServiceWorkerUpdateState {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [swRegistered, setSwRegistered] = useState(false);
   const [applyingUpdate, setApplyingUpdate] = useState(false);
+  const applyingUpdateRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
     let active = true;
     const onControllerChange = () => {
-      if (applyingUpdate) {
+      if (applyingUpdateRef.current) {
         window.location.reload();
       }
     };
@@ -55,11 +56,12 @@ export function useServiceWorkerUpdate(): ServiceWorkerUpdateState {
       active = false;
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
     };
-  }, [applyingUpdate]);
+  }, []);
 
   const applyUpdateSafely = useCallback(
     (hasActiveUnsavedCapture: boolean) => {
       if (!waitingWorker || hasActiveUnsavedCapture) return;
+      applyingUpdateRef.current = true;
       setApplyingUpdate(true);
       waitingWorker.postMessage({ type: 'SKIP_WAITING' });
     },

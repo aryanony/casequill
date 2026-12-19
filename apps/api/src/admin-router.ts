@@ -18,6 +18,23 @@ import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
 import { ALL_TEMPLATES } from '@casequill/templates';
+import {
+  CouponDefinitionSchema,
+  GrowthCampaignSchema,
+  GrowthExperimentSchema,
+  GrowthProgrammeConfigSchema,
+  PlanTierSchema,
+  PricingCatalogueBundleSchema,
+  type LocalCaseRecord,
+} from '@casequill/schemas';
+import {
+  validatePricingCatalogueBundle,
+  type GrowthOperatorRole,
+} from '@casequill/config';
+import type { AccountEntitlementStore } from './entitlements.ts';
+import type { ServerBillingStore } from './billing-store.ts';
+import { hasGrowthPermission, type ServerGrowthStore } from './growth-store.ts';
+import type { AiProviderGateway } from './ai-gateway/gateway.ts';
 
 export type AdminRole =
   | 'owner'
@@ -33,6 +50,7 @@ export interface AdminPrincipal {
   userId: string;
   emailMasked: string;
   adminRole: AdminRole;
+  growthRole?: GrowthOperatorRole;
   mfaVerified: boolean;
   sessionId: string;
 }
@@ -170,6 +188,11 @@ export interface AdminRouterOptions {
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   probeIntegrationEnv?: (envVarName: string) => boolean;
+  entitlementStore?: AccountEntitlementStore;
+  billingStore?: ServerBillingStore;
+  growthStore?: ServerGrowthStore;
+  aiGateway?: AiProviderGateway;
+  getCasesForMetrics?: () => LocalCaseRecord[];
 }
 
 const DISALLOWED_SECRET_KEYS =
@@ -259,6 +282,51 @@ const CreateIncidentSchema = z
     reason: z.string().trim().min(8).max(300),
     confirmProduction: z.boolean().optional(),
     confirmationPhrase: z.string().optional(),
+  })
+  .strict();
+
+const StorageControlsBodySchema = z
+  .object({
+    pauseCloudSync: z.boolean().optional(),
+    pauseCloudUploads: z.boolean().optional(),
+    pauseReason: z.string().max(240).nullable().optional(),
+    planTier: z.enum(['free', 'starter', 'plus', 'pro']).optional(),
+    maxLocalCasesSoftLimit: z.number().int().min(5).max(10000).optional(),
+    cloudStorageQuotaBytes: z.number().int().min(0).max(20 * 1024 * 1024 * 1024).optional(),
+    backupRetentionDays: z.number().int().min(0).max(365).optional(),
+    reason: z.string().trim().min(8).max(300),
+  })
+  .strict();
+
+const AdminPricingSaveBodySchema = z
+  .object({
+    bundle: PricingCatalogueBundleSchema,
+    reason: z.string().trim().min(8).max(300),
+  })
+  .strict();
+
+const AdminCouponCreateSchema = z
+  .object({
+    coupon: CouponDefinitionSchema,
+    reason: z.string().trim().min(8).max(300),
+  })
+  .strict();
+
+const AdminCouponPatchSchema = z
+  .object({
+    active: z.boolean().optional(),
+    discountValue: z.number().int().min(0).optional(),
+    maxRedemptions: z.number().int().min(1).nullable().optional(),
+    reason: z.string().trim().min(8).max(300),
+  })
+  .strict();
+
+const AdminSubscriberActionSchema = z
+  .object({
+    action: z.enum(['set_plan', 'grant_promo', 'cancel_revoke', 'record_refund']),
+    planTier: PlanTierSchema.optional(),
+    promoCode: z.string().trim().max(32).optional(),
+    reason: z.string().trim().min(8).max(300),
   })
   .strict();
 
@@ -419,6 +487,48 @@ export class InMemoryAdminStore {
         rotationIntervalDays: 365,
         lastVerifiedAt: null,
         notes: 'Optional; generic zero-clinical-text reminders only. Private VAPID key stays in backend secret manager.',
+      },
+      {
+        id: 'int_razorpay_key_id',
+        name: 'Razorpay Merchant Key ID (INR Billing)',
+        category: 'hosting',
+        environment: 'staging',
+        envVarName: 'RAZORPAY_KEY_ID',
+        required: false,
+        status: statusFor('RAZORPAY_KEY_ID'),
+        providerConsoleUrl: 'https://dashboard.razorpay.com/',
+        owner: 'Platform Engineering',
+        rotationIntervalDays: 180,
+        lastVerifiedAt: null,
+        notes: 'Public/merchant identifier stored in server env. Live checkout switches from Sandbox once configured.',
+      },
+      {
+        id: 'int_razorpay_key_secret',
+        name: 'Razorpay API Secret (Backend Only)',
+        category: 'hosting',
+        environment: 'staging',
+        envVarName: 'RAZORPAY_KEY_SECRET',
+        required: false,
+        status: statusFor('RAZORPAY_KEY_SECRET'),
+        providerConsoleUrl: 'https://dashboard.razorpay.com/',
+        owner: 'Security Admin',
+        rotationIntervalDays: 90,
+        lastVerifiedAt: null,
+        notes: 'Strictly server-side payment gateway secret; never exposed in Admin UI or browser bundles.',
+      },
+      {
+        id: 'int_razorpay_webhook_secret',
+        name: 'Razorpay Webhook HMAC Secret (Backend Only)',
+        category: 'hosting',
+        environment: 'staging',
+        envVarName: 'RAZORPAY_WEBHOOK_SECRET',
+        required: false,
+        status: statusFor('RAZORPAY_WEBHOOK_SECRET'),
+        providerConsoleUrl: 'https://dashboard.razorpay.com/',
+        owner: 'Security Admin',
+        rotationIntervalDays: 90,
+        lastVerifiedAt: null,
+        notes: 'Used to verify x-razorpay-signature HMAC-SHA256 webhook payloads before mutating plans.',
       },
     ];
 
@@ -1014,11 +1124,124 @@ export function createAdminV1Router(options: AdminRouterOptions = {}): {
           status: 'PROPOSED_ADDITIVE_NOT_APPLIED',
           rlsProtected: true,
         },
+        {
+          file: 'supabase/migrations/0003_storage_history_backups_entitlements.sql',
+          status: 'PROPOSED_ADDITIVE_NOT_APPLIED',
+          rlsProtected: true,
+        },
+        {
+          file: 'supabase/migrations/0004_pricing_subscriptions_billing.sql',
+          status: 'PROPOSED_ADDITIVE_NOT_APPLIED',
+          rlsProtected: true,
+        },
+        {
+          file: 'supabase/migrations/0005_growth_referral_affiliate_ambassador.sql',
+          status: 'PROPOSED_ADDITIVE_NOT_APPLIED',
+          rlsProtected: true,
+        },
+        {
+          file: 'supabase/migrations/0006_ai_gateway_byok_proposed.sql',
+          status: 'PROPOSED_ADDITIVE_NOT_APPLIED',
+          rlsProtected: true,
+        },
       ],
       rlsVerificationStatus: 'BLOCKED_NO_LIVE_SUPABASE_PROJECT',
       backupPolicy: 'Daily PITR + encrypted snapshot verification required before production launch.',
     });
   });
+
+  // Module M: Storage, Backups, Sync Queue & Cost Operations (Zero PHI)
+  router.get(
+    '/storage',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'storage.ops_read',
+      'storage_ops',
+    ),
+    (_req, res) => {
+      const casesList = options.getCasesForMetrics ? options.getCasesForMetrics() : [];
+      if (!options.entitlementStore) {
+        res.json({
+          privacyBoundary: 'AGGREGATED_NON_PHI_METADATA_ONLY',
+          planDistribution: { free: 0, starter: 0, plus: 0, pro: 0, institution_future: 0 },
+          totalCloudCases: casesList.length,
+          totalCloudBackups: 0,
+          totalCloudStorageBytes: 0,
+          totalBackupsBytes: 0,
+          syncMetrics: null,
+          controls: null,
+          unitEconomicsEstimate: null,
+        });
+        return;
+      }
+      res.json(options.entitlementStore.getAdminStorageOpsSummary(casesList));
+    },
+  );
+
+  router.post(
+    '/storage/controls',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'storage.controls_update', 'storage_ops'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = StorageControlsBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid storage control payload.' },
+        });
+        return;
+      }
+      if (!options.entitlementStore) {
+        res.status(503).json({
+          error: { code: 'ENTITLEMENT_STORE_UNAVAILABLE', message: 'Storage controller not attached.' },
+        });
+        return;
+      }
+
+      const controls = options.entitlementStore.controls;
+      if (parsed.data.pauseCloudSync !== undefined) {
+        controls.pauseCloudSync = parsed.data.pauseCloudSync;
+      }
+      if (parsed.data.pauseCloudUploads !== undefined) {
+        controls.pauseCloudUploads = parsed.data.pauseCloudUploads;
+      }
+      if (parsed.data.pauseReason !== undefined) {
+        controls.pauseReason = parsed.data.pauseReason;
+      }
+      if (parsed.data.planTier) {
+        const currentOverride = controls.planOverrides[parsed.data.planTier] ?? {};
+        controls.planOverrides[parsed.data.planTier] = {
+          ...currentOverride,
+          ...(parsed.data.maxLocalCasesSoftLimit !== undefined
+            ? { maxLocalCasesSoftLimit: parsed.data.maxLocalCasesSoftLimit }
+            : {}),
+          ...(parsed.data.cloudStorageQuotaBytes !== undefined
+            ? { cloudStorageQuotaBytes: parsed.data.cloudStorageQuotaBytes }
+            : {}),
+          ...(parsed.data.backupRetentionDays !== undefined
+            ? { backupRetentionDays: parsed.data.backupRetentionDays }
+            : {}),
+        };
+      }
+      controls.updatedAt = new Date().toISOString();
+      controls.updatedByHash = hashId(principal.userId);
+
+      store.recordAudit({
+        actorUserIdHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'storage.controls_updated',
+        resourceType: 'storage_ops',
+        resourceId: parsed.data.planTier ?? 'global_sync_controls',
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+
+      const casesList = options.getCasesForMetrics ? options.getCasesForMetrics() : [];
+      res.json(options.entitlementStore.getAdminStorageOpsSummary(casesList));
+    },
+  );
 
   // Module H: Feedback Intelligence & Triage
   router.get('/feedback', (_req, res) => {
@@ -1321,6 +1544,906 @@ export function createAdminV1Router(options: AdminRouterOptions = {}): {
             ...(!gscConfigured ? ['VITE_GSC_VERIFICATION_TOKEN'] : []),
           ],
         },
+      });
+    },
+  );
+
+  // Module N: Monetisation, Dynamic Pricing, Coupons & Non-PHI Billing Operations
+  router.get(
+    '/pricing',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'pricing.read',
+      'pricing_catalogue',
+    ),
+    (_req, res) => {
+      if (!options.billingStore) {
+        res.status(503).json({
+          error: { code: 'BILLING_STORE_UNAVAILABLE', message: 'Billing store is not attached.' },
+        });
+        return;
+      }
+      res.json({
+        published: options.billingStore.publishedCatalogue,
+        draft: options.billingStore.draftCatalogue,
+        coupons: options.billingStore.coupons,
+        validation: validatePricingCatalogueBundle(options.billingStore.draftCatalogue),
+      });
+    },
+  );
+
+  router.put(
+    '/pricing/draft',
+    requireRoleAndMfa(['owner', 'platform_admin'], true, 'pricing.draft_save', 'pricing_catalogue'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = AdminPricingSaveBodySchema.safeParse(req.body);
+      if (!parsed.success || !options.billingStore) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid pricing draft bundle payload.' },
+        });
+        return;
+      }
+      const saved = options.billingStore.updateDraftCatalogue(parsed.data.bundle);
+      store.recordAudit({
+        actorUserIdHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'pricing.draft_saved',
+        resourceType: 'pricing_catalogue',
+        resourceId: saved.draft.publicationId,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json(saved);
+    },
+  );
+
+  router.post(
+    '/pricing/publish',
+    requireRoleAndMfa(['owner', 'platform_admin'], true, 'pricing.publish', 'pricing_catalogue'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = AdminPricingSaveBodySchema.safeParse(req.body);
+      if (!parsed.success || !options.billingStore) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Valid pricing bundle and audit reason are required to publish.' },
+        });
+        return;
+      }
+      const actorHash = hashId(principal.userId);
+      const result = options.billingStore.publishDraftCatalogue(actorHash, parsed.data.bundle);
+      if (!result.ok) {
+        store.recordAudit({
+          actorUserIdHash: actorHash,
+          actorRole: principal.adminRole,
+          mfaVerified: principal.mfaVerified,
+          action: 'pricing.publish_rejected',
+          resourceType: 'pricing_catalogue',
+          resourceId: 'draft',
+          environment: 'global',
+          reason: result.errors.join(' | '),
+          outcome: 'denied',
+        });
+        res.status(422).json({
+          error: {
+            code: 'PRICING_VALIDATION_FAILED',
+            message: result.errors.join(' '),
+            errors: result.errors,
+          },
+        });
+        return;
+      }
+      store.recordAudit({
+        actorUserIdHash: actorHash,
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'pricing.published',
+        resourceType: 'pricing_catalogue',
+        resourceId: result.published.publicationId,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ published: result.published, warnings: result.warnings });
+    },
+  );
+
+  router.post(
+    '/pricing/coupons',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'pricing.coupon_create', 'coupon'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = AdminCouponCreateSchema.safeParse(req.body);
+      if (!parsed.success || !options.billingStore) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid coupon payload.' },
+        });
+        return;
+      }
+      const codeUpper = parsed.data.coupon.code.trim().toUpperCase();
+      if (options.billingStore.coupons.some((c) => c.code.toUpperCase() === codeUpper)) {
+        res.status(409).json({
+          error: { code: 'COUPON_EXISTS', message: `Coupon ${codeUpper} already exists.` },
+        });
+        return;
+      }
+      const created = { ...parsed.data.coupon, code: codeUpper };
+      options.billingStore.coupons.unshift(created);
+      store.recordAudit({
+        actorUserIdHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'pricing.coupon_created',
+        resourceType: 'coupon',
+        resourceId: created.code,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.status(201).json({ coupon: created });
+    },
+  );
+
+  router.patch(
+    '/pricing/coupons/:code',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'pricing.coupon_update', 'coupon'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = AdminCouponPatchSchema.safeParse(req.body);
+      if (!parsed.success || !options.billingStore) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid coupon update payload.' },
+        });
+        return;
+      }
+      const target = options.billingStore.coupons.find(
+        (c) => c.code.toUpperCase() === req.params.code.trim().toUpperCase(),
+      );
+      if (!target) {
+        res.status(404).json({ error: { code: 'COUPON_NOT_FOUND', message: 'Coupon not found.' } });
+        return;
+      }
+      if (parsed.data.active !== undefined) target.active = parsed.data.active;
+      if (parsed.data.discountValue !== undefined) target.discountValue = parsed.data.discountValue;
+      if (parsed.data.maxRedemptions !== undefined) target.maxRedemptions = parsed.data.maxRedemptions;
+
+      store.recordAudit({
+        actorUserIdHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'pricing.coupon_updated',
+        resourceType: 'coupon',
+        resourceId: target.code,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ coupon: target });
+    },
+  );
+
+  router.get(
+    '/billing/subscribers',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'billing.subscribers_read',
+      'subscriber_billing',
+    ),
+    (_req, res) => {
+      if (!options.billingStore) {
+        res.json({ privacyBoundary: 'ZERO_PHI_HASHED_METADATA_ONLY', subscribers: [] });
+        return;
+      }
+      res.json({
+        privacyBoundary: 'ZERO_PHI_HASHED_METADATA_ONLY',
+        subscribers: options.billingStore.getAdminNonPhiSubscribers(),
+      });
+    },
+  );
+
+  router.post(
+    '/billing/subscribers/:userIdHash/action',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'billing.subscriber_action', 'subscriber_billing'),
+    (req, res) => {
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const parsed = AdminSubscriberActionSchema.safeParse(req.body);
+      if (!parsed.success || !options.billingStore || !options.entitlementStore) {
+        res.status(400).json({
+          error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid subscriber billing action payload.' },
+        });
+        return;
+      }
+
+      const targetSub = Array.from(options.billingStore.subscriptions.values()).find(
+        (s) => s.userIdHash === req.params.userIdHash,
+      );
+      if (!targetSub) {
+        res.status(404).json({
+          error: { code: 'SUBSCRIBER_NOT_FOUND', message: 'Subscriber record not found.' },
+        });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      if (parsed.data.action === 'set_plan' && parsed.data.planTier) {
+        const nextStatus = parsed.data.planTier === 'free' ? 'downgraded_read_only' : 'active';
+        options.entitlementStore.setAccountPlan(targetSub.userId, parsed.data.planTier, nextStatus, null);
+        options.billingStore.syncSubscriptionFromEntitlement({
+          userId: targetSub.userId,
+          planTier: parsed.data.planTier,
+          status: nextStatus,
+        });
+      } else if (parsed.data.action === 'grant_promo') {
+        targetSub.promoOverrideCode = (parsed.data.promoCode || 'ADMIN_GRANT').toUpperCase();
+        targetSub.updatedAt = nowIso;
+      } else if (parsed.data.action === 'cancel_revoke') {
+        options.entitlementStore.setAccountPlan(targetSub.userId, 'free', 'downgraded_read_only', null);
+        options.billingStore.syncSubscriptionFromEntitlement({
+          userId: targetSub.userId,
+          planTier: 'free',
+          status: 'downgraded_read_only',
+        });
+      } else if (parsed.data.action === 'record_refund') {
+        options.entitlementStore.setAccountPlan(targetSub.userId, 'free', 'downgraded_read_only', null);
+        options.billingStore.recordWebhookTransactionEvent({
+          userId: targetSub.userId,
+          planTier: 'free',
+          status: 'downgraded_read_only',
+          eventType: 'refund.processed',
+        });
+      }
+
+      store.recordAudit({
+        actorUserIdHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: `billing.${parsed.data.action}`,
+        resourceType: 'subscriber_billing',
+        resourceId: targetSub.userIdHash,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+
+      res.json({
+        subscriber: options.billingStore.getAdminNonPhiSubscribers().find(
+          (s) => s.userHash === req.params.userIdHash,
+        ),
+      });
+    },
+  );
+
+  router.get(
+    '/billing/analytics',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'billing.analytics_read',
+      'billing_analytics',
+    ),
+    (_req, res) => {
+      if (!options.billingStore) {
+        res.status(503).json({
+          error: { code: 'BILLING_STORE_UNAVAILABLE', message: 'Billing store is not attached.' },
+        });
+        return;
+      }
+      res.json(options.billingStore.getAdminBillingAnalytics());
+    },
+  );
+
+  // Module O: Viral Growth, Referral, Affiliate, Campus Ambassador, Payouts & Experiments
+  const requireGrowthScope = (
+    req: Request,
+    res: Response,
+    scope: 'referral' | 'affiliate' | 'finance' | 'analytics',
+  ): boolean => {
+    const principal = res.locals.adminPrincipal as AdminPrincipal;
+    if (!hasGrowthPermission(principal.adminRole, principal.growthRole, scope)) {
+      res.status(403).json({
+        error: {
+          code: 'GROWTH_PERMISSION_DENIED',
+          message: `Role (${principal.adminRole}) lacks "${scope}" growth permission.`,
+        },
+      });
+      return false;
+    }
+    return true;
+  };
+
+  router.get(
+    '/growth/overview',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'growth.overview_read',
+      'growth_ecosystem',
+    ),
+    (req, res) => {
+      if (!options.growthStore) {
+        res.status(503).json({ error: { code: 'GROWTH_STORE_UNAVAILABLE', message: 'Growth store unavailable.' } });
+        return;
+      }
+      const campaignId = typeof req.query.campaignId === 'string' ? req.query.campaignId : undefined;
+      const channel =
+        req.query.channel === 'referral' ||
+        req.query.channel === 'affiliate' ||
+        req.query.channel === 'campus_ambassador' ||
+        req.query.channel === 'campaign'
+          ? req.query.channel
+          : undefined;
+      res.json({
+        privacyBoundary: 'ZERO_PHI_AGGREGATED_GROWTH_ONLY',
+        config: options.growthStore.config,
+        campaigns: options.growthStore.campaigns,
+        affiliates: options.growthStore.affiliates,
+        ambassadors: options.growthStore.ambassadors,
+        attributions: options.growthStore.attributions,
+        rewardLedger: options.growthStore.rewardLedger,
+        commissionLedger: options.growthStore.commissionLedger,
+        payouts: options.growthStore.payoutRecords,
+        experiments: options.growthStore.experiments,
+        disputes: options.growthStore.disputes,
+        auditLogs: options.growthStore.auditLogs,
+        analytics: options.growthStore.getAdminGrowthAnalytics({ campaignId, channel }),
+      });
+    },
+  );
+
+  router.put(
+    '/growth/config',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.config_update', 'growth_config'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'referral') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          config: GrowthProgrammeConfigSchema,
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid growth programme configuration.' } });
+        return;
+      }
+      const actorHash = hashId(principal.userId);
+      const next = {
+        ...parsed.data.config,
+        version: options.growthStore.config.version + 1,
+        updatedAt: new Date().toISOString(),
+        updatedByHash: actorHash,
+      };
+      options.growthStore.config = next;
+      options.growthStore.recordGrowthAudit({
+        actorHash,
+        actorRole: principal.adminRole,
+        action: 'growth.config_updated',
+        resourceType: 'growth_config',
+        resourceId: `v${next.version}`,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      store.recordAudit({
+        actorUserIdHash: actorHash,
+        actorRole: principal.adminRole,
+        mfaVerified: principal.mfaVerified,
+        action: 'growth.config_updated',
+        resourceType: 'growth_config',
+        resourceId: `v${next.version}`,
+        environment: 'global',
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ config: next });
+    },
+  );
+
+  router.post(
+    '/growth/referrals/:attributionId/action',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.referral_action', 'referral_attribution'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'referral') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          action: z.enum(['flag', 'clear_flag', 'reverse', 'approve_pending']),
+          riskFlag: z.string().trim().max(64).optional(),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid referral action payload.' } });
+        return;
+      }
+      const attr = options.growthStore.attributions.find((a) => a.attributionId === req.params.attributionId);
+      if (!attr) {
+        res.status(404).json({ error: { code: 'ATTRIBUTION_NOT_FOUND', message: 'Referral attribution not found.' } });
+        return;
+      }
+      const actorHash = hashId(principal.userId);
+      const nowIso = new Date().toISOString();
+      if (parsed.data.action === 'flag') {
+        attr.status = 'flagged_review';
+        attr.riskFlags = Array.from(new Set([...attr.riskFlags, parsed.data.riskFlag || 'manual_flag']));
+      } else if (parsed.data.action === 'clear_flag') {
+        attr.riskFlags = [];
+        attr.status = attr.qualifiedPaidAmountInrPaise > 0 ? 'qualified' : 'verified_onboarded';
+      } else if (parsed.data.action === 'approve_pending') {
+        attr.status = 'qualified';
+        attr.qualifiedAt = attr.qualifiedAt ?? nowIso;
+        for (const r of options.growthStore.rewardLedger) {
+          if (r.sourceAttributionId === attr.attributionId && r.status === 'pending') {
+            r.status = 'approved';
+            r.approvedAt = nowIso;
+          }
+        }
+        for (const c of options.growthStore.commissionLedger) {
+          if (c.status === 'pending') {
+            c.status = 'approved';
+            c.approvedAt = nowIso;
+          }
+        }
+      } else if (parsed.data.action === 'reverse') {
+        attr.status = 'reversed';
+        attr.riskFlags = Array.from(new Set([...attr.riskFlags, 'admin_reversed']));
+        for (const r of options.growthStore.rewardLedger) {
+          if (r.sourceAttributionId === attr.attributionId && r.status !== 'reversed') {
+            r.status = 'reversed';
+            r.reversalRefId = `rev_${crypto.randomUUID().slice(0, 8)}`;
+          }
+        }
+      }
+
+      options.growthStore.recordGrowthAudit({
+        actorHash,
+        actorRole: principal.adminRole,
+        action: `referral.${parsed.data.action}`,
+        resourceType: 'referral_attribution',
+        resourceId: attr.attributionId,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ attribution: attr });
+    },
+  );
+
+  router.post(
+    '/growth/affiliates/:affiliateId/review',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.affiliate_review', 'affiliate_profile'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'affiliate') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          decision: z.enum(['approved', 'paused', 'rejected', 'terminated']),
+          tier: z.enum(['campus_ambassador', 'standard_affiliate', 'approved_creator_partner', 'institutional_partner']).optional(),
+          commissionBps: z.number().int().min(0).max(6000).optional(),
+          commissionDurationMonths: z.number().int().min(1).max(36).optional(),
+          personalCouponCode: z.string().trim().max(16).nullable().optional(),
+          payoutMethodVerified: z.boolean().optional(),
+          payoutMethodType: z.enum(['upi', 'bank_neft', 'pending_verification']).optional(),
+          payoutHandleMasked: z.string().trim().max(64).optional(),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid affiliate review payload.' } });
+        return;
+      }
+      const resAff = options.growthStore.adminReviewAffiliate({
+        affiliateId: req.params.affiliateId,
+        ...parsed.data,
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+      });
+      if (!resAff.ok) {
+        res.status(resAff.httpStatus).json({ error: { code: resAff.code, message: resAff.message } });
+        return;
+      }
+      res.json({ affiliate: resAff.affiliate });
+    },
+  );
+
+  router.post(
+    '/growth/commissions/:entryId/action',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.commission_action', 'commission_ledger'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'finance') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          action: z.enum(['approve', 'reject', 'reverse']),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid commission action.' } });
+        return;
+      }
+      const entry = options.growthStore.commissionLedger.find((c) => c.entryId === req.params.entryId);
+      if (!entry) {
+        res.status(404).json({ error: { code: 'COMMISSION_NOT_FOUND', message: 'Commission entry not found.' } });
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      if (parsed.data.action === 'approve') {
+        entry.status = 'approved';
+        entry.approvedAt = nowIso;
+      } else if (parsed.data.action === 'reject') {
+        entry.status = 'rejected';
+      } else {
+        entry.status = 'reversed';
+        entry.reversalRefId = `rev_${crypto.randomUUID().slice(0, 8)}`;
+      }
+      options.growthStore.recordGrowthAudit({
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        action: `commission.${parsed.data.action}`,
+        resourceType: 'commission_ledger',
+        resourceId: entry.entryId,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ entry });
+    },
+  );
+
+  router.post(
+    '/growth/payouts',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.payout_create', 'payout_record'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'finance') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          affiliateId: z.string().min(4).max(64),
+          periodLabel: z.string().trim().min(3).max(40),
+          payoutMethod: z.enum(['upi', 'bank_neft']),
+          destinationMasked: z.string().trim().min(3).max(80),
+          markPaidImmediately: z.boolean().optional(),
+          notes: z.string().max(240).optional(),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid payout batch payload.' } });
+        return;
+      }
+      const resPay = options.growthStore.adminProcessPayoutBatch({
+        ...parsed.data,
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+      });
+      if (!resPay.ok) {
+        res.status(resPay.httpStatus).json({ error: { code: resPay.code, message: resPay.message } });
+        return;
+      }
+      res.status(201).json({ payout: resPay.payout });
+    },
+  );
+
+  router.post(
+    '/growth/ambassadors/:ambassadorId/review',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.ambassador_review', 'ambassador_profile'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'affiliate') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          decision: z.enum(['approved', 'paused', 'rejected']).optional(),
+          level: z.enum(['campus_representative', 'campus_ambassador', 'senior_campus_ambassador', 'regional_ambassador']).optional(),
+          commissionBps: z.number().int().min(0).max(5000).optional(),
+          demosConductedCount: z.number().int().min(0).optional(),
+          requirementsCompletedForCert: z.boolean().optional(),
+          issueCertificate: z.boolean().optional(),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid ambassador review payload.' } });
+        return;
+      }
+      const resAmb = options.growthStore.adminReviewAmbassador({
+        ambassadorId: req.params.ambassadorId,
+        ...parsed.data,
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+      });
+      if (!resAmb.ok) {
+        res.status(resAmb.httpStatus).json({ error: { code: resAmb.code, message: resAmb.message } });
+        return;
+      }
+      res.json({ ambassador: resAmb.ambassador });
+    },
+  );
+
+  router.post(
+    '/growth/campaigns',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.campaign_create', 'growth_campaign'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'referral') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z.object({ campaign: GrowthCampaignSchema, reason: z.string().trim().min(6).max(300) }).strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid campaign payload.' } });
+        return;
+      }
+      options.growthStore.campaigns.unshift(parsed.data.campaign);
+      options.growthStore.recordGrowthAudit({
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        action: 'campaign.created',
+        resourceType: 'growth_campaign',
+        resourceId: parsed.data.campaign.id,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.status(201).json({ campaign: parsed.data.campaign });
+    },
+  );
+
+  router.patch(
+    '/growth/campaigns/:campaignId',
+    requireRoleAndMfa(['owner', 'platform_admin', 'operations_admin'], true, 'growth.campaign_update', 'growth_campaign'),
+    (req, res) => {
+      if (!requireGrowthScope(req, res, 'referral') || !options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          status: z.enum(['active', 'paused', 'expired']).optional(),
+          rewardValue: z.number().int().min(0).optional(),
+          budgetInrPaise: z.number().int().min(0).optional(),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid campaign update.' } });
+        return;
+      }
+      const cmp = options.growthStore.campaigns.find((c) => c.id === req.params.campaignId);
+      if (!cmp) {
+        res.status(404).json({ error: { code: 'CAMPAIGN_NOT_FOUND', message: 'Campaign not found.' } });
+        return;
+      }
+      if (parsed.data.status) cmp.status = parsed.data.status;
+      if (parsed.data.rewardValue !== undefined) cmp.rewardValue = parsed.data.rewardValue;
+      if (parsed.data.budgetInrPaise !== undefined) cmp.budgetInrPaise = parsed.data.budgetInrPaise;
+      options.growthStore.recordGrowthAudit({
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        action: 'campaign.updated',
+        resourceType: 'growth_campaign',
+        resourceId: cmp.id,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ campaign: cmp });
+    },
+  );
+
+  router.patch(
+    '/growth/experiments/:experimentId',
+    requireRoleAndMfa(['owner', 'platform_admin'], true, 'growth.experiment_update', 'growth_experiment'),
+    (req, res) => {
+      if (!options.growthStore) return;
+      const principal = res.locals.adminPrincipal as AdminPrincipal;
+      const BodySchema = z
+        .object({
+          status: z.enum(['draft', 'running', 'rolled_out', 'rolled_back']),
+          reason: z.string().trim().min(6).max(300),
+        })
+        .strict();
+      const parsed = BodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid experiment status.' } });
+        return;
+      }
+      const exp = options.growthStore.experiments.find((e) => e.experimentId === req.params.experimentId);
+      if (!exp) {
+        res.status(404).json({ error: { code: 'EXPERIMENT_NOT_FOUND', message: 'Experiment not found.' } });
+        return;
+      }
+      exp.status = parsed.data.status;
+      options.growthStore.recordGrowthAudit({
+        actorHash: hashId(principal.userId),
+        actorRole: principal.adminRole,
+        action: `experiment.${exp.status}`,
+        resourceType: 'growth_experiment',
+        resourceId: exp.experimentId,
+        reason: parsed.data.reason,
+        outcome: 'allowed',
+      });
+      res.json({ experiment: exp });
+    },
+  );
+
+  // =========================================================================
+  // Module R: Multi-Provider AI Management Centre (Gate 0 Locked for Clinical)
+  // =========================================================================
+  router.get(
+    '/ai/providers',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'ai.providers_read',
+      'ai_gateway',
+    ),
+    (_req, res) => {
+      if (!options.aiGateway) {
+        res.json({ providers: [], controls: null, metrics: null });
+        return;
+      }
+      res.json({
+        providers: options.aiGateway.listProvidersPublic(),
+        controls: options.aiGateway.controls,
+        metrics: options.aiGateway.getAggregatedMetrics(),
+        promptRegistry: options.aiGateway.promptRegistry,
+      });
+    },
+  );
+
+  router.post(
+    '/ai/providers',
+    requireRoleAndMfa(['owner', 'platform_admin', 'security_admin'], true, 'ai.provider_create', 'ai_gateway'),
+    (req, res) => {
+      if (!options.aiGateway) {
+        res.status(503).json({ error: { code: 'AI_GATEWAY_UNAVAILABLE', message: 'AI gateway not initialized.' } });
+        return;
+      }
+      const CreateCustomProviderSchema = z
+        .object({
+          providerId: z.string().regex(/^[a-z0-9_]{3,60}$/),
+          displayName: z.string().trim().min(2).max(80),
+          apiBaseUrl: z.string().trim().min(8).max(240),
+          defaultModel: z.string().trim().min(2).max(120),
+          allowedModels: z.array(z.string().trim().min(2).max(120)).default([]),
+          timeoutMs: z.number().int().min(1000).max(60_000).default(20_000),
+          priority: z.number().int().min(1).max(100).default(10),
+          reason: z.string().trim().min(8).max(300),
+        })
+        .strict();
+      const parsed = CreateCustomProviderSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid custom AI provider payload.' } });
+        return;
+      }
+      const outcome = options.aiGateway.upsertCustomProvider(parsed.data);
+      if (!outcome.ok) {
+        res.status(outcome.httpStatus).json({ error: { code: outcome.code, message: outcome.message } });
+        return;
+      }
+      res.status(201).json({ provider: outcome.provider });
+    },
+  );
+
+  router.patch(
+    '/ai/providers/:providerId',
+    requireRoleAndMfa(['owner', 'platform_admin', 'security_admin'], true, 'ai.provider_update', 'ai_gateway'),
+    (req, res) => {
+      if (!options.aiGateway) {
+        res.status(503).json({ error: { code: 'AI_GATEWAY_UNAVAILABLE', message: 'AI gateway not initialized.' } });
+        return;
+      }
+      const PatchProviderSchema = z
+        .object({
+          displayName: z.string().trim().min(2).max(80).optional(),
+          enabled: z.boolean().optional(),
+          apiBaseUrl: z.string().trim().min(8).max(240).optional(),
+          defaultModel: z.string().trim().min(2).max(120).optional(),
+          allowedModels: z.array(z.string().trim().min(2).max(120)).min(1).optional(),
+          timeoutMs: z.number().int().min(1000).max(60_000).optional(),
+          maxRetries: z.number().int().min(0).max(3).optional(),
+          priority: z.number().int().min(1).max(100).optional(),
+          allowFallbackFrom: z.boolean().optional(),
+          byokAllowed: z.boolean().optional(),
+          reason: z.string().trim().min(8).max(300),
+        })
+        .strict();
+      const parsed = PatchProviderSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid AI provider update.' } });
+        return;
+      }
+      const { reason: _reason, ...patch } = parsed.data;
+      const outcome = options.aiGateway.updateProviderConfig(req.params.providerId, patch);
+      if (!outcome.ok) {
+        res.status(outcome.httpStatus).json({ error: { code: outcome.code, message: outcome.message } });
+        return;
+      }
+      res.json({ provider: outcome.provider });
+    },
+  );
+
+  router.post(
+    '/ai/providers/:providerId/test',
+    requireRoleAndMfa(['owner', 'platform_admin', 'security_admin', 'operations_admin'], true, 'ai.provider_test', 'ai_gateway'),
+    async (req, res) => {
+      if (!options.aiGateway) {
+        res.status(503).json({ error: { code: 'AI_GATEWAY_UNAVAILABLE', message: 'AI gateway not initialized.' } });
+        return;
+      }
+      const result = await options.aiGateway.testAdminProvider(req.params.providerId);
+      res.json({ test: result, provider: options.aiGateway.getProviderPublic(req.params.providerId) });
+    },
+  );
+
+  router.get(
+    '/ai/controls',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'operations_admin', 'security_admin', 'support_readonly'],
+      false,
+      'ai.controls_read',
+      'ai_gateway',
+    ),
+    (_req, res) => {
+      if (!options.aiGateway) {
+        res.json({ controls: null });
+        return;
+      }
+      res.json({ controls: options.aiGateway.controls });
+    },
+  );
+
+  router.patch(
+    '/ai/controls',
+    requireRoleAndMfa(['owner', 'platform_admin', 'security_admin'], true, 'ai.controls_update', 'ai_gateway'),
+    (req, res) => {
+      if (!options.aiGateway) {
+        res.status(503).json({ error: { code: 'AI_GATEWAY_UNAVAILABLE', message: 'AI gateway not initialized.' } });
+        return;
+      }
+      const ControlsPatchSchema = z
+        .object({
+          gatewayEnabled: z.boolean().optional(),
+          syntheticPreviewEnabled: z.boolean().optional(),
+          byokConnectionsAllowed: z.boolean().optional(),
+          clinicalDataAiEnabled: z.boolean().optional(),
+          reason: z.string().trim().min(8).max(300),
+        })
+        .strict();
+      const parsed = ControlsPatchSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'ADMIN_VALIDATION_FAILED', message: 'Invalid AI control payload.' } });
+        return;
+      }
+      const { reason: _reason, ...patch } = parsed.data;
+      const outcome = options.aiGateway.updateControls(patch);
+      if (!outcome.ok) {
+        res.status(outcome.httpStatus).json({ error: { code: outcome.code, message: outcome.message } });
+        return;
+      }
+      res.json({ controls: outcome.controls });
+    },
+  );
+
+  router.get(
+    '/ai/logs',
+    requireRoleAndMfa(
+      ['owner', 'platform_admin', 'security_admin', 'operations_admin', 'support_readonly'],
+      false,
+      'ai.logs_read',
+      'ai_gateway',
+    ),
+    (_req, res) => {
+      if (!options.aiGateway) {
+        res.json({ logs: [], feedback: [] });
+        return;
+      }
+      res.json({
+        logs: options.aiGateway.usageLogs,
+        feedback: options.aiGateway.feedbackEvents,
       });
     },
   );

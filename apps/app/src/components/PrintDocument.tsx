@@ -20,17 +20,24 @@ export const PrintDocument: React.FC<PrintDocumentProps> = ({ record, template, 
     const cue = composeCueCard(record, template);
     return (
       <div id="casequill-print-document" aria-hidden="true">
-        <div style={{ borderBottom: '1px solid #172B36', paddingBottom: '8pt', marginBottom: '12pt' }}>
-          {record.isSyntheticSample && (
-            <div style={{ fontWeight: 700, fontSize: '9pt', marginBottom: '4pt' }}>
-              SYNTHETIC — NOT A REAL PATIENT
+        <div style={{ borderBottom: '1px solid #172B36', paddingBottom: '8pt', marginBottom: '12pt', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12pt' }}>
+          <div>
+            {record.isSyntheticSample && (
+              <div style={{ fontWeight: 700, fontSize: '9pt', marginBottom: '4pt' }}>
+                SYNTHETIC — NOT A REAL PATIENT
+              </div>
+            )}
+            <div style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              CaseQuill • 30-Second Viva Cue Card • {cue.caseRef}
             </div>
-          )}
-          <div style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            CaseQuill • 30-Second Viva Cue Card • {cue.caseRef}
+            <h1 style={{ fontSize: '15pt', fontWeight: 700, margin: '4pt 0 2pt' }}>{cue.title}</h1>
+            <div style={{ fontSize: '8.5pt' }}>{template.reviewNotice}</div>
           </div>
-          <h1 style={{ fontSize: '15pt', fontWeight: 700, margin: '4pt 0 2pt' }}>{cue.title}</h1>
-          <div style={{ fontSize: '8.5pt' }}>{template.reviewNotice}</div>
+          <img
+            src="/brand/casequill-mark-128.png"
+            alt=""
+            style={{ width: '34pt', height: '34pt', objectFit: 'contain', flexShrink: 0 }}
+          />
         </div>
 
         <div className="print-section">
@@ -97,17 +104,24 @@ export const PrintDocument: React.FC<PrintDocumentProps> = ({ record, template, 
   const sheet = composeCaseSheet(record, template);
   return (
     <div id="casequill-print-document" aria-hidden="true">
-      <div style={{ borderBottom: '1px solid #172B36', paddingBottom: '8pt', marginBottom: '12pt' }}>
-        {sheet.isSyntheticSample && (
-          <div style={{ fontWeight: 700, fontSize: '9pt', marginBottom: '4pt' }}>
-            SYNTHETIC — NOT A REAL PATIENT
+      <div style={{ borderBottom: '1px solid #172B36', paddingBottom: '8pt', marginBottom: '12pt', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12pt' }}>
+        <div>
+          {sheet.isSyntheticSample && (
+            <div style={{ fontWeight: 700, fontSize: '9pt', marginBottom: '4pt' }}>
+              SYNTHETIC — NOT A REAL PATIENT
+            </div>
+          )}
+          <div style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            CaseQuill • {sheet.departmentName} • {sheet.templateName} (v{sheet.templateVersion}) • {sheet.caseRef}
           </div>
-        )}
-        <div style={{ fontSize: '9pt', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-          {sheet.departmentName} • {sheet.templateName} (v{sheet.templateVersion}) • {sheet.caseRef}
+          <h1 style={{ fontSize: '15pt', fontWeight: 700, margin: '4pt 0 2pt' }}>{sheet.title}</h1>
+          <div style={{ fontSize: '8.5pt' }}>{sheet.reviewNotice}</div>
         </div>
-        <h1 style={{ fontSize: '15pt', fontWeight: 700, margin: '4pt 0 2pt' }}>{sheet.title}</h1>
-        <div style={{ fontSize: '8.5pt' }}>{sheet.reviewNotice}</div>
+        <img
+          src="/brand/casequill-mark-128.png"
+          alt=""
+          style={{ width: '34pt', height: '34pt', objectFit: 'contain', flexShrink: 0 }}
+        />
       </div>
 
       {sheet.sections.map((section) => (

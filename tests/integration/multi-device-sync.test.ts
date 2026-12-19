@@ -27,6 +27,7 @@ describe('Stage 8 — Multi-Device Offline-First Sync & Conflict Preservation (L
   beforeAll(async () => {
     const { app } = createCaseQuillApiApp({
       verifyToken: async (token: string) => USERS[token] ?? null,
+      defaultPlanTier: 'plus',
       environment: 'staging',
       rateLimitMax: 500,
     });

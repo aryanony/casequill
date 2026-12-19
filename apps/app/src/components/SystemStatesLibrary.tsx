@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CaseQuillIllustration } from '@casequill/ui';
+import { CaseQuillBrandMark, CaseQuillIllustration } from '@casequill/ui';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -215,13 +215,13 @@ export const SystemStateCard: React.FC<SystemStateCardProps> = ({
       className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-5 shadow-xs"
     >
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex items-start gap-4 min-w-0">
+        <div className="flex items-start gap-4 flex-1 min-w-0">
           <div
             className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${toneClasses}`}
           >
             <Icon className="w-5 h-5" aria-hidden="true" />
           </div>
-          <div className="space-y-1.5 min-w-0">
+          <div className="space-y-1.5 flex-1 min-w-0 max-w-prose">
             <div className="font-mono-code text-xs font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
               {error.statusLabel}
             </div>
@@ -298,21 +298,22 @@ export const SystemStatesShowcaseApp: React.FC<SystemStatesShowcaseAppProps> = (
     >
       <header className="sticky top-0 z-20 bg-white/95 dark:bg-[#112028]/95 border-b border-[#DFE7E7] dark:border-[#263B46]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <button
               type="button"
               onClick={onReturnToApp}
-              className="min-h-[36px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[36px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Workspace</span>
             </button>
+            <CaseQuillBrandMark variant="mark" size="xs" decorative />
             <h1 className="font-headline font-bold text-sm sm:text-base truncate">
               System, Error &amp; Recovery States Library
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onOpenPublicSite('/sitemap')}
@@ -372,7 +373,7 @@ export const SystemStatesShowcaseApp: React.FC<SystemStatesShowcaseAppProps> = (
           <h2 className="font-headline text-lg font-bold">
             Application, Offline, Storage &amp; Destructive Action States
           </h2>
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 gap-4 items-stretch">
             {[
               {
                 Icon: CloudOff,
@@ -397,10 +398,10 @@ export const SystemStatesShowcaseApp: React.FC<SystemStatesShowcaseAppProps> = (
             ].map(({ Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex items-start gap-3"
+                className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex items-start gap-3 h-full shadow-xs"
               >
                 <Icon className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5" aria-hidden="true" />
-                <div className="space-y-1">
+                <div className="flex-1 min-w-0 space-y-1">
                   <div className="font-headline text-sm font-bold">{title}</div>
                   <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-relaxed">{body}</p>
                 </div>
@@ -408,20 +409,20 @@ export const SystemStatesShowcaseApp: React.FC<SystemStatesShowcaseAppProps> = (
             ))}
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#B64A42]/35 p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#B64A42]/35 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+            <div className="flex-1 min-w-[240px] space-y-1">
               <div className="font-headline text-sm font-bold text-[#7A2822] dark:text-[#FCEDEA] flex items-center gap-1.5">
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Destructive Confirmation Pattern</span>
               </div>
-              <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+              <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
                 Sensitive deletions and shared-device wipes always require calm explicit confirmation and offer JSON backup first.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDestructiveConfirmOpen((v) => !v)}
-              className="min-h-[38px] px-3.5 rounded-xl border border-[#B64A42]/40 text-xs font-semibold text-[#7A2822] dark:text-[#FCEDEA]"
+              className="min-h-[40px] px-3.5 rounded-xl border border-[#B64A42]/40 text-xs font-semibold text-[#7A2822] dark:text-[#FCEDEA] shrink-0"
             >
               {destructiveConfirmOpen ? 'Close Preview' : 'Preview Confirmation Pattern'}
             </button>

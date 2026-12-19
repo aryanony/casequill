@@ -3,13 +3,12 @@ import {
   IOS_INSTALL_STEPS,
   type PwaPlatform,
 } from '../lib/pwa-capabilities.ts';
+import { CaseQuillBrandMark } from '@casequill/ui';
 import {
   Download,
   Info,
-  Laptop,
   PlusSquare,
   Share,
-  Smartphone,
   X,
 } from 'lucide-react';
 
@@ -59,13 +58,7 @@ export const PwaInstallGuideModal: React.FC<PwaInstallGuideModalProps> = ({
       <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-xl max-h-[88dvh] overflow-y-auto p-5 sm:p-6 safe-pb flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A]/50 text-[#0F6B66] dark:text-[#72C8C0] flex items-center justify-center shrink-0">
-              {isIosMode ? (
-                <Smartphone className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Laptop className="w-5 h-5" aria-hidden="true" />
-              )}
-            </div>
+            <CaseQuillBrandMark variant="mark" size="md" decorative />
             <div>
               <h2
                 id="pwa-guide-title"

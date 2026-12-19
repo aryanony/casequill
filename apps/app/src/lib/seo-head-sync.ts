@@ -78,10 +78,17 @@ export function syncRouteSeoHead(surface: AnalyticsSurface, routePath = '/'): vo
   upsertMetaTag('property', 'og:site_name', 'CaseQuill');
   upsertMetaTag('property', 'og:locale', spec.locale);
   upsertMetaTag('property', 'og:image', spec.ogImage);
+  upsertMetaTag('property', 'og:image:secure_url', spec.ogImage);
+  upsertMetaTag('property', 'og:image:type', spec.ogImage.endsWith('.jpg') ? 'image/jpeg' : 'image/png');
+  upsertMetaTag('property', 'og:image:width', '1200');
+  upsertMetaTag('property', 'og:image:height', '630');
+  upsertMetaTag('property', 'og:image:alt', spec.title);
   upsertMetaTag('name', 'twitter:card', 'summary_large_image');
   upsertMetaTag('name', 'twitter:title', spec.title);
   upsertMetaTag('name', 'twitter:description', spec.description);
   upsertMetaTag('name', 'twitter:image', spec.ogImage);
+  upsertMetaTag('name', 'twitter:image:src', spec.ogImage);
+  upsertMetaTag('name', 'twitter:image:alt', spec.title);
 
   upsertLinkTag('canonical', spec.canonicalUrl);
   for (const alt of spec.hreflangs) {

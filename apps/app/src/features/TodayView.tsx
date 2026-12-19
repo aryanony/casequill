@@ -29,7 +29,14 @@ export interface TodayViewProps {
   localCases: LocalCaseRecord[];
   isOnline: boolean;
   pendingSyncCount?: number;
+  planQuotaSummary?: {
+    planLabel: string;
+    maxActiveCases: number;
+    onOpenPricing?: () => void;
+    onOpenUpgrade?: () => void;
+  };
   onCreateCase: (type: CaseType) => void;
+  onOpenDepartmentPicker?: () => void;
   onOpenCase: (caseId: string) => void;
   onOpenSyntheticSample: (sampleId?: string) => void;
   onCloneSyntheticSample: (sampleId?: string) => void;
@@ -64,7 +71,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
   localCases,
   isOnline,
   pendingSyncCount = 0,
+  planQuotaSummary,
   onCreateCase,
+  onOpenDepartmentPicker,
   onOpenCase,
   onOpenSyntheticSample,
   onCloneSyntheticSample,
@@ -77,7 +86,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   const latestLocalCase = activeLocalCases[0] ?? null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(310px,1fr)] gap-7 items-start">
       <div className="flex flex-col gap-6 min-w-0">
         {/* Header & Calm Beginner-Friendly Greeting */}
         <div className="flex flex-col gap-2.5">
@@ -117,18 +126,18 @@ export const TodayView: React.FC<TodayViewProps> = ({
         </div>
 
         {/* Primary Creation Actions: Immediately Visible Above the Fold on Mobile & Desktop */}
-        <section aria-label="Start a new clinical note" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <section aria-label="Start a new clinical note" className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-stretch">
           <button
             type="button"
             onClick={() => onCreateCase('long')}
             data-testid="new-long-case-btn"
-            className="cq-press cq-card-interactive min-h-[72px] p-4 rounded-2xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-left flex items-center justify-between gap-3 hover:bg-[#084E4A] dark:hover:bg-[#8ED6CF] shadow-xs"
+            className="cq-press cq-card-interactive min-h-[84px] h-full p-4 rounded-2xl bg-gradient-to-br from-[#0F6B66] via-[#0E8D87] to-[#0284C7] dark:from-[#5EEAD4] dark:via-[#2DD4BF] dark:to-[#38BDF8] text-white dark:text-[#032220] border border-[#0EA5A0]/45 dark:border-[#5EEAD4]/60 text-left flex items-center justify-between gap-3 shadow-[0_10px_26px_-10px_rgba(14,165,160,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] dark:shadow-[0_10px_28px_-10px_rgba(45,212,191,0.55),inset_0_1px_0_rgba(255,255,255,0.55)]"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/15 dark:bg-[#003734]/15 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white/18 dark:bg-[#032220]/14 backdrop-blur-xs border border-white/25 dark:border-[#032220]/20 flex items-center justify-center shrink-0">
                 <FilePlus2 className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
+              <div className="flex-1 min-w-0">
                 <div className="font-headline text-sm font-bold">Start Long Case</div>
                 <div className="text-xs opacity-90">Full history &amp; exam</div>
               </div>
@@ -140,13 +149,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
             type="button"
             onClick={() => onCreateCase('short')}
             data-testid="new-short-case-btn"
-            className="cq-press cq-card-interactive min-h-[72px] p-4 rounded-2xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-3 hover:border-[#0F6B66] dark:hover:border-[#72C8C0]"
+            className="cq-press cq-card-interactive min-h-[84px] h-full p-4 rounded-2xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-3 hover:border-[#0F6B66] dark:hover:border-[#72C8C0] shadow-xs"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A] text-[#0F6B66] dark:text-[#72C8C0] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A] text-[#0F6B66] dark:text-[#72C8C0] flex items-center justify-center shrink-0">
                 <Stethoscope className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
+              <div className="flex-1 min-w-0">
                 <div className="font-headline text-sm font-bold">Short Case</div>
                 <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
                   Focused bedside exam
@@ -163,13 +172,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
             type="button"
             onClick={() => onCreateCase('quick')}
             data-testid="new-quick-note-btn"
-            className="cq-press cq-card-interactive min-h-[72px] p-4 rounded-2xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-3 hover:border-[#0F6B66] dark:hover:border-[#72C8C0]"
+            className="cq-press cq-card-interactive min-h-[84px] h-full p-4 rounded-2xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-3 hover:border-[#0F6B66] dark:hover:border-[#72C8C0] shadow-xs"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#FFF4DF] dark:bg-[#4D2E04] text-[#7A4B06] dark:text-[#FDE68A] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF4DF] dark:bg-[#4D2E04] text-[#7A4B06] dark:text-[#FDE68A] flex items-center justify-center shrink-0">
                 <Timer className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
+              <div className="flex-1 min-w-0">
                 <div className="font-headline text-sm font-bold">90-Sec Quick Note</div>
                 <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
                   Fast note · expand later
@@ -183,6 +192,23 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </button>
         </section>
 
+        {onOpenDepartmentPicker && (
+          <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl bg-[#E6F3F1]/70 dark:bg-[#084E4A]/30 border border-[#0F6B66]/20 px-4 py-2.5">
+            <span className="text-xs text-[#084E4A] dark:text-[#D2F2EE]">
+              Need Surgery, OBGYN, Paediatrics, Orthopaedics, Psychiatry, ENT, Ophthalmology, or Dermatology?
+            </span>
+            <button
+              type="button"
+              onClick={onOpenDepartmentPicker}
+              data-testid="today-open-departments-btn"
+              className="min-h-[38px] px-3.5 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#084E4A] shrink-0"
+            >
+              <span>Browse All 9 Departments</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {/* Visual 4-Step Workflow Strip so First-Time Users Understand Instantly */}
         <WorkflowStrip steps={BEGINNER_WORKFLOW} label="Four simple steps in CaseQuill" />
 
@@ -192,8 +218,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
             <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
               Continue where you left off
             </h2>
-            <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="min-w-0 space-y-1">
+            <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
                     {latestLocalCase.caseRef}
@@ -216,7 +242,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   {new Date(latestLocalCase.updatedAt).toLocaleString()}
                 </p>
               </div>
-              <Button variant="subtle" onClick={() => onOpenCase(latestLocalCase.id)}>
+              <Button variant="subtle" onClick={() => onOpenCase(latestLocalCase.id)} className="shrink-0">
                 <span>Open Draft</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Button>
@@ -271,22 +297,22 @@ export const TodayView: React.FC<TodayViewProps> = ({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs items-stretch">
+              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3.5 flex flex-col justify-between h-full">
                 <div className="text-[#526571] dark:text-[#A3B4BE] font-medium">Main Complaints</div>
-                <div className="text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1">
+                <div className="text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1 leading-snug">
                   Breathlessness on walking (14d), swelling of both feet (7d)
                 </div>
               </div>
-              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3">
+              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3.5 flex flex-col justify-between h-full">
                 <div className="text-[#526571] dark:text-[#A3B4BE] font-medium">Vitals Recorded</div>
-                <div className="font-mono-code text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1">
+                <div className="font-mono-code text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1 leading-snug">
                   PR 96/min · BP 118/76 · SpO2 95%
                 </div>
               </div>
-              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3">
+              <div className="rounded-xl bg-white/85 dark:bg-[#112028] border border-[#DFE7E7]/80 dark:border-[#263B46] p-3.5 flex flex-col justify-between h-full">
                 <div className="text-[#526571] dark:text-[#A3B4BE] font-medium">Open Gaps Shown</div>
-                <div className="text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1">
+                <div className="text-[#172B36] dark:text-[#E2ECEF] font-semibold mt-1 leading-snug">
                   Cyanosis: Not examined · Meds: Not available
                 </div>
               </div>
@@ -316,9 +342,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
           {/* Secondary Compact Synthetic Medicine Short Case */}
           <article
             data-testid="synthetic-short-sample-card"
-            className="rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
           >
-            <div className="space-y-1 min-w-0">
+            <div className="space-y-1 flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="px-2 py-0.5 rounded-md bg-[#FFF4DF] dark:bg-[#4D2E04] text-[#7A4B06] dark:text-[#FDE68A] text-[11px] font-semibold">
                   SYNTHETIC — NOT A REAL PATIENT
@@ -334,7 +360,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 {SYNTHETIC_SHORT_CASE.title}
               </h3>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               <Button
                 variant="secondary"
                 size="sm"
@@ -358,13 +384,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
         <section
           aria-label="Privacy and storage guidance"
           data-testid="privacy-storage-notice"
-          className="rounded-2xl bg-[#EAF2F9] dark:bg-[#16324A]/65 border border-[#356F9D]/25 p-4 sm:p-5 flex items-start gap-3.5"
+          className="rounded-2xl bg-[#EAF2F9] dark:bg-[#16324A]/65 border border-[#356F9D]/25 p-4 sm:p-5 flex items-start gap-4"
         >
           <CaseQuillIllustration
             name="privacy-shield"
             className="hidden sm:block w-16 h-14 shrink-0"
           />
-          <div className="text-xs sm:text-sm text-[#1E4768] dark:text-[#D6EBFA] space-y-1">
+          <div className="flex-1 min-w-0 text-xs sm:text-sm text-[#1E4768] dark:text-[#D6EBFA] space-y-1">
             <p className="font-headline font-bold flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 shrink-0 sm:hidden" aria-hidden="true" />
               <span>Keep patient details out — notes stay saved on this phone</span>
@@ -392,7 +418,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   onClick={() => onOpenCase(item.id)}
                   className="w-full min-h-[56px] px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] transition-colors first:rounded-t-2xl last:rounded-b-2xl"
                 >
-                  <div className="min-w-0">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
                         {item.caseRef}
@@ -410,7 +436,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
                       · {item.status.replace('_', ' ')}
                     </div>
                   </div>
-                  <SaveStateIndicator state={item.saveState} />
+                  <div className="shrink-0">
+                    <SaveStateIndicator state={item.saveState} />
+                  </div>
                 </button>
               ))}
             </div>
@@ -453,13 +481,34 @@ export const TodayView: React.FC<TodayViewProps> = ({
               ? 'Works even if hospital Wi-Fi drops. Download a backup file anytime in Settings.'
               : 'You are offline right now — your edits are safely stored on this device.'}
           </p>
+          {planQuotaSummary && (
+            <div
+              data-testid="today-plan-indicator"
+              className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] px-3 py-2 flex items-center justify-between gap-2 text-xs tabular-nums"
+            >
+              <span className="text-[#526571] dark:text-[#A3B4BE]">
+                Plan: <strong className="text-[#172B36] dark:text-[#E2ECEF]">{planQuotaSummary.planLabel}</strong>{' '}
+                ({activeLocalCases.length}/{planQuotaSummary.maxActiveCases} cases)
+              </span>
+              {planQuotaSummary.onOpenPricing && (
+                <button
+                  type="button"
+                  onClick={planQuotaSummary.onOpenPricing}
+                  data-testid="today-view-plans-link"
+                  className="text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline shrink-0 cursor-pointer"
+                >
+                  View Plans
+                </button>
+              )}
+            </div>
+          )}
           {onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('account')}
               className="cq-press min-h-[42px] w-full px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0F6B66] transition-colors text-left flex items-center justify-between"
             >
-              <span>Settings, Backup &amp; Privacy</span>
+              <span>Settings, Plans &amp; Backup</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}

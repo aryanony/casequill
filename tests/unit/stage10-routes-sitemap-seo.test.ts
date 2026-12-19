@@ -31,7 +31,7 @@ describe('Stage 10 — Unified Route Registry, Sitemap, SEO & System States', ()
 
   it('keeps apps/site/app/routes.ts and apps/site/public/sitemap.xml 100% synchronized with the route registry', () => {
     const eligible = getSitemapEligibleRoutes();
-    expect(eligible.length).toBe(35);
+    expect(eligible.length).toBe(40);
     expect(PUBLIC_SITE_ROUTES.length).toBe(eligible.length);
 
     const expectedXml = generatePublicSitemapXml();

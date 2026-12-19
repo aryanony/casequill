@@ -3,12 +3,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  CreditCard,
   HelpCircle,
   Info,
   Lock,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { CaseQuillIllustration, type IllustrationName } from './Illustrations.tsx';
@@ -28,15 +30,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#0F6B66] hover:bg-[#084E4A] dark:bg-[#72C8C0] dark:hover:bg-[#8ED6CF] text-white dark:text-[#003734] border border-transparent shadow-xs',
+    'bg-gradient-to-r from-[#0F6B66] via-[#0E8D87] to-[#0284C7] hover:from-[#0B5A55] hover:via-[#0D7C77] hover:to-[#0369A1] dark:from-[#5EEAD4] dark:via-[#2DD4BF] dark:to-[#38BDF8] dark:hover:from-[#99F6E4] dark:hover:to-[#7DD3FC] text-white dark:text-[#032220] border border-[#0EA5A0]/35 dark:border-[#5EEAD4]/55 shadow-[0_6px_18px_-6px_rgba(14,165,160,0.52),inset_0_1px_0_rgba(255,255,255,0.3)] dark:shadow-[0_6px_20px_-6px_rgba(45,212,191,0.5),inset_0_1px_0_rgba(255,255,255,0.55)]',
   secondary:
-    'bg-white hover:bg-[#F7F9F8] dark:bg-[#112028] dark:hover:bg-[#182A33] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46]',
+    'bg-white/88 hover:bg-white dark:bg-[#112028]/88 dark:hover:bg-[#182A33] backdrop-blur-sm text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0EA5A0]/65 dark:hover:border-[#2DD4BF]/65 hover:shadow-[0_4px_14px_-6px_rgba(14,165,160,0.28)] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
   subtle:
-    'bg-[#E6F3F1] hover:bg-[#D5ECE8] dark:bg-[#084E4A] dark:hover:bg-[#0D625D] text-[#084E4A] dark:text-[#D2F2EE] border border-transparent',
+    'bg-gradient-to-r from-[#E6F3F1] to-[#E5F6FA] hover:from-[#D5ECE8] hover:to-[#D5EFF6] dark:from-[#094340] dark:to-[#0D394E] dark:hover:from-[#0D5955] dark:hover:to-[#114A63] text-[#084E4A] dark:text-[#D2F2EE] border border-[#0EA5A0]/25 dark:border-[#2DD4BF]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
   ghost:
-    'bg-transparent hover:bg-[#EEF3F4] dark:hover:bg-[#182A33] text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] border border-transparent',
+    'bg-transparent hover:bg-[#EEF5F5]/85 dark:hover:bg-[#182A33]/85 text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] border border-transparent',
   danger:
-    'bg-[#B64A42] hover:bg-[#993932] text-white border border-transparent',
+    'bg-gradient-to-r from-[#B64A42] to-[#DC2626] hover:from-[#993932] hover:to-[#B91C1C] text-white border border-transparent shadow-[0_6px_16px_-6px_rgba(220,38,38,0.45),inset_0_1px_0_rgba(255,255,255,0.22)]',
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -80,14 +82,18 @@ export type SemanticStatus =
   | 'review'
   | 'conflict'
   | 'disabled'
-  | 'active';
+  | 'active'
+  | 'security'
+  | 'payment'
+  | 'reminder'
+  | 'release';
 
 const STATUS_META: Record<
   SemanticStatus,
   { classes: string; Icon: React.FC<{ className?: string }> }
 > = {
   success: {
-    classes: 'bg-[#E6F4EA] dark:bg-[#103324] text-[#166534] dark:text-[#86EFAC] border-[#166534]/20',
+    classes: 'bg-[#E6F4EA] dark:bg-[#103324] text-[#14532D] dark:text-[#86EFAC] border-[#166534]/25',
     Icon: CheckCircle2,
   },
   active: {
@@ -119,8 +125,24 @@ const STATUS_META: Record<
     Icon: Clock,
   },
   sync: {
-    classes: 'bg-[#E6F3F1] dark:bg-[#0C3B38] text-[#0F6B66] dark:text-[#72C8C0] border-[#0F6B66]/25',
+    classes: 'bg-[#E6F5F8] dark:bg-[#0E3742] text-[#0E6073] dark:text-[#A5F3FC] border-[#0E7490]/25',
     Icon: RefreshCw,
+  },
+  security: {
+    classes: 'bg-[#EEF2FF] dark:bg-[#1E2552] text-[#3730A3] dark:text-[#C7D2FE] border-[#4338CA]/25',
+    Icon: ShieldCheck,
+  },
+  payment: {
+    classes: 'bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#99F6E4] border-[#0F766E]/25',
+    Icon: CreditCard,
+  },
+  reminder: {
+    classes: 'bg-[#F3EEFE] dark:bg-[#2A1D4D] text-[#5B21B6] dark:text-[#DDD6FE] border-[#6D28D9]/25',
+    Icon: Clock,
+  },
+  release: {
+    classes: 'bg-[#EAF4FB] dark:bg-[#10334A] text-[#0369A1] dark:text-[#BAE6FD] border-[#0284C7]/25',
+    Icon: Sparkles,
   },
   disabled: {
     classes: 'bg-[#EEF2F4] dark:bg-[#1A2931] text-[#64748B] dark:text-[#94A3B8] border-[#64748B]/20',
@@ -138,7 +160,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, classNa
   const { classes, Icon } = STATUS_META[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold leading-none ${classes} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border backdrop-blur-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-xs font-semibold leading-none ${classes} ${className}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span>{label}</span>
@@ -161,52 +183,89 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
   title,
   explanation,
   buttonLabel,
-  align = 'left',
 }) => {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
   const popoverId = useId();
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const recalc = () => {
+      const btn = triggerRef.current;
+      if (!btn || typeof window === 'undefined') return;
+      const rect = btn.getBoundingClientRect();
+      const desiredW = Math.min(288, Math.max(220, window.innerWidth - 24));
+      const margin = 12;
+      const spaceBelow = window.innerHeight - rect.bottom - margin;
+      const openUp = spaceBelow < 170 && rect.top > spaceBelow;
+      const top = openUp
+        ? Math.max(margin, rect.top - 150)
+        : Math.min(rect.bottom + 8, window.innerHeight - 150);
+      const maxLeft = Math.max(margin, window.innerWidth - desiredW - margin);
+      const left = Math.max(margin, Math.min(rect.left, maxLeft));
+      setCoords({ top, left, width: desiredW });
+    };
+    recalc();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     const onPointerDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(t) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(t)
+      ) {
         setOpen(false);
       }
     };
+    window.addEventListener('resize', recalc);
+    window.addEventListener('scroll', recalc, true);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onPointerDown);
     return () => {
+      window.removeEventListener('resize', recalc);
+      window.removeEventListener('scroll', recalc, true);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center">
+    <div className="relative inline-flex items-center">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={popoverId}
         aria-label={`Explain ${title}`}
-        className="min-h-[32px] px-2 rounded-lg text-xs font-medium text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]/50 inline-flex items-center gap-1 transition-colors"
+        className="min-h-[34px] px-2 rounded-lg text-xs font-medium text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]/50 inline-flex items-center gap-1 transition-colors cursor-pointer"
       >
         <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         {buttonLabel && <span>{buttonLabel}</span>}
       </button>
 
-      {open && (
+      {open && coords && (
         <div
+          ref={popoverRef}
           id={popoverId}
           role="dialog"
           aria-label={title}
-          className={`cq-fade-in absolute z-40 top-full mt-2 w-64 sm:w-72 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-lg p-3.5 text-left ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
+          style={{
+            position: 'fixed',
+            top: `${coords.top}px`,
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+          }}
+          className="cq-pop-enter cq-glass-surface z-[75] rounded-2xl p-3.5 text-left"
         >
           <div className="flex items-start justify-between gap-2 mb-1">
             <p className="font-headline text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
@@ -214,9 +273,12 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
             </p>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
               aria-label="Close help"
-              className="p-0.5 rounded text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36]"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-lg text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -296,7 +358,7 @@ export const SkeletonBlock: React.FC<{ rows?: number; label?: string }> = ({
     {Array.from({ length: rows }).map((_, i) => (
       <div
         key={i}
-        className="h-14 rounded-2xl bg-[#EEF3F4] dark:bg-[#182A33] border border-[#DFE7E7]/60 dark:border-[#263B46]/60 animate-pulse"
+        className="h-14 rounded-2xl cq-shimmer border border-[#DFE7E7]/60 dark:border-[#263B46]/60"
       />
     ))}
   </div>
@@ -352,14 +414,14 @@ export const WorkflowStrip: React.FC<{
       >
         <span
           aria-hidden="true"
-          className="w-7 h-7 rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A] text-[#0F6B66] dark:text-[#72C8C0] font-headline text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums"
+          className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0F6B66] via-[#0EA5A0] to-[#38BDF8] dark:from-[#2DD4BF] dark:to-[#38BDF8] text-white dark:text-[#032220] shadow-[0_4px_12px_-3px_rgba(14,165,160,0.45),inset_0_1px_0_rgba(255,255,255,0.45)] font-headline text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums"
         >
           {item.step}
         </span>
         <div className="min-w-0">
-          <h3 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
+          <h2 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
             {item.title}
-          </h3>
+          </h2>
           <p className="text-xs text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-relaxed">
             {item.subtitle}
           </p>

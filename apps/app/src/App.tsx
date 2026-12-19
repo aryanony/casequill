@@ -1,5 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DepartmentCaseModal } from './components/DepartmentCaseModal.tsx';
+import { PRODUCT_ROUTE_REGISTRY, type PlanTierId } from '@casequill/config';
 import type {
+  BillingInterval,
   CaseFact,
   CaseType,
   ConsentPurpose,
@@ -12,15 +15,28 @@ import {
   PRIMARY_SYNTHETIC_CASE,
   SYNTHETIC_CASES,
 } from '@casequill/templates';
-import { DeIdConfirmModal, SkeletonBlock } from '@casequill/ui';
+import {
+  AppInitLoader,
+  CaseQuillBrandMark,
+  CaseQuillSplashScreen,
+  DeIdConfirmModal,
+  FloatingToastBanner,
+  NotificationInboxDrawer,
+  OfflineReconnectIndicator,
+  RouteProgressBar,
+  shouldShowInitialSplash,
+  type NotificationCategory,
+  type NotificationInboxViewItem,
+} from '@casequill/ui';
 import {
   AlertTriangle,
+  Bell,
   BookOpen,
-  CheckCircle2,
   Compass,
   Download,
   FilePlus2,
   FileStack,
+  Gift,
   Globe,
   Home,
   Keyboard,
@@ -28,28 +44,16 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
-  RotateCcw,
   Search,
   Shield,
   UserCheck,
   WifiOff,
   X,
 } from 'lucide-react';
-import { AdminApp } from '../../admin/src/AdminApp.tsx';
-import { KnowledgeHubApp } from '../../site/src/KnowledgeHubApp.tsx';
-import { PublicSiteApp } from '../../site/src/PublicSiteApp.tsx';
-import { OnboardingGuideModal } from './components/OnboardingGuideModal.tsx';
-import { PrintDocument, type PrintMode } from './components/PrintDocument.tsx';
-import { PwaInstallGuideModal } from './components/PwaInstallGuideModal.tsx';
-import {
-  SYSTEM_HTTP_ERRORS,
-  SystemStateCard,
-  SystemStatesShowcaseApp,
-} from './components/SystemStatesLibrary.tsx';
-import { AccountPrivacyView } from './features/AccountPrivacyView.tsx';
-import { CasesListView } from './features/CasesListView.tsx';
-import { CaseWorkspace } from './features/CaseWorkspace.tsx';
-import { LearnView } from './features/LearnView.tsx';
+import type { PrintMode } from './components/PrintDocument.tsx';
+import type { CommandPaletteItem } from './components/interactions/CommandPaletteModal.tsx';
+import { GlobalSearchBar } from './components/GlobalSearchBar.tsx';
+import { InteractionHintBanner } from './components/interactions/InteractionHintBanner.tsx';
 import { TodayView } from './features/TodayView.tsx';
 import { useOnlineStatus } from './hooks/useOnlineStatus.ts';
 import { usePWAInstall } from './hooks/usePWAInstall.ts';
@@ -87,22 +91,121 @@ import {
   type AnalyticsSurface,
 } from './lib/analytics-engine.ts';
 import { detectLiveDeviceIntelligence } from './lib/device-intelligence.ts';
+import { schedulePrimaryRoutePrefetch } from './lib/prefetch.ts';
 import { syncRouteSeoHead } from './lib/seo-head-sync.ts';
-import {
-  CommandPaletteModal,
-  type CommandPaletteItem,
-} from './components/interactions/CommandPaletteModal.tsx';
-import { InteractionHintBanner } from './components/interactions/InteractionHintBanner.tsx';
-import { ShortcutsGesturesModal } from './components/interactions/ShortcutsGesturesModal.tsx';
 import { useInteractionPreferences } from './hooks/useInteractionPreferences.ts';
+
+const AdminApp = lazy(() =>
+  import('../../admin/src/AdminApp.tsx').then((m) => ({ default: m.AdminApp })),
+);
+const KnowledgeHubApp = lazy(() =>
+  import('../../site/src/KnowledgeHubApp.tsx').then((m) => ({ default: m.KnowledgeHubApp })),
+);
+const PublicSiteApp = lazy(() =>
+  import('../../site/src/PublicSiteApp.tsx').then((m) => ({ default: m.PublicSiteApp })),
+);
+const SystemStatesShowcaseApp = lazy(() =>
+  import('./components/SystemStatesLibrary.tsx').then((m) => ({
+    default: m.SystemStatesShowcaseApp,
+  })),
+);
+const ClientNotFoundSurface = lazy(() =>
+  import('./components/SystemStatesLibrary.tsx').then((m) => {
+    const ErrSurface: React.FC<{
+      unknownSurfaceParam?: string;
+      onHome: () => void;
+      onSitemap: () => void;
+    }> = ({ unknownSurfaceParam, onHome, onSitemap }) => {
+      const err404 = m.SYSTEM_HTTP_ERRORS.find((e) => e.code === '404') ?? m.SYSTEM_HTTP_ERRORS[3];
+      return (
+        <div
+          data-testid="client-404-surface"
+          className="min-h-screen bg-[#F7F9F8] dark:bg-[#0B171D] text-[#172B36] dark:text-[#E2ECEF] flex items-center justify-center p-4 sm:p-8"
+        >
+          <div className="max-w-2xl w-full">
+            <m.SystemStateCard
+              error={err404}
+              requestedPath={`?surface=${unknownSurfaceParam ?? 'unknown'}`}
+              onPrimaryAction={onHome}
+              onSecondaryAction={onSitemap}
+            />
+          </div>
+        </div>
+      );
+    };
+    return { default: ErrSurface };
+  }),
+);
+const OnboardingGuideModal = lazy(() =>
+  import('./components/OnboardingGuideModal.tsx').then((m) => ({
+    default: m.OnboardingGuideModal,
+  })),
+);
+const PrintDocument = lazy(() =>
+  import('./components/PrintDocument.tsx').then((m) => ({ default: m.PrintDocument })),
+);
+const PwaInstallGuideModal = lazy(() =>
+  import('./components/PwaInstallGuideModal.tsx').then((m) => ({ default: m.PwaInstallGuideModal })),
+);
+const UpgradeCheckoutModal = lazy(() =>
+  import('./components/UpgradeCheckoutModal.tsx').then((m) => ({ default: m.UpgradeCheckoutModal })),
+);
+const AccountPrivacyView = lazy(() =>
+  import('./features/AccountPrivacyView.tsx').then((m) => ({ default: m.AccountPrivacyView })),
+);
+const CasesListView = lazy(() =>
+  import('./features/CasesListView.tsx').then((m) => ({ default: m.CasesListView })),
+);
+const CaseWorkspace = lazy(() =>
+  import('./features/CaseWorkspace.tsx').then((m) => ({ default: m.CaseWorkspace })),
+);
+const LearnView = lazy(() =>
+  import('./features/LearnView.tsx').then((m) => ({ default: m.LearnView })),
+);
+const ReferralsDashboardView = lazy(() =>
+  import('./features/ReferralsDashboardView.tsx').then((m) => ({
+    default: m.ReferralsDashboardView,
+  })),
+);
+const CommandPaletteModal = lazy(() =>
+  import('./components/interactions/CommandPaletteModal.tsx').then((m) => ({
+    default: m.CommandPaletteModal,
+  })),
+);
+const ShortcutsGesturesModal = lazy(() =>
+  import('./components/interactions/ShortcutsGesturesModal.tsx').then((m) => ({
+    default: m.ShortcutsGesturesModal,
+  })),
+);
 import {
   formatShortcutForPlatform,
   getActiveComboForAction,
   matchShortcutAction,
   triggerHapticFeedback,
 } from './lib/interaction-manager.ts';
+import {
+  dispatchNotificationWithSound,
+  getCurrentMinutesSinceMidnight,
+  isWithinQuietHours,
+  readNotificationInbox,
+  readNotificationPreferences,
+  saveNotificationInbox,
+  saveNotificationPreferences,
+  sortAndGroupNotifications,
+  type AddNotificationInput,
+  type CaseQuillNotificationItem,
+  type NotificationUserPreferences,
+} from './lib/notification-center.ts';
+import { updateSafeAppBadge } from './lib/notifications.ts';
+import { usePublishedPricingState } from './lib/pricing-store.ts';
+import {
+  capturePendingReferralFromQuery,
+  readGrowthState,
+  writeGrowthState,
+} from './lib/growth-store.ts';
+import { playInAppNotificationSound } from './lib/sound-engine.ts';
 
-type PrimaryNavTab = 'today' | 'cases' | 'learn' | 'account';
+type PrimaryNavTab = 'today' | 'cases' | 'learn' | 'referrals' | 'account';
 type AppSurface = 'clinical' | 'site' | 'docs' | 'states' | 'admin' | 'not_found';
 
 interface PendingCopyRequest {
@@ -110,26 +213,49 @@ interface PendingCopyRequest {
   text: string;
 }
 
-function detectInitialSurface(): { surface: AppSurface; unknownValue?: string } {
+const PUBLIC_SITE_PATHS = new Set(
+  PRODUCT_ROUTE_REGISTRY.filter((r) => r.surface === 'site' && r.path !== '/').map((r) => r.path),
+);
+const PUBLIC_DOCS_PATHS = new Set(
+  PRODUCT_ROUTE_REGISTRY.filter((r) => r.surface === 'docs').map((r) => r.path),
+);
+
+function detectInitialSurface(): {
+  surface: AppSurface;
+  unknownValue?: string;
+  initialPath?: string;
+} {
   if (typeof window === 'undefined') return { surface: 'clinical' };
   const params = new URLSearchParams(window.location.search);
   const surfaceParam = params.get('surface');
+  const pathParam = params.get('path') ?? undefined;
   if (surfaceParam) {
+    if (surfaceParam === 'app' || surfaceParam === 'clinical') {
+      return { surface: 'clinical', initialPath: pathParam };
+    }
     if (
-      surfaceParam === 'clinical' ||
       surfaceParam === 'site' ||
       surfaceParam === 'docs' ||
       surfaceParam === 'states' ||
       surfaceParam === 'admin'
     ) {
-      return { surface: surfaceParam };
+      return { surface: surfaceParam, initialPath: pathParam };
     }
     return { surface: 'not_found', unknownValue: surfaceParam };
   }
   if (window.location.hash.startsWith('#/admin')) {
     return { surface: 'admin' };
   }
-  return { surface: 'clinical' };
+  if (PUBLIC_SITE_PATHS.has(window.location.pathname)) {
+    return { surface: 'site', initialPath: window.location.pathname };
+  }
+  if (
+    PUBLIC_DOCS_PATHS.has(window.location.pathname) ||
+    window.location.pathname.startsWith('/docs/')
+  ) {
+    return { surface: 'docs', initialPath: window.location.pathname };
+  }
+  return { surface: 'clinical', initialPath: pathParam };
 }
 
 export default function App() {
@@ -137,22 +263,39 @@ export default function App() {
   const isOnline = useOnlineStatus();
   const pwa = usePWAInstall();
   const swUpdate = useServiceWorkerUpdate();
+  const pricingState = usePublishedPricingState();
 
   const initialDetected = useMemo(() => detectInitialSurface(), []);
   const [surface, setSurface] = useState<AppSurface>(initialDetected.surface);
   const [unknownSurfaceParam, setUnknownSurfaceParam] = useState<string | undefined>(
     initialDetected.unknownValue,
   );
-  const [siteTargetPath, setSiteTargetPath] = useState<string>('/');
-  const [docsTargetPath, setDocsTargetPath] = useState<string>('/docs');
+  const [siteTargetPath, setSiteTargetPath] = useState<string>(
+    initialDetected.surface === 'site' && initialDetected.initialPath
+      ? initialDetected.initialPath
+      : '/',
+  );
+  const [docsTargetPath, setDocsTargetPath] = useState<string>(
+    initialDetected.surface === 'docs' && initialDetected.initialPath
+      ? initialDetected.initialPath
+      : '/docs',
+  );
   const [navTab, setNavTab] = useState<PrimaryNavTab>('today');
+  const [checkoutModal, setCheckoutModal] = useState<{
+    open: boolean;
+    mode: 'checkout' | 'quota_limit' | 'manage_subscription';
+    planTier?: PlanTierId;
+    interval?: BillingInterval;
+  }>({ open: false, mode: 'checkout', planTier: 'plus', interval: 'monthly' });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [departmentPickerOpen, setDepartmentPickerOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutsModalOpen, setShortcutsModalOpen] = useState(false);
+  const [splashOpen, setSplashOpen] = useState(() => shouldShowInitialSplash());
+  const [routeTransitioning, setRouteTransitioning] = useState(false);
+  const [reconnectedRecently, setReconnectedRecently] = useState(false);
   const [undoEntry, setUndoEntry] = useState<{
     label: string;
     undo: () => Promise<void> | void;
@@ -169,18 +312,80 @@ export default function App() {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [consentRecords, setConsentRecords] = useState<LocalConsentRecord[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => initialDetected.surface === 'clinical');
+  const hasHydratedClinicalRef = useRef(false);
   const [storageError, setStorageError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMeta, setToastMeta] = useState<{
+    message: string;
+    category: NotificationCategory;
+  } | null>(null);
   const [pendingCopy, setPendingCopy] = useState<PendingCopyRequest | null>(null);
   const [printMode, setPrintMode] = useState<PrintMode>('case_sheet');
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [notifications, setNotifications] = useState<CaseQuillNotificationItem[]>(() =>
+    readNotificationInbox(),
+  );
+  const [notifPrefs, setNotifPrefs] = useState<NotificationUserPreferences>(() =>
+    readNotificationPreferences(),
+  );
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    window.setTimeout(() => {
-      setToastMessage((prev) => (prev === message ? null : prev));
-    }, 4200);
+  const groupedNotifications = useMemo(
+    () => sortAndGroupNotifications(notifications),
+    [notifications],
+  );
+  const unreadNotifCount = groupedNotifications.unreadCount;
+  const inQuietHoursNow = isWithinQuietHours(
+    getCurrentMinutesSinceMidnight(),
+    notifPrefs.quietHours,
+  );
+
+  useEffect(() => {
+    void updateSafeAppBadge(unreadNotifCount);
+  }, [unreadNotifCount]);
+
+  useEffect(() => {
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'casequill_notification_inbox_v1') {
+        setNotifications(readNotificationInbox());
+      } else if (ev.key === 'casequill_notification_prefs_v1') {
+        setNotifPrefs(readNotificationPreferences());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  const showToast = useCallback(
+    (message: string, category: NotificationCategory = 'success') => {
+      if (!notifPrefs.inAppToastsEnabled) return;
+      setToastMeta({ message, category });
+      window.setTimeout(() => {
+        setToastMeta((prev) => (prev?.message === message ? null : prev));
+      }, 4200);
+    },
+    [notifPrefs.inAppToastsEnabled],
+  );
+
+  const handleUpdateNotifPrefs = useCallback((next: NotificationUserPreferences) => {
+    setNotifPrefs(next);
+    saveNotificationPreferences(next);
+  }, []);
+
+  const pushInboxNotification = useCallback(
+    (input: AddNotificationInput) => {
+      setNotifications((prev) => {
+        const res = dispatchNotificationWithSound(prev, input, notifPrefs);
+        if (res.createdItem && res.showFloatingToast) {
+          setToastMeta({ message: res.createdItem.title, category: res.createdItem.category });
+          window.setTimeout(() => {
+            setToastMeta((cur) => (cur?.message === res.createdItem?.title ? null : cur));
+          }, 4200);
+        }
+        return res.nextItems;
+      });
+    },
+    [notifPrefs],
+  );
 
   // Open a case while pushing clean browser history state so Android/iOS/browser Back returns to list
   const openCaseWithHistory = useCallback((caseId: string) => {
@@ -196,6 +401,10 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
+      if (inboxOpen) {
+        setInboxOpen(false);
+        return;
+      }
       if (commandPaletteOpen) {
         setCommandPaletteOpen(false);
         return;
@@ -210,9 +419,17 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activeCaseId, commandPaletteOpen, shortcutsModalOpen]);
+  }, [activeCaseId, commandPaletteOpen, inboxOpen, shortcutsModalOpen]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activeCaseId, navTab, surface]);
 
   const switchSurface = useCallback((next: AppSurface, targetPath?: string) => {
+    setRouteTransitioning(true);
+    window.setTimeout(() => setRouteTransitioning(false), 240);
     setSurface((prev) => {
       if (prev !== next && prev !== 'not_found' && next !== 'not_found') {
         trackAnalyticsEvent('surface_switch', prev === 'admin' ? 'clinical' : prev, {
@@ -259,27 +476,88 @@ export default function App() {
 
   // Initial load + manifest shortcut handling (?action=new-long, ?action=new-quick, ?tab=cases)
   useEffect(() => {
+    if (surface !== 'clinical' || hasHydratedClinicalRef.current) return;
     let active = true;
+    let cancelIdlePrefetch: (() => void) | undefined;
+    let idleTemplateTimer: number | undefined;
     (async () => {
       try {
-        await ensureTemplateSnapshots();
         const [records, ops, consents] = await Promise.all([
           listLocalCases(),
           listPendingSyncOperations(),
           listConsentRecords(),
         ]);
         if (!active) return;
+        hasHydratedClinicalRef.current = true;
         setLocalCases(records);
         setPendingSyncCount(ops.length);
         setConsentRecords(consents);
         setStorageError(null);
 
+        // Background template snapshot caching & primary route prefetch without delaying First Paint
+        idleTemplateTimer = window.setTimeout(() => {
+          void ensureTemplateSnapshots();
+        }, 120);
+        cancelIdlePrefetch = schedulePrimaryRoutePrefetch();
+
         if (typeof window !== 'undefined') {
           const params = new URLSearchParams(window.location.search);
           const tabParam = params.get('tab');
           const actionParam = params.get('action');
-          if (tabParam === 'cases' || tabParam === 'learn' || tabParam === 'account') {
+          const planParam = params.get('plan');
+          const intervalParam = params.get('interval');
+          const refParam = params.get('ref');
+          const cmpParam = params.get('cmp');
+
+          if (refParam) {
+            capturePendingReferralFromQuery(refParam, cmpParam);
+          }
+
+          if (
+            tabParam === 'cases' ||
+            tabParam === 'learn' ||
+            tabParam === 'referrals' ||
+            tabParam === 'account'
+          ) {
             setNavTab(tabParam);
+          } else if (
+            window.location.pathname === '/dashboard/referrals' ||
+            window.location.pathname === '/app/referrals'
+          ) {
+            setNavTab('referrals');
+          }
+
+          // Friend preview explicit expiry reminder notification (zero auto-conversion)
+          const gState = readGrowthState();
+          if (
+            gState.activeFriendPreview &&
+            !gState.activeFriendPreview.expiryReminderNotified &&
+            Date.parse(gState.activeFriendPreview.expiresAt) - Date.now() <= 48 * 3_600_000
+          ) {
+            writeGrowthState((prev) => ({
+              ...prev,
+              activeFriendPreview: prev.activeFriendPreview
+                ? { ...prev.activeFriendPreview, expiryReminderNotified: true }
+                : null,
+            }), 'preview_expiry_notified');
+            pushInboxNotification({
+              category: 'account',
+              title: '7-day Plus preview ending soon — no auto-charge',
+              message: `Your referral preview (${gState.activeFriendPreview.codeUsed}) ends ${gState.activeFriendPreview.expiresAt.slice(0, 10)} and reverts gently to Free with all drafts preserved.`,
+              dedupeKey: 'friend-preview-expiry',
+              dedupeWindowMs: 60_000,
+              action: { label: 'Open Referrals', targetSurface: 'app', targetNavTab: 'referrals' },
+            });
+          }
+
+          if (planParam === 'starter' || planParam === 'plus' || planParam === 'pro') {
+            setNavTab('account');
+            setCheckoutModal({
+              open: true,
+              mode: 'checkout',
+              planTier: planParam,
+              interval: intervalParam === 'yearly' ? 'yearly' : 'monthly',
+            });
           } else if (actionParam === 'new-long' || actionParam === 'new-quick') {
             const type: CaseType = actionParam === 'new-quick' ? 'quick' : 'long';
             const created = await createNewLocalCase(type);
@@ -304,17 +582,31 @@ export default function App() {
     })();
     return () => {
       active = false;
+      cancelIdlePrefetch?.();
+      if (idleTemplateTimer !== undefined) window.clearTimeout(idleTemplateTimer);
     };
-  }, []);
+  }, [surface]);
 
   // iOS-safe foreground refresh triggers (never relies on unsupported Web Background Sync on iOS)
   useEffect(() => {
+    if (surface !== 'clinical') return;
     const handleForeground = () => {
       if (document.visibilityState === 'visible') {
         void refreshLocalState();
       }
     };
     const handleOnline = () => {
+      setReconnectedRecently(true);
+      window.setTimeout(() => setReconnectedRecently(false), 4500);
+      triggerHapticFeedback('sync_complete', interactionPrefs);
+      pushInboxNotification({
+        category: 'sync_offline',
+        title: 'Connection restored',
+        message: 'You are back online. Local drafts stay safe in IndexedDB.',
+        dedupeKey: 'net-online',
+        dedupeWindowMs: 8000,
+        action: { label: 'Storage & Sync', targetSurface: 'app', targetNavTab: 'account' },
+      });
       void refreshLocalState();
     };
     document.addEventListener('visibilitychange', handleForeground);
@@ -323,7 +615,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleForeground);
       window.removeEventListener('online', handleOnline);
     };
-  }, [refreshLocalState]);
+  }, [surface, refreshLocalState, interactionPrefs, pushInboxNotification]);
 
   // Stage 12 & 13: Initialize Consent Mode v2 (default denied), SEO/JSON-LD head boundaries, live Device Intelligence & Web Vitals
   useEffect(() => {
@@ -341,28 +633,32 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    void detectLiveDeviceIntelligence().then((snap) => {
+    let stopVitals: (() => void) | undefined;
+    const bootTelemetryTimer = window.setTimeout(() => {
       if (!active) return;
-      recordDeviceDiagnosticSnapshot(snap);
-      if (snap.pwa.isStandalone) {
-        trackAnalyticsEvent('pwa_standalone_launched', 'clinical', {
-          displayMode: snap.pwa.displayMode,
-          osName: snap.identity.osName,
-          browserName: snap.identity.browserName,
-        });
-      }
-      for (const fb of snap.unsupportedFeatures) {
-        trackAnalyticsEvent('compatibility_fallback_active', 'clinical', {
-          featureId: fb.featureId,
-          browserName: snap.identity.browserName,
-          osName: snap.identity.osName,
-        });
-      }
-    });
+      void detectLiveDeviceIntelligence().then((snap) => {
+        if (!active) return;
+        recordDeviceDiagnosticSnapshot(snap);
+        if (snap.pwa.isStandalone) {
+          trackAnalyticsEvent('pwa_standalone_launched', 'clinical', {
+            displayMode: snap.pwa.displayMode,
+            osName: snap.identity.osName,
+            browserName: snap.identity.browserName,
+          });
+        }
+        for (const fb of snap.unsupportedFeatures) {
+          trackAnalyticsEvent('compatibility_fallback_active', 'clinical', {
+            featureId: fb.featureId,
+            browserName: snap.identity.browserName,
+            osName: snap.identity.osName,
+          });
+        }
+      });
 
-    const stopVitals = initWebVitalsObserver(() =>
-      surface === 'not_found' ? 'states' : surface,
-    );
+      stopVitals = initWebVitalsObserver(() =>
+        surface === 'not_found' ? 'states' : surface,
+      );
+    }, 60);
 
     const onWindowError = (ev: ErrorEvent) => {
       const activeSurface: AnalyticsSurface = surface === 'not_found' ? 'states' : surface;
@@ -373,17 +669,26 @@ export default function App() {
     };
     const onOffline = () => {
       trackAnalyticsEvent('offline_mode_entered', 'clinical', { surface: 'clinical' });
+      pushInboxNotification({
+        category: 'sync_offline',
+        title: 'Offline mode active',
+        message: 'No connection detected. Bedside notes continue saving locally.',
+        deliveryStatus: 'queued_offline',
+        dedupeKey: 'net-offline',
+        dedupeWindowMs: 8000,
+      });
     };
 
     window.addEventListener('error', onWindowError);
     window.addEventListener('offline', onOffline);
     return () => {
       active = false;
-      stopVitals();
+      window.clearTimeout(bootTelemetryTimer);
+      stopVitals?.();
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('offline', onOffline);
     };
-  }, [surface]);
+  }, [surface, pushInboxNotification]);
 
   const activeRecord = useMemo<LocalCaseRecord | null>(() => {
     if (!activeCaseId) return null;
@@ -396,21 +701,6 @@ export default function App() {
     () => (activeRecord ? getTemplateById(activeRecord.templateId) : null),
     [activeRecord],
   );
-
-  // Desktop top-bar live global search across local drafts + bundled synthetic samples
-  const globalSearchResults = useMemo(() => {
-    const q = globalSearch.trim().toLowerCase();
-    if (!q) return [];
-    const pool = [...localCases, ...SYNTHETIC_CASES];
-    return pool
-      .filter(
-        (c) =>
-          c.caseRef.toLowerCase().includes(q) ||
-          c.title.toLowerCase().includes(q) ||
-          c.caseType.toLowerCase().includes(q),
-      )
-      .slice(0, 6);
-  }, [globalSearch, localCases]);
 
   const runSafeStorageWrite = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
     try {
@@ -425,25 +715,44 @@ export default function App() {
     }
   };
 
-  const handleCreateCase = async (type: CaseType) => {
-    const created = await runSafeStorageWrite(() => createNewLocalCase(type));
+  const activeLocalCaseCount = useMemo(
+    () => localCases.filter((c) => c.status !== 'archived').length,
+    [localCases],
+  );
+
+  const handleCreateCase = async (type: CaseType, templateId?: string) => {
+    if (activeLocalCaseCount >= pricingState.currentLimits.maxActiveCases) {
+      setCheckoutModal({
+        open: true,
+        mode: 'quota_limit',
+        planTier: 'starter',
+        interval: 'monthly',
+      });
+      return;
+    }
+    const created = await runSafeStorageWrite(() => createNewLocalCase(type, undefined, templateId));
     if (!created) return;
     await refreshLocalState();
     setActiveCaseId(created.id);
-    const label =
-      type === 'quick'
-        ? '90-second Quick Note'
-        : type === 'short'
-          ? 'Medicine Short Case'
-          : 'Medicine Long Case';
+    const createdTemplate = getTemplateById(created.templateId);
+    const label = createdTemplate ? `${createdTemplate.departmentName} — ${createdTemplate.name}` : type;
     showToast(`Created ${label} (${created.caseRef}) — Saved on this device`);
     trackAnalyticsEvent('case_created_type', 'clinical', {
-      caseType: type,
+      caseType: created.caseType,
       origin: 'manual_new',
     });
   };
 
   const handleCloneSyntheticSample = async (sampleId?: string) => {
+    if (activeLocalCaseCount >= pricingState.currentLimits.maxActiveCases) {
+      setCheckoutModal({
+        open: true,
+        mode: 'quota_limit',
+        planTier: 'starter',
+        interval: 'monthly',
+      });
+      return;
+    }
     const sample =
       SYNTHETIC_CASES.find((s) => s.id === sampleId) ?? PRIMARY_SYNTHETIC_CASE;
     const copy = await runSafeStorageWrite(() => cloneSyntheticSampleAsLocalCopy(sample));
@@ -484,6 +793,14 @@ export default function App() {
     showToast(`Restored ${restored.caseRef} to active drafts`);
   };
 
+  const upsertLatestCaseRecord = (prev: LocalCaseRecord[], updated: LocalCaseRecord) => {
+    const existing = prev.find((c) => c.id === updated.id);
+    if (existing && updated.localRevision < existing.localRevision) {
+      return prev;
+    }
+    return [updated, ...prev.filter((c) => c.id !== updated.id)];
+  };
+
   const handleUpdateFact = async (
     fieldId: string,
     nextFact: Omit<CaseFact, 'fieldId' | 'source' | 'updatedAt'>,
@@ -495,7 +812,7 @@ export default function App() {
       updateCaseFact(activeRecord.id, fieldId, nextFact),
     );
     if (!updated) return;
-    setLocalCases((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)]);
+    setLocalCases((prev) => upsertLatestCaseRecord(prev, updated));
     setPendingSyncCount((c) => c + 1);
     setUndoEntry({
       label: `Undo last entry change`,
@@ -509,7 +826,7 @@ export default function App() {
           }),
         );
         if (!reverted) return;
-        setLocalCases((prev) => [reverted, ...prev.filter((c) => c.id !== reverted.id)]);
+        setLocalCases((prev) => upsertLatestCaseRecord(prev, reverted));
         setUndoEntry(null);
         showToast('Reverted last clinical field entry safely');
       },
@@ -520,7 +837,7 @@ export default function App() {
     if (!activeRecord || activeRecord.isSyntheticSample) return;
     const updated = await runSafeStorageWrite(() => updateCaseMeta(activeRecord.id, { title }));
     if (!updated) return;
-    setLocalCases((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)]);
+    setLocalCases((prev) => upsertLatestCaseRecord(prev, updated));
   };
 
   const handleMarkOpenedCaseSheet = async () => {
@@ -529,7 +846,7 @@ export default function App() {
       updateCaseMeta(activeRecord.id, { openedCaseSheet: true }),
     );
     if (!updated) return;
-    setLocalCases((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)]);
+    setLocalCases((prev) => upsertLatestCaseRecord(prev, updated));
   };
 
   const handleToggleAcknowledgedMissingInfo = async () => {
@@ -540,7 +857,7 @@ export default function App() {
       }),
     );
     if (!updated) return;
-    setLocalCases((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)]);
+    setLocalCases((prev) => upsertLatestCaseRecord(prev, updated));
   };
 
   const handleToggleReadyStatus = async () => {
@@ -550,7 +867,7 @@ export default function App() {
       updateCaseMeta(activeRecord.id, { status: nextStatus }),
     );
     if (!updated) return;
-    setLocalCases((prev) => [updated, ...prev.filter((c) => c.id !== updated.id)]);
+    setLocalCases((prev) => upsertLatestCaseRecord(prev, updated));
     showToast(
       nextStatus === 'ready'
         ? `${updated.caseRef} marked Ready — Saved on this device`
@@ -587,7 +904,15 @@ export default function App() {
       saveAnalyticsConsentPreferences({ product_telemetry: decision }, activeSurface);
     }
     await refreshLocalState();
-    showToast(`Updated ${purpose} preference (${decision})`);
+    pushInboxNotification({
+      category: decision === 'granted' ? 'account' : 'security',
+      title: `Privacy setting updated (${decision})`,
+      message: 'Saved browser consent preference without accessing clinical notes.',
+      dedupeKey: `consent-${purpose}`,
+      dedupeWindowMs: 2500,
+      playSound: false,
+    });
+    showToast(`Updated ${purpose} preference (${decision})`, 'account');
   };
 
   const handleDeleteCase = async (caseId: string) => {
@@ -596,7 +921,7 @@ export default function App() {
       setActiveCaseId(null);
     }
     await refreshLocalState();
-    showToast('Draft removed from this browser');
+    showToast('Moved draft to Recently Deleted Trash (recoverable for 30 days)', 'information');
   };
 
   const handleConfirmDeIdCopy = async () => {
@@ -670,25 +995,42 @@ export default function App() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast('Downloaded local drafts JSON backup');
+    pushInboxNotification({
+      category: 'success',
+      title: 'Local JSON backup exported',
+      message: 'Saved portable drafts archive to your device downloads.',
+      dedupeKey: 'export-json',
+      dedupeWindowMs: 4000,
+    });
+    showToast('Downloaded local drafts JSON backup', 'success');
   };
 
   const handleClearAllLocalData = async () => {
     await runSafeStorageWrite(() => clearAllLocalCases());
     setActiveCaseId(null);
     await refreshLocalState();
-    showToast('Cleared all locally saved drafts and preferences from this browser');
+    pushInboxNotification({
+      category: 'security',
+      priority: 'high',
+      title: 'Local browser data cleared',
+      message: 'All locally saved drafts and preferences were removed from this browser.',
+      dedupeKey: 'clear-local',
+      dedupeWindowMs: 4000,
+    });
+    showToast('Cleared all locally saved drafts and preferences from this browser', 'security');
   };
 
   const navItems: Array<{
     id: PrimaryNavTab;
     label: string;
+    mobileLabel: string;
     Icon: React.FC<{ className?: string }>;
   }> = [
-    { id: 'today', label: 'Today', Icon: Home },
-    { id: 'cases', label: 'Cases', Icon: FileStack },
-    { id: 'learn', label: 'Learn', Icon: BookOpen },
-    { id: 'account', label: 'Account', Icon: UserCheck },
+    { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
+    { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
+    { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
+    { id: 'referrals', label: 'Referrals & Wallet', mobileLabel: 'Refer', Icon: Gift },
+    { id: 'account', label: 'Account', mobileLabel: 'Account', Icon: UserCheck },
   ];
 
   const runSafeUndo = useCallback(() => {
@@ -932,6 +1274,17 @@ export default function App() {
         },
       },
       {
+        id: 'nav-referrals',
+        label: 'Go to Referrals, QR Share Kit & Wallet',
+        group: 'Navigate',
+        keywords: ['referral', 'wallet', 'affiliate', 'qr', 'ambassador'],
+        onSelect: () => {
+          switchSurface('clinical');
+          setActiveCaseId(null);
+          setNavTab('referrals');
+        },
+      },
+      {
         id: 'nav-account',
         label: 'Go to Account, Privacy & Shortcut Settings',
         group: 'Navigate',
@@ -973,6 +1326,14 @@ export default function App() {
         onSelect: () => setShortcutsModalOpen(true),
       },
       {
+        id: 'open-notification-centre',
+        label: `Open Notification Centre (${unreadNotifCount} unread)`,
+        subtitle: 'Review sync updates, security notices, and sound/DND state',
+        group: 'Help & Preferences',
+        keywords: ['notifications', 'inbox', 'alerts', 'bell', 'sounds'],
+        onSelect: () => setInboxOpen(true),
+      },
+      {
         id: 'toggle-theme',
         label: theme === 'dark' ? 'Switch to Ward Light Mode' : 'Switch to Night Dark Mode',
         group: 'Help & Preferences',
@@ -1002,21 +1363,33 @@ export default function App() {
 
   const globalInteractionOverlays = (
     <>
-      <CommandPaletteModal
-        open={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-        items={commandPaletteItems}
-        caps={interactionCaps}
-        prefs={interactionPrefs}
-      />
-      <ShortcutsGesturesModal
-        open={shortcutsModalOpen}
-        onClose={() => setShortcutsModalOpen(false)}
-        caps={interactionCaps}
-        prefs={interactionPrefs}
-        onUpdatePrefs={updateInteractionPrefs}
-        onResetHints={resetInteractionHints}
-      />
+      <RouteProgressBar active={routeTransitioning} />
+      {splashOpen && (
+        <CaseQuillSplashScreen open={splashOpen} onDismiss={() => setSplashOpen(false)} />
+      )}
+      {commandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal
+            open={commandPaletteOpen}
+            onClose={() => setCommandPaletteOpen(false)}
+            items={commandPaletteItems}
+            caps={interactionCaps}
+            prefs={interactionPrefs}
+          />
+        </Suspense>
+      )}
+      {shortcutsModalOpen && (
+        <Suspense fallback={null}>
+          <ShortcutsGesturesModal
+            open={shortcutsModalOpen}
+            onClose={() => setShortcutsModalOpen(false)}
+            caps={interactionCaps}
+            prefs={interactionPrefs}
+            onUpdatePrefs={updateInteractionPrefs}
+            onResetHints={resetInteractionHints}
+          />
+        </Suspense>
+      )}
     </>
   );
 
@@ -1024,7 +1397,9 @@ export default function App() {
   if (surface === 'admin') {
     return (
       <>
-        <AdminApp onReturnToClinicalApp={() => switchSurface('clinical')} />
+        <Suspense fallback={<AppInitLoader label="Loading Admin Control Centre…" />}>
+          <AdminApp onReturnToClinicalApp={() => switchSurface('clinical')} />
+        </Suspense>
         {globalInteractionOverlays}
       </>
     );
@@ -1033,13 +1408,32 @@ export default function App() {
   if (surface === 'site') {
     return (
       <>
-        <PublicSiteApp
-          initialPath={siteTargetPath}
-          onLaunchClinicalApp={() => switchSurface('clinical')}
-          onOpenKnowledgeHub={(docPath) => switchSurface('docs', docPath ?? '/docs')}
-          onOpenSystemStates={() => switchSurface('states')}
-          onOpenAdmin={() => switchSurface('admin')}
-        />
+        <Suspense fallback={<AppInitLoader label="Loading CaseQuill website…" />}>
+          <PublicSiteApp
+            initialPath={siteTargetPath}
+            onLaunchClinicalApp={(selectedPlan) => {
+              switchSurface('clinical');
+              if (selectedPlan && selectedPlan.planTier !== 'free' && selectedPlan.planTier !== 'institution_future') {
+                setActiveCaseId(null);
+                setNavTab('account');
+                setCheckoutModal({
+                  open: true,
+                  mode: 'checkout',
+                  planTier: selectedPlan.planTier,
+                  interval: selectedPlan.interval,
+                });
+              }
+            }}
+            onLaunchReferralsHub={() => {
+              switchSurface('clinical');
+              setActiveCaseId(null);
+              setNavTab('referrals');
+            }}
+            onOpenKnowledgeHub={(docPath) => switchSurface('docs', docPath ?? '/docs')}
+            onOpenSystemStates={() => switchSurface('states')}
+            onOpenAdmin={() => switchSurface('admin')}
+          />
+        </Suspense>
         {globalInteractionOverlays}
       </>
     );
@@ -1048,12 +1442,14 @@ export default function App() {
   if (surface === 'docs') {
     return (
       <>
-        <KnowledgeHubApp
-          initialDocPath={docsTargetPath}
-          onLaunchClinicalApp={() => switchSurface('clinical')}
-          onOpenPublicSite={(p) => switchSurface('site', p ?? '/')}
-          onOpenSystemStates={() => switchSurface('states')}
-        />
+        <Suspense fallback={<AppInitLoader label="Loading Knowledge Hub…" />}>
+          <KnowledgeHubApp
+            initialDocPath={docsTargetPath}
+            onLaunchClinicalApp={() => switchSurface('clinical')}
+            onOpenPublicSite={(p) => switchSurface('site', p ?? '/')}
+            onOpenSystemStates={() => switchSurface('states')}
+          />
+        </Suspense>
         {globalInteractionOverlays}
       </>
     );
@@ -1062,32 +1458,27 @@ export default function App() {
   if (surface === 'states') {
     return (
       <>
-        <SystemStatesShowcaseApp
-          onReturnToApp={() => switchSurface('clinical')}
-          onOpenPublicSite={(p) => switchSurface('site', p ?? '/')}
-          onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
-        />
+        <Suspense fallback={<AppInitLoader label="Loading System States…" />}>
+          <SystemStatesShowcaseApp
+            onReturnToApp={() => switchSurface('clinical')}
+            onOpenPublicSite={(p) => switchSurface('site', p ?? '/')}
+            onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
+          />
+        </Suspense>
         {globalInteractionOverlays}
       </>
     );
   }
 
   if (surface === 'not_found') {
-    const err404 = SYSTEM_HTTP_ERRORS.find((e) => e.code === '404') ?? SYSTEM_HTTP_ERRORS[3];
     return (
-      <div
-        data-testid="client-404-surface"
-        className="min-h-screen bg-[#F7F9F8] dark:bg-[#0B171D] text-[#172B36] dark:text-[#E2ECEF] flex items-center justify-center p-4 sm:p-8"
-      >
-        <div className="max-w-2xl w-full">
-          <SystemStateCard
-            error={err404}
-            requestedPath={`?surface=${unknownSurfaceParam ?? 'unknown'}`}
-            onPrimaryAction={() => switchSurface('clinical')}
-            onSecondaryAction={() => switchSurface('site', '/sitemap')}
-          />
-        </div>
-      </div>
+      <Suspense fallback={<AppInitLoader label="Loading recovery page…" />}>
+        <ClientNotFoundSurface
+          unknownSurfaceParam={unknownSurfaceParam}
+          onHome={() => switchSurface('clinical')}
+          onSitemap={() => switchSurface('site', '/sitemap')}
+        />
+      </Suspense>
     );
   }
 
@@ -1097,6 +1488,11 @@ export default function App() {
         id="casequill-app-shell"
         className="min-h-app-screen bg-[#F7F9F8] dark:bg-[#0B171D] text-[#172B36] dark:text-[#E2ECEF] transition-colors"
       >
+        <OfflineReconnectIndicator
+          isOnline={isOnline}
+          reconnectedRecently={reconnectedRecently}
+        />
+
         {storageError && (
           <div
             role="alert"
@@ -1171,37 +1567,91 @@ export default function App() {
 
         {/* Focused Task Mode: Case Workspace (Hides Mobile Bottom Navigation per PRD & Stitch) */}
         {activeRecord && activeTemplate ? (
-          <CaseWorkspace
-            record={activeRecord}
-            template={activeTemplate}
-            onBack={() => setActiveCaseId(null)}
-            onUpdateFact={handleUpdateFact}
-            onUpdateTitle={handleUpdateTitle}
-            onMarkOpenedCaseSheet={handleMarkOpenedCaseSheet}
-            onToggleAcknowledgedMissingInfo={handleToggleAcknowledgedMissingInfo}
-            onToggleReadyStatus={handleToggleReadyStatus}
-            onCloneSyntheticSample={() => void handleCloneSyntheticSample(activeRecord.id)}
-            onConvertQuickToLong={handleConvertQuickToLong}
-            onSubmitSectionFeedback={handleSubmitSectionFeedback}
-            onRequestDeIdCopy={(actionTitle, text) => setPendingCopy({ actionTitle, text })}
-            onPrintCaseSheet={() => triggerPrint('case_sheet')}
-            onPrintCueCard={() => triggerPrint('cue_card')}
-          />
+          <Suspense fallback={<AppInitLoader label="Opening case workspace…" />}>
+            <CaseWorkspace
+              record={activeRecord}
+              template={activeTemplate}
+              onBack={() => setActiveCaseId(null)}
+              onUpdateFact={handleUpdateFact}
+              onUpdateTitle={handleUpdateTitle}
+              onMarkOpenedCaseSheet={handleMarkOpenedCaseSheet}
+              onToggleAcknowledgedMissingInfo={handleToggleAcknowledgedMissingInfo}
+              onToggleReadyStatus={handleToggleReadyStatus}
+              onCloneSyntheticSample={() => void handleCloneSyntheticSample(activeRecord.id)}
+              onConvertQuickToLong={handleConvertQuickToLong}
+              onSubmitSectionFeedback={handleSubmitSectionFeedback}
+              onRequestDeIdCopy={(actionTitle, text) => setPendingCopy({ actionTitle, text })}
+              onPrintCaseSheet={() => triggerPrint('case_sheet')}
+              onPrintCueCard={() => triggerPrint('cue_card')}
+              conflictPairCase={
+                activeRecord.saveState === 'conflict_saved_as_copy'
+                  ? localCases.find(
+                      (c) =>
+                        c.id !== activeRecord.id &&
+                        c.saveState !== 'conflict_saved_as_copy' &&
+                        (c.title.trim().toLowerCase() ===
+                          activeRecord.title
+                            .replace(/\s*\[Conflict copy\]$/i, '')
+                            .trim()
+                            .toLowerCase() ||
+                          c.caseRef.toLowerCase() ===
+                            activeRecord.caseRef.replace(/-CONFLICT.*$/i, '').toLowerCase()),
+                    ) ??
+                    localCases.find(
+                      (c) => c.id !== activeRecord.id && c.saveState !== 'conflict_saved_as_copy',
+                    ) ??
+                    null
+                  : null
+              }
+              onCaseUpdated={async (updatedCase) => {
+                setLocalCases((prev) => [
+                  updatedCase,
+                  ...prev.filter((c) => c.id !== updatedCase.id),
+                ]);
+                setActiveCaseId(updatedCase.id);
+                await refreshLocalState();
+                showToast(
+                  `Updated ${updatedCase.caseRef} (revision v${updatedCase.localRevision}) safely`,
+                  'success',
+                );
+              }}
+              onConflictResolved={async ({ primaryCase, choice }) => {
+                setActiveCaseId(primaryCase.id);
+                await refreshLocalState();
+                showToast(
+                  `Resolved conflict safely (${choice.replace(/_/g, ' ')}) for ${primaryCase.caseRef}`,
+                  'success',
+                );
+              }}
+            />
+          </Suspense>
         ) : (
           <div className="min-h-app-screen md:flex">
             {/* Tablet (md+) Collapsible Rail & Desktop (lg+) Collapsible Sidebar */}
             <aside
               aria-label="Workspace sidebar"
-              className={`hidden md:flex flex-col justify-between bg-white dark:bg-[#112028] border-r border-[#DFE7E7] dark:border-[#263B46] sticky top-0 h-[100dvh] shrink-0 transition-all ${
-                sidebarCollapsed ? 'w-[76px] p-3' : 'w-[228px] lg:w-[248px] p-4'
+              className={`hidden md:flex flex-col justify-between bg-white/95 dark:bg-[#112028]/95 backdrop-blur-md border-r border-[#DFE7E7] dark:border-[#263B46] sticky top-0 h-[100dvh] shrink-0 transition-all duration-200 ${
+                sidebarCollapsed ? 'w-[78px] px-2.5 py-3.5 items-center' : 'w-[216px] lg:w-[256px] p-3.5 lg:p-4'
               }`}
             >
-              <div className="flex flex-col gap-5">
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] font-headline font-bold text-sm flex items-center justify-center shrink-0">
-                      CQ
-                    </div>
+              <div className={`flex flex-col gap-4 w-full ${sidebarCollapsed ? 'items-center' : ''}`}>
+                <div
+                  className={`flex w-full pb-3 border-b border-[#DFE7E7]/80 dark:border-[#263B46]/80 ${
+                    sidebarCollapsed
+                      ? 'flex-col items-center gap-2.5'
+                      : 'items-center justify-between gap-2.5'
+                  }`}
+                >
+                  <div
+                    className={`flex items-center min-w-0 ${
+                      sidebarCollapsed ? 'justify-center' : 'gap-2.5'
+                    }`}
+                  >
+                    <CaseQuillBrandMark
+                      variant="mark"
+                      size={sidebarCollapsed ? 'md' : 'sm'}
+                      decorative
+                    />
                     {!sidebarCollapsed && (
                       <div className="min-w-0">
                         <div className="font-headline text-base font-bold leading-none text-[#172B36] dark:text-[#E2ECEF] truncate">
@@ -1217,8 +1667,11 @@ export default function App() {
                     type="button"
                     onClick={() => setSidebarCollapsed((c) => !c)}
                     aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                     data-testid="toggle-sidebar-collapse"
-                    className="min-h-[34px] min-w-[34px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] inline-flex items-center justify-center text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] shrink-0"
+                    className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 inline-flex items-center justify-center text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/50 shadow-xs shrink-0 transition-all cursor-pointer ${
+                      sidebarCollapsed ? 'w-11 h-9' : 'w-9 h-9'
+                    }`}
                   >
                     {sidebarCollapsed ? (
                       <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -1228,7 +1681,10 @@ export default function App() {
                   </button>
                 </div>
 
-                <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+                <nav
+                  aria-label="Primary navigation"
+                  className={`flex flex-col gap-1.5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}
+                >
                   {navItems.map(({ id, label, Icon }) => {
                     const active = navTab === id;
                     return (
@@ -1238,14 +1694,30 @@ export default function App() {
                         onClick={() => setNavTab(id)}
                         data-testid={`desktop-nav-${id}`}
                         aria-current={active ? 'page' : undefined}
+                        aria-label={sidebarCollapsed ? label : undefined}
                         title={sidebarCollapsed ? label : undefined}
-                        className={`cq-press min-h-[44px] px-3 rounded-[10px] text-sm font-semibold flex items-center gap-3 transition-colors ${
+                        className={`cq-press relative rounded-xl border text-sm font-semibold flex items-center transition-all cursor-pointer ${
+                          sidebarCollapsed
+                            ? 'w-11 h-11 px-0 justify-center'
+                            : 'w-full min-h-[44px] px-3 gap-3'
+                        } ${
                           active
-                            ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/60 text-[#084E4A] dark:text-[#D2F2EE]'
-                            : 'text-[#526571] dark:text-[#A3B4BE] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                            ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E5F6FA] dark:from-[#0C4646]/80 dark:to-[#0E3A4F]/75 text-[#084E4A] dark:text-[#D2F2EE] border-[#0EA5A0]/40 dark:border-[#2DD4BF]/40 shadow-[0_6px_16px_-5px_rgba(14,165,160,0.36)]'
+                            : 'border-transparent text-[#526571] dark:text-[#A3B4BE] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
                         }`}
                       >
-                        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        {active && !sidebarCollapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1 h-5 rounded-full cq-neon-bar shrink-0 -ml-1"
+                          />
+                        )}
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            active ? 'text-[#0F6B66] dark:text-[#5EEAD4]' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
                         {!sidebarCollapsed && <span className="truncate">{label}</span>}
                       </button>
                     );
@@ -1253,9 +1725,13 @@ export default function App() {
                 </nav>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div
+                className={`flex flex-col gap-2 w-full pt-3 border-t border-[#DFE7E7]/80 dark:border-[#263B46]/80 ${
+                  sidebarCollapsed ? 'items-center' : ''
+                }`}
+              >
                 {!sidebarCollapsed && (
-                  <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs text-[#526571] dark:text-[#A3B4BE] space-y-1">
+                  <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs text-[#526571] dark:text-[#A3B4BE] space-y-1 mb-0.5">
                     <div className="font-semibold text-[#172B36] dark:text-[#E2ECEF]">
                       Manual-First · Zero AI
                     </div>
@@ -1269,8 +1745,11 @@ export default function App() {
                   type="button"
                   onClick={() => switchSurface('site', '/')}
                   data-testid="sidebar-site-link"
+                  aria-label={sidebarCollapsed ? 'Public Website' : undefined}
                   title="Open Public Website & Legal Policies"
-                  className="min-h-[38px] px-3 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0F6B66] flex items-center gap-2.5"
+                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
+                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
+                  }`}
                 >
                   <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {!sidebarCollapsed && <span className="truncate">Public Website</span>}
@@ -1280,8 +1759,11 @@ export default function App() {
                   type="button"
                   onClick={() => switchSurface('docs', '/docs')}
                   data-testid="sidebar-docs-link"
+                  aria-label={sidebarCollapsed ? 'Knowledge Hub (/docs)' : undefined}
                   title="Open Visual Knowledge Hub (/docs)"
-                  className="min-h-[38px] px-3 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0F6B66] flex items-center gap-2.5"
+                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
+                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
+                  }`}
                 >
                   <LifeBuoy className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {!sidebarCollapsed && <span className="truncate">Knowledge Hub (/docs)</span>}
@@ -1291,8 +1773,11 @@ export default function App() {
                   type="button"
                   onClick={() => switchSurface('admin')}
                   data-testid="sidebar-admin-link"
+                  aria-label={sidebarCollapsed ? 'Admin Control Centre' : undefined}
                   title="Open separate Admin Control Centre"
-                  className="min-h-[38px] px-3 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0F6B66] flex items-center gap-2.5"
+                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
+                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
+                  }`}
                 >
                   <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {!sidebarCollapsed && <span className="truncate">Admin Control Centre</span>}
@@ -1303,17 +1788,34 @@ export default function App() {
             {/* Top Application Bar + Scrollable Main Area */}
             <div className="flex-1 min-w-0 flex flex-col min-h-app-screen pb-20 md:pb-0">
               {/* Mobile Compact Header (< md) */}
-              <header className="md:hidden sticky top-0 z-20 safe-pt bg-[#F7F9F8]/95 dark:bg-[#0B171D]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46]">
+              <header className="md:hidden sticky top-0 z-20 safe-pt cq-glass-bar border-b border-[#DFE7E7]/85 dark:border-[#263B46]/85">
                 <div className="h-14 px-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] font-headline font-bold text-xs flex items-center justify-center">
-                      CQ
-                    </div>
-                    <span className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CaseQuillBrandMark variant="mark" size="xs" decorative />
+                    <span className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
                       CaseQuill
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setInboxOpen(true)}
+                      data-testid="mobile-notifications-btn"
+                      className="relative min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/85 dark:bg-[#112028]/85 backdrop-blur-sm text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <span className="sr-only">Open Notification Centre</span>
+                      <Bell className="w-4 h-4" aria-hidden="true" />
+                      {unreadNotifCount > 0 && (
+                        <span
+                          data-testid="mobile-notifications-badge"
+                          className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full cq-tab-active cq-badge-glow text-[10px] font-bold font-mono-code tabular-nums flex items-center justify-center"
+                        >
+                          <span className="sr-only"> (</span>
+                          {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                          <span className="sr-only"> unread)</span>
+                        </span>
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => setCommandPaletteOpen(true)}
@@ -1358,80 +1860,14 @@ export default function App() {
               </header>
 
               {/* Tablet & Desktop Top Application Bar (md+) with Global Search & Quick Capture */}
-              <header className="hidden md:flex sticky top-0 z-20 h-14 px-6 bg-[#F7F9F8]/95 dark:bg-[#0B171D]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46] items-center justify-between gap-4">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="w-4 h-4 text-[#526571] dark:text-[#A3B4BE] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <label htmlFor="desktop-global-search" className="sr-only">
-                    Search local drafts and synthetic sample cases
-                  </label>
-                  <input
-                    id="desktop-global-search"
-                    type="search"
-                    value={globalSearch}
-                    onFocus={() => setSearchFocused(true)}
-                    onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
-                    onChange={(e) => setGlobalSearch(e.target.value)}
-                    placeholder="Jump to case ref or title (e.g. CQ-...)..."
-                    data-testid="desktop-global-search"
-                    className="w-full min-h-[38px] pl-9 pr-20 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs sm:text-sm text-[#172B36] dark:text-[#E2ECEF] placeholder:text-[#526571] focus:outline-none focus:border-[#0F6B66]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setCommandPaletteOpen(true)}
-                    aria-label="Open Command Palette"
-                    data-testid="desktop-command-palette-btn"
-                    title="Open Command Palette"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[26px] min-w-[44px] px-2 rounded-md border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] font-mono-code text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE] hover:border-[#0F6B66] hover:text-[#0F6B66] inline-flex items-center justify-center"
-                  >
-                    {formatShortcutForPlatform(
-                      getActiveComboForAction('command_palette', interactionPrefs),
-                      interactionCaps,
-                    )}
-                  </button>
-
-                  {searchFocused && globalSearch.trim().length > 0 && (
-                    <div
-                      role="listbox"
-                      aria-label="Case search results"
-                      className="absolute left-0 right-0 mt-1.5 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-lg overflow-hidden z-40"
-                    >
-                      {globalSearchResults.length === 0 ? (
-                        <div className="px-3.5 py-3 text-xs text-[#526571] dark:text-[#A3B4BE]">
-                          No matching drafts or synthetic samples.
-                        </div>
-                      ) : (
-                        globalSearchResults.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              openCaseWithHistory(item.id);
-                              setGlobalSearch('');
-                              setSearchFocused(false);
-                            }}
-                            className="w-full px-3.5 py-2.5 text-left hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] flex items-center justify-between gap-2 border-b last:border-b-0 border-[#DFE7E7] dark:border-[#263B46]"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
-                                {item.caseRef}
-                              </div>
-                              <div className="text-xs text-[#172B36] dark:text-[#E2ECEF] truncate">
-                                {item.title || 'Untitled draft'}
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-semibold uppercase text-[#526571] dark:text-[#A3B4BE] shrink-0">
-                              {item.isSyntheticSample ? 'Synthetic' : item.caseType}
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
+              <header className="hidden md:flex sticky top-0 z-20 h-14 px-3.5 lg:px-6 cq-glass-bar border-b border-[#DFE7E7]/85 dark:border-[#263B46]/85 items-center justify-between gap-2.5 lg:gap-4">
+                <GlobalSearchBar
+                  localCases={localCases}
+                  interactionCaps={interactionCaps}
+                  interactionPrefs={interactionPrefs}
+                  onSelectCase={openCaseWithHistory}
+                  onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+                />
 
                 <div className="flex items-center gap-2 shrink-0">
                   {!isOnline && (
@@ -1443,14 +1879,36 @@ export default function App() {
 
                   <button
                     type="button"
+                    onClick={() => setInboxOpen(true)}
+                    data-testid="desktop-notifications-btn"
+                    title="Notification Centre & Alerts"
+                    className="cq-press relative min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Bell className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                    <span className="hidden xl:inline">Inbox</span>
+                    <span className="sr-only"> Notification Centre</span>
+                    {unreadNotifCount > 0 && (
+                      <span
+                        data-testid="desktop-notifications-badge"
+                        className="min-w-[18px] h-[18px] px-1 rounded-full cq-tab-active cq-badge-glow font-mono-code tabular-nums text-[10px] font-bold inline-flex items-center justify-center"
+                      >
+                        <span className="sr-only"> (</span>
+                        {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                        <span className="sr-only"> unread)</span>
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => setShortcutsModalOpen(true)}
                     data-testid="topbar-shortcuts-btn"
                     title="Keyboard Shortcuts & Touch Gestures (?)"
-                    className="cq-press min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0F6B66] inline-flex items-center gap-1.5"
+                    className="cq-press min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
                     <span className="hidden lg:inline">Shortcuts</span>
-                    <kbd className="font-mono-code text-[10px] px-1 py-0.5 rounded bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46]">
+                    <kbd className="cq-keycap font-mono-code text-[10px] px-1.5 py-0.5 rounded text-[#172B36] dark:text-[#D2F2EE]">
                       ?
                     </kbd>
                   </button>
@@ -1459,10 +1917,12 @@ export default function App() {
                     type="button"
                     onClick={() => setTourOpen(true)}
                     data-testid="topbar-tour-btn"
-                    className="cq-press min-h-[36px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0F6B66] inline-flex items-center gap-1.5"
+                    title="Take Quick 1-Min Tour"
+                    aria-label="Take Quick 1-Min Tour"
+                    className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Tour</span>
+                    <span className="hidden lg:inline">Tour</span>
                   </button>
 
                   {!pwa.isInstalled && (
@@ -1470,10 +1930,12 @@ export default function App() {
                       type="button"
                       onClick={() => setInstallGuideOpen(true)}
                       data-testid="desktop-install-guide-trigger"
-                      className="cq-press min-h-[36px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5"
+                      title="Install CaseQuill App"
+                      aria-label="Install CaseQuill App"
+                      className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Install App</span>
+                      <span className="hidden lg:inline">Install App</span>
                     </button>
                   )}
 
@@ -1485,7 +1947,7 @@ export default function App() {
                       getActiveComboForAction('new_case', interactionPrefs),
                       interactionCaps,
                     )} or Alt+N)`}
-                    className="cq-press min-h-[36px] px-3.5 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#084E4A]"
+                    className="cq-press cq-tab-active min-h-[36px] px-3 lg:px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>New Case</span>
@@ -1495,12 +1957,7 @@ export default function App() {
 
               <main className="flex-1 min-w-0">
                 {isLoading ? (
-                  <div className="max-w-4xl mx-auto px-4 py-10 space-y-3">
-                    <p className="text-sm font-medium text-[#526571] dark:text-[#A3B4BE]">
-                      Opening your CaseQuill study desk…
-                    </p>
-                    <SkeletonBlock rows={4} label="Opening CaseQuill workspace" />
-                  </div>
+                  <AppInitLoader />
                 ) : navTab === 'today' ? (
                   <>
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 empty:hidden">
@@ -1516,7 +1973,20 @@ export default function App() {
                       localCases={localCases}
                       isOnline={isOnline}
                       pendingSyncCount={pendingSyncCount}
+                      planQuotaSummary={{
+                        planLabel: pricingState.currentLimits.shortLabel,
+                        maxActiveCases: pricingState.currentLimits.maxActiveCases,
+                        onOpenPricing: () => switchSurface('site', '/pricing'),
+                        onOpenUpgrade: () =>
+                          setCheckoutModal({
+                            open: true,
+                            mode: 'checkout',
+                            planTier: 'plus',
+                            interval: 'monthly',
+                          }),
+                      }}
                       onCreateCase={handleCreateCase}
+                      onOpenDepartmentPicker={() => setDepartmentPickerOpen(true)}
                       onOpenCase={(id) => openCaseWithHistory(id)}
                       onOpenSyntheticSample={(sampleId) =>
                         openCaseWithHistory(sampleId ?? PRIMARY_SYNTHETIC_CASE.id)
@@ -1529,76 +1999,144 @@ export default function App() {
                     />
                   </>
                 ) : navTab === 'cases' ? (
-                  <CasesListView
-                    localCases={localCases}
-                    onCreateCase={handleCreateCase}
-                    onOpenCase={(id) => openCaseWithHistory(id)}
-                    onOpenSyntheticSample={(sampleId) =>
-                      openCaseWithHistory(sampleId ?? PRIMARY_SYNTHETIC_CASE.id)
-                    }
-                    onCloneSyntheticSample={(sampleId) =>
-                      void handleCloneSyntheticSample(sampleId)
-                    }
-                    onDuplicateCase={(id) => void handleDuplicateCase(id)}
-                    onArchiveCase={(id) => void handleArchiveCase(id)}
-                    onRestoreCase={(id) => void handleRestoreCase(id)}
-                    onDeleteCase={(id) => void handleDeleteCase(id)}
-                    onRefreshList={refreshLocalState}
-                    onOpenShortcutsGuide={() => setShortcutsModalOpen(true)}
-                  />
+                  <Suspense fallback={<AppInitLoader label="Loading your cases…" />}>
+                    <CasesListView
+                      localCases={localCases}
+                      onCreateCase={handleCreateCase}
+                      onOpenDepartmentPicker={() => setDepartmentPickerOpen(true)}
+                      onOpenCase={(id) => openCaseWithHistory(id)}
+                      onOpenSyntheticSample={(sampleId) =>
+                        openCaseWithHistory(sampleId ?? PRIMARY_SYNTHETIC_CASE.id)
+                      }
+                      onCloneSyntheticSample={(sampleId) =>
+                        void handleCloneSyntheticSample(sampleId)
+                      }
+                      onDuplicateCase={(id) => void handleDuplicateCase(id)}
+                      onArchiveCase={(id) => void handleArchiveCase(id)}
+                      onRestoreCase={(id) => void handleRestoreCase(id)}
+                      onDeleteCase={(id) => void handleDeleteCase(id)}
+                      onConflictResolved={async ({ primaryCase, choice }) => {
+                        await refreshLocalState();
+                        showToast(
+                          `Conflict resolved safely (${choice.replace(/_/g, ' ')}) — ${primaryCase.caseRef}`,
+                          'success',
+                        );
+                      }}
+                      onRefreshList={refreshLocalState}
+                      onOpenShortcutsGuide={() => setShortcutsModalOpen(true)}
+                    />
+                  </Suspense>
                 ) : navTab === 'learn' ? (
-                  <LearnView
-                    onOpenSyntheticSample={() => openCaseWithHistory(PRIMARY_SYNTHETIC_CASE.id)}
-                    onCloneSyntheticSample={() =>
-                      void handleCloneSyntheticSample(PRIMARY_SYNTHETIC_CASE.id)
-                    }
-                    onOpenTour={() => setTourOpen(true)}
-                    onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
-                    onOpenPublicSite={() => switchSurface('site', '/')}
-                    onSubmitGeneralFeedback={(category, message) =>
-                      void handleSubmitSectionFeedback({
-                        templateId: 'general-product-feedback',
-                        templateVersion: 1,
-                        sectionId: category,
-                        category:
-                          category === 'template'
-                            ? 'clinical_suggestion'
-                            : category === 'accessibility'
-                              ? 'wording_unclear'
-                              : 'missing_field',
-                        note: `[${category}] ${message}`,
-                      })
-                    }
-                  />
+                  <Suspense fallback={<AppInitLoader label="Loading practice guides…" />}>
+                    <LearnView
+                      onOpenSyntheticSample={() => openCaseWithHistory(PRIMARY_SYNTHETIC_CASE.id)}
+                      onCloneSyntheticSample={() =>
+                        void handleCloneSyntheticSample(PRIMARY_SYNTHETIC_CASE.id)
+                      }
+                      onOpenTour={() => setTourOpen(true)}
+                      onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
+                      onOpenPublicSite={() => switchSurface('site', '/')}
+                      onSubmitGeneralFeedback={(category, message) =>
+                        void handleSubmitSectionFeedback({
+                          templateId: 'general-product-feedback',
+                          templateVersion: 1,
+                          sectionId: category,
+                          category:
+                            category === 'template'
+                              ? 'clinical_suggestion'
+                              : category === 'accessibility'
+                                ? 'wording_unclear'
+                                : 'missing_field',
+                          note: `[${category}] ${message}`,
+                        })
+                      }
+                    />
+                  </Suspense>
+                ) : navTab === 'referrals' ? (
+                  <Suspense fallback={<AppInitLoader label="Loading Referrals & Wallet…" />}>
+                    <ReferralsDashboardView
+                      onOpenPublicGrowthRoute={(path) => switchSurface('site', path)}
+                      onOpenUpgradeCheckout={() =>
+                        setCheckoutModal({
+                          open: true,
+                          mode: 'checkout',
+                          planTier: 'plus',
+                          interval: 'monthly',
+                        })
+                      }
+                      onNotify={(message, category) => showToast(message, category)}
+                    />
+                  </Suspense>
                 ) : (
-                  <AccountPrivacyView
-                    theme={theme}
-                    onChangeTheme={setTheme}
-                    localCaseCount={localCases.length}
-                    pendingSyncCount={pendingSyncCount}
-                    consentRecords={consentRecords}
-                    onSaveConsent={(purpose, decision) =>
-                      void handleSaveConsent(purpose, decision)
-                    }
-                    onDownloadLocalBackup={() => void handleDownloadLocalBackup()}
-                    onClearAllLocalData={() => void handleClearAllLocalData()}
-                    onOpenInstallGuide={() => setInstallGuideOpen(true)}
-                    onOpenShortcutsGuide={() => setShortcutsModalOpen(true)}
-                    onOpenAdmin={() => switchSurface('admin')}
-                    onOpenPublicSite={() => switchSurface('site', '/')}
-                    onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
-                    onOpenSystemStates={() => switchSurface('states')}
-                  />
+                  <Suspense fallback={<AppInitLoader label="Loading Account & Privacy…" />}>
+                    <AccountPrivacyView
+                      theme={theme}
+                      onChangeTheme={setTheme}
+                      localCaseCount={localCases.length}
+                      pendingSyncCount={pendingSyncCount}
+                      consentRecords={consentRecords}
+                      onSaveConsent={(purpose, decision) =>
+                        void handleSaveConsent(purpose, decision)
+                      }
+                      onDownloadLocalBackup={() => void handleDownloadLocalBackup()}
+                      onClearAllLocalData={() => void handleClearAllLocalData()}
+                      onCasesMutated={refreshLocalState}
+                      onNotify={(message, category) => showToast(message, category)}
+                      onOpenInstallGuide={() => setInstallGuideOpen(true)}
+                      onOpenShortcutsGuide={() => setShortcutsModalOpen(true)}
+                      onReplaySplash={() => setSplashOpen(true)}
+                      onOpenAdmin={() => switchSurface('admin')}
+                      onOpenPublicSite={() => switchSurface('site', '/')}
+                      onOpenPricingPage={() => switchSurface('site', '/pricing')}
+                      onOpenUpgrade={(planTier, interval, mode) =>
+                        setCheckoutModal({
+                          open: true,
+                          mode: mode ?? 'checkout',
+                          planTier: planTier ?? 'plus',
+                          interval: interval ?? 'monthly',
+                        })
+                      }
+                      onOpenKnowledgeHub={() => switchSurface('docs', '/docs')}
+                      onOpenSystemStates={() => switchSurface('states')}
+                      notifPrefs={notifPrefs}
+                      onUpdateNotifPrefs={handleUpdateNotifPrefs}
+                      onOpenNotificationInbox={() => setInboxOpen(true)}
+                      onTriggerNotificationTest={(kind) => {
+                        if (kind === 'retryable_failure') {
+                          pushInboxNotification({
+                            category: 'sync_offline',
+                            priority: 'high',
+                            title: 'Queued sync needs manual retry',
+                            message: 'One background batch could not confirm delivery. Local drafts remain safe.',
+                            deliveryStatus: 'failed_retryable',
+                            deliveryNote: 'Tap Retry to re-check delivery',
+                          });
+                        } else {
+                          pushInboxNotification({
+                            category: 'reminder',
+                            priority: 'normal',
+                            title: 'Study viva review checkpoint',
+                            message: 'Generic zero-clinical-text study reminder ready in your inbox.',
+                            action: {
+                              label: 'Open Cases',
+                              targetSurface: 'app',
+                              targetNavTab: 'cases',
+                            },
+                          });
+                        }
+                      }}
+                    />
+                  </Suspense>
                 )}
               </main>
 
-              {/* 4-Tab Mobile Bottom Navigation (Mobile only < md; hidden inside focused Case Workspace) */}
+              {/* 5-Tab Mobile Bottom Navigation (Mobile only < md; hidden inside focused Case Workspace) */}
               <nav
                 aria-label="Mobile bottom navigation"
-                className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#112028]/95 backdrop-blur-xs border-t border-[#DFE7E7] dark:border-[#263B46] safe-pb"
+                className="md:hidden fixed bottom-0 inset-x-0 z-30 cq-glass-bar border-t border-[#DFE7E7]/85 dark:border-[#263B46]/85 safe-pb"
               >
-                <div className="grid grid-cols-4 h-16">
-                  {navItems.map(({ id, label, Icon }) => {
+                <div className="grid grid-cols-5 h-16">
+                  {navItems.map(({ id, mobileLabel, Icon }) => {
                     const active = navTab === id;
                     return (
                       <button
@@ -1607,14 +2145,20 @@ export default function App() {
                         onClick={() => setNavTab(id)}
                         data-testid={`mobile-nav-${id}`}
                         aria-current={active ? 'page' : undefined}
-                        className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+                        className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
                           active
-                            ? 'text-[#0F6B66] dark:text-[#72C8C0]'
+                            ? 'text-[#0F6B66] dark:text-[#5EEAD4]'
                             : 'text-[#526571] dark:text-[#A3B4BE]'
                         }`}
                       >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0 w-9 h-[3px] rounded-full cq-neon-bar"
+                          />
+                        )}
                         <Icon className="w-5 h-5" aria-hidden="true" />
-                        <span>{label}</span>
+                        <span>{mobileLabel}</span>
                       </button>
                     );
                   })}
@@ -1625,21 +2169,29 @@ export default function App() {
         )}
 
         {/* Illustrated 5-Step Guided Onboarding Tour (Always Optional, Never Blocking) */}
-        <OnboardingGuideModal
-          open={tourOpen}
-          onClose={() => setTourOpen(false)}
-          onTrySampleCase={() => openCaseWithHistory(PRIMARY_SYNTHETIC_CASE.id)}
-          onStartNewCase={() => void handleCreateCase('long')}
-        />
+        {tourOpen && (
+          <Suspense fallback={null}>
+            <OnboardingGuideModal
+              open={tourOpen}
+              onClose={() => setTourOpen(false)}
+              onTrySampleCase={() => openCaseWithHistory(PRIMARY_SYNTHETIC_CASE.id)}
+              onStartNewCase={() => void handleCreateCase('long')}
+            />
+          </Suspense>
+        )}
 
         {/* Cross-Platform PWA Install Guide Modal (iPhone 5-step Safari guide + Android + Desktop) */}
-        <PwaInstallGuideModal
-          isOpen={installGuideOpen}
-          platform={pwa.platform}
-          canPromptInstall={pwa.canPromptInstall}
-          onPromptInstall={() => void pwa.promptInstall()}
-          onClose={() => setInstallGuideOpen(false)}
-        />
+        {installGuideOpen && (
+          <Suspense fallback={null}>
+            <PwaInstallGuideModal
+              isOpen={installGuideOpen}
+              platform={pwa.platform}
+              canPromptInstall={pwa.canPromptInstall}
+              onPromptInstall={() => void pwa.promptInstall()}
+              onClose={() => setInstallGuideOpen(false)}
+            />
+          </Suspense>
+        )}
 
         {/* Mandatory De-Identification Confirmation Modal */}
         <DeIdConfirmModal
@@ -1650,45 +2202,162 @@ export default function App() {
           onConfirmCopy={() => void handleConfirmDeIdCopy()}
         />
 
+        {/* Sandbox Plan Checkout, Free Quota Limit & Non-Destructive Cancel Modal */}
+        {checkoutModal.open && (
+          <Suspense fallback={null}>
+            <UpgradeCheckoutModal
+              open={checkoutModal.open}
+              mode={checkoutModal.mode}
+              initialPlanTier={checkoutModal.planTier}
+              initialInterval={checkoutModal.interval}
+              activeCaseCount={activeLocalCaseCount}
+              onClose={() => setCheckoutModal((prev) => ({ ...prev, open: false }))}
+              onCompleted={(summary) => {
+                pushInboxNotification({
+                  category: summary.mode === 'upgraded' ? 'payment_subscription' : 'account',
+                  title:
+                    summary.mode === 'upgraded'
+                      ? `Activated ${summary.planTier.toUpperCase()} (Sandbox ${summary.invoiceNumber ?? ''})`
+                      : 'Subscription changed cleanly — drafts preserved',
+                  message:
+                    summary.mode === 'upgraded'
+                      ? 'Cloud allowance updated in sandbox mode. No real debit occurred.'
+                      : 'No cases or JSON exports were modified or removed.',
+                  dedupeKey: `sub-${summary.mode}-${summary.planTier}`,
+                  dedupeWindowMs: 3000,
+                });
+                showToast(
+                  summary.mode === 'upgraded'
+                    ? `Activated ${summary.planTier.toUpperCase()} (${summary.invoiceNumber ?? 'Sandbox'})`
+                    : 'Updated subscription cleanly without deleting any drafts',
+                  'payment_subscription',
+                );
+              }}
+            />
+          </Suspense>
+        )}
+
         {/* Universal Command Palette & Shortcuts/Gestures Help Screen */}
         {globalInteractionOverlays}
 
-        {/* Accessible Non-Blocking Status Toast with Safe Undo Action */}
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            data-testid="status-toast"
-            className="no-print fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-md z-50 rounded-xl bg-[#172B36] dark:bg-[#E2ECEF] text-white dark:text-[#0B171D] px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs sm:text-sm font-medium"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CheckCircle2
-                className="w-4 h-4 text-[#72C8C0] dark:text-[#0F6B66] shrink-0"
-                aria-hidden="true"
-              />
-              <span className="leading-snug">{toastMessage}</span>
-            </div>
-            {undoEntry && (
-              <button
-                type="button"
-                onClick={runSafeUndo}
-                data-testid="toast-undo-btn"
-                className="min-h-[32px] px-2.5 rounded-lg bg-white/15 dark:bg-[#0F6B66]/15 hover:bg-white/25 text-[#72C8C0] dark:text-[#0F6B66] text-xs font-semibold inline-flex items-center gap-1 shrink-0"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Undo</span>
-              </button>
-            )}
-          </div>
+        {/* CaseQuill Notification Centre Inbox Drawer */}
+        <NotificationInboxDrawer
+          open={inboxOpen}
+          items={[...groupedNotifications.urgentAndHigh, ...groupedNotifications.recentAndStandard]}
+          doNotDisturb={notifPrefs.doNotDisturb}
+          inQuietHours={inQuietHoursNow}
+          onClose={() => setInboxOpen(false)}
+          onToggleRead={(id) => {
+            setNotifications((prev) => {
+              const next = prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n));
+              saveNotificationInbox(next);
+              return next;
+            });
+          }}
+          onMarkAllRead={() => {
+            setNotifications((prev) => {
+              const next = prev.map((n) => ({ ...n, read: true }));
+              saveNotificationInbox(next);
+              return next;
+            });
+          }}
+          onDismissItem={(id) => {
+            setNotifications((prev) => {
+              const next = prev.filter((n) => n.id !== id);
+              saveNotificationInbox(next);
+              return next;
+            });
+          }}
+          onClearRead={() => {
+            setNotifications((prev) => {
+              const next = prev.filter((n) => !n.read);
+              saveNotificationInbox(next);
+              return next;
+            });
+          }}
+          onToggleDnd={() => {
+            handleUpdateNotifPrefs({
+              ...notifPrefs,
+              doNotDisturb: !notifPrefs.doNotDisturb,
+            });
+          }}
+          onRetryDelivery={(id) => {
+            setNotifications((prev) => {
+              const next = prev.map((n) =>
+                n.id === id
+                  ? {
+                      ...n,
+                      deliveryStatus: 'delivered_in_app' as const,
+                      deliveryNote: 'Recovered cleanly after manual retry',
+                      read: false,
+                    }
+                  : n,
+              );
+              saveNotificationInbox(next);
+              return next;
+            });
+            playInAppNotificationSound('sync_complete', {
+              category: 'sync_offline',
+              prefs: notifPrefs.sound,
+              doNotDisturb: notifPrefs.doNotDisturb,
+              inQuietHours: inQuietHoursNow,
+            });
+            showToast('Delivery check succeeded cleanly', 'success');
+          }}
+          onAction={(item: NotificationInboxViewItem) => {
+            setNotifications((prev) => {
+              const next = prev.map((n) => (n.id === item.id ? { ...n, read: true } : n));
+              saveNotificationInbox(next);
+              return next;
+            });
+            setInboxOpen(false);
+            if (item.action?.targetSurface === 'docs') {
+              switchSurface('docs', '/docs');
+            } else if (item.action?.targetSurface === 'site') {
+              switchSurface('site', '/');
+            } else if (item.action?.targetSurface === 'admin') {
+              switchSurface('admin');
+            } else if (item.action?.targetNavTab) {
+              setActiveCaseId(null);
+              setNavTab(item.action.targetNavTab);
+            }
+          }}
+          onOpenSettings={() => {
+            setInboxOpen(false);
+            setActiveCaseId(null);
+            setNavTab('account');
+          }}
+        />
+
+        {/* Accessible Semantic Floating Toast with Safe Undo Action */}
+        {toastMeta && (
+          <FloatingToastBanner
+            message={toastMeta.message}
+            category={toastMeta.category}
+            onUndo={undoEntry ? runSafeUndo : undefined}
+            onDismiss={() => setToastMeta(null)}
+          />
         )}
       </div>
 
-      {/* Dedicated A4 Print Container (hidden on screen, shown on @media print) */}
-      <PrintDocument
-        record={activeRecord ?? PRIMARY_SYNTHETIC_CASE}
-        template={activeTemplate ?? getTemplateById(PRIMARY_SYNTHETIC_CASE.templateId)}
-        mode={printMode}
+      <DepartmentCaseModal
+        open={departmentPickerOpen}
+        onClose={() => setDepartmentPickerOpen(false)}
+        onSelectTemplate={(type, templateId) => {
+          void handleCreateCase(type, templateId);
+        }}
       />
+
+      {/* Dedicated A4 Print Container (hidden on screen, shown on @media print) */}
+      {activeRecord && (
+        <Suspense fallback={null}>
+          <PrintDocument
+            record={activeRecord}
+            template={activeTemplate ?? getTemplateById(PRIMARY_SYNTHETIC_CASE.templateId)}
+            mode={printMode}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

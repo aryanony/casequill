@@ -36,6 +36,8 @@ const allowedOrigins = (process.env.API_ALLOWED_ORIGINS ?? 'https://app-staging.
 
 const { app } = createCaseQuillApiApp({
   verifyToken: createSupabaseTokenVerifier({ url: supabaseUrl, anonKey: supabaseAnonKey }),
+  defaultPlanTier: 'free',
+  paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET,
   allowedOrigins,
   environment: env,
   releaseVersion: process.env.CASEQUILL_RELEASE_VERSION ?? '0.1.0-staging',

@@ -1,10 +1,15 @@
-import { getFactStateLabel } from '@casequill/domain';
+import {
+  getEffectiveImportance,
+  getFactStateLabel,
+  isFieldConditionMet,
+} from '@casequill/domain';
 import type {
   CaseFact,
   ComplaintEntry,
   FactState,
   InvestigationEntry,
   LocalCaseRecord,
+  ReportProfileId,
   TemplateDefinition,
   TemplateField,
 } from '@casequill/schemas';
@@ -495,4 +500,409 @@ export function formatWhatsAppText(
 
   lines.push(`_${sheet.disclaimer}_`);
   return lines.join('\n');
+}
+
+// ============================================================================
+// Multi-Profile Deterministic Report Generation & Real File Exporters
+// ============================================================================
+
+export interface ReportProfileDefinition {
+  id: ReportProfileId;
+  label: string;
+  description: string;
+}
+
+export const REPORT_PROFILES: readonly ReportProfileDefinition[] = [
+  {
+    id: 'full_case_sheet',
+    label: 'Full Departmental Case Sheet',
+    description: 'Complete structured case record using the active departmental template.',
+  },
+  {
+    id: 'concise_summary',
+    label: 'Concise Case Summary',
+    description: 'Entered findings plus essential missing items only (hides blank optional fields).',
+  },
+  {
+    id: 'history_only',
+    label: 'History-Only Report',
+    description: 'Presenting complaints, HPI, past, personal, and departmental history sections.',
+  },
+  {
+    id: 'examination_only',
+    label: 'Examination-Only Report',
+    description: 'General, regional, systemic, MSE, or focused examination findings only.',
+  },
+  {
+    id: 'investigations_only',
+    label: 'Investigations Documentation',
+    description: 'Manually entered lab and imaging text summaries only.',
+  },
+  {
+    id: 'isbar_handover',
+    label: 'Structured Handover / ISBAR',
+    description: 'Source-only I-S-B-A-R layout. Never invents assessments or recommendations.',
+  },
+  {
+    id: 'blank_template',
+    label: 'Blank Departmental Template',
+    description: 'Printable empty departmental form for bedside note-taking.',
+  },
+];
+
+export interface ReportRenderOptions {
+  profileId?: ReportProfileId;
+  includeEmptyOptional?: boolean;
+  includeFactStateLabels?: boolean;
+  includeHeaderFooter?: boolean;
+  pageSize?: 'A4' | 'Letter';
+}
+
+export function getAvailableReportProfiles(template: TemplateDefinition): ReportProfileDefinition[] {
+  const allowed = template.supportedReportProfiles;
+  if (!allowed || allowed.length === 0) {
+    return [...REPORT_PROFILES];
+  }
+  return REPORT_PROFILES.filter((p) => allowed.includes(p.id));
+}
+
+function inferSectionCategory(section: TemplateDefinition['sections'][number]): string {
+  if (section.category) return section.category;
+  const id = section.id.toLowerCase();
+  if (id.includes('invest')) return 'investigations';
+  if (id.includes('exam') || id.includes('mse')) return 'examination';
+  if (id.includes('assess') || id.includes('summary') || id.includes('plan')) return 'summary';
+  return 'history';
+}
+
+export function composeCaseSheetWithOptions(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): ComposedCaseSheet {
+  const profileId = options.profileId ?? 'full_case_sheet';
+  const includeEmptyOptional = options.includeEmptyOptional ?? (profileId === 'full_case_sheet' || profileId === 'blank_template');
+  const includeFactStateLabels = options.includeFactStateLabels ?? true;
+
+  const sortedSections = [...template.sections].sort((a, b) => a.order - b.order);
+  const sortedFields = [...template.fields].sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const filteredSections = sortedSections.filter((section) => {
+    const cat = inferSectionCategory(section);
+    if (profileId === 'history_only') return cat === 'history';
+    if (profileId === 'examination_only') return cat === 'examination';
+    if (profileId === 'investigations_only') return cat === 'investigations';
+    return true;
+  });
+
+  const sections: ComposedSection[] = [];
+
+  for (const section of filteredSections) {
+    const sectionFields = sortedFields.filter((f) => {
+      if (f.sectionId !== section.id) return false;
+      if (profileId !== 'blank_template' && !isFieldConditionMet(f, record.facts)) return false;
+      return true;
+    });
+
+    const lines: ComposedFieldLine[] = [];
+    for (const field of sectionFields) {
+      if (profileId === 'blank_template') {
+        lines.push({
+          fieldId: field.id,
+          label: field.label,
+          factState: 'not_entered',
+          renderedText: '____________________________',
+          isGap: false,
+        });
+        continue;
+      }
+
+      const fact = record.facts[field.id];
+      const line = formatFactLine(field, fact);
+      const importance = getEffectiveImportance(field);
+
+      if (
+        profileId === 'concise_summary' &&
+        line.factState === 'not_entered' &&
+        importance !== 'essential'
+      ) {
+        continue;
+      }
+      if (!includeEmptyOptional && line.factState === 'not_entered' && importance === 'optional') {
+        continue;
+      }
+      if (!includeFactStateLabels && (line.factState === 'not_entered' || line.factState === 'not_applicable')) {
+        lines.push({
+          ...line,
+          renderedText: line.factState === 'not_entered' ? '—' : 'N/A',
+        });
+        continue;
+      }
+      lines.push(line);
+    }
+
+    if (lines.length > 0 || profileId === 'blank_template') {
+      sections.push({
+        sectionId: section.id,
+        title: section.title,
+        lines,
+      });
+    }
+  }
+
+  const profileMeta = REPORT_PROFILES.find((p) => p.id === profileId);
+
+  return {
+    caseRef: record.caseRef,
+    title:
+      profileId === 'blank_template'
+        ? `Blank ${template.name}`
+        : record.title.trim() || `Untitled ${template.name}`,
+    departmentName: template.departmentName,
+    templateName:
+      profileMeta && profileId !== 'full_case_sheet'
+        ? `${template.name} — ${profileMeta.label}`
+        : template.name,
+    templateVersion: template.version,
+    reviewNotice: template.reviewNotice,
+    isSyntheticSample: record.isSyntheticSample,
+    composedAt: record.updatedAt,
+    disclaimer: 'User-prepared learning/documentation note — verify before use',
+    sections,
+  };
+}
+
+export function formatReportPlainText(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): string {
+  if (options.profileId === 'isbar_handover') {
+    return formatISBARPlainText(record, template);
+  }
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  const lines: string[] = [];
+  if (sheet.isSyntheticSample) {
+    lines.push('SYNTHETIC — NOT A REAL PATIENT');
+  }
+  lines.push(`${sheet.departmentName} — ${sheet.templateName} (v${sheet.templateVersion})`);
+  lines.push(`Template status: ${sheet.reviewNotice}`);
+  lines.push(`Case Reference: ${sheet.caseRef}`);
+  lines.push(`Title: ${sheet.title}`);
+  lines.push('');
+  for (const section of sheet.sections) {
+    lines.push(section.title.toUpperCase());
+    for (const line of section.lines) {
+      lines.push(`- ${line.label}: ${line.renderedText}`);
+    }
+    lines.push('');
+  }
+  if (options.includeHeaderFooter !== false) {
+    lines.push(`Notice: ${sheet.disclaimer}`);
+  }
+  return lines.join('\n');
+}
+
+export function formatCaseSheetMarkdown(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): string {
+  if (options.profileId === 'isbar_handover') {
+    const isbar = composeISBAR(record, template);
+    return [
+      record.isSyntheticSample ? '> **SYNTHETIC — NOT A REAL PATIENT**\n' : '',
+      `# ISBAR Handover — ${isbar.caseRef}`,
+      `> ${isbar.safetyBanner}`,
+      '',
+      `- **I — Identify:** ${isbar.identify.text}`,
+      `- **S — Situation:** ${isbar.situation.text}`,
+      `- **B — Background:** ${isbar.background.text}`,
+      `- **A — Assessment:** ${isbar.assessment.text}`,
+      `- **R — Request / Recommendation:** ${isbar.request.text}`,
+    ]
+      .filter((l, i) => !(i === 0 && l === ''))
+      .join('\n');
+  }
+
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  const out: string[] = [];
+  if (sheet.isSyntheticSample) {
+    out.push('> **SYNTHETIC — NOT A REAL PATIENT**', '');
+  }
+  out.push(`# ${sheet.title}`);
+  out.push(`**${sheet.departmentName}** · ${sheet.templateName} (v${sheet.templateVersion}) · \`${sheet.caseRef}\``);
+  out.push(`_${sheet.reviewNotice}_`);
+  out.push('');
+
+  for (const section of sheet.sections) {
+    out.push(`## ${section.title}`);
+    out.push('');
+    for (const line of section.lines) {
+      out.push(`- **${line.label}:** ${line.renderedText}`);
+    }
+    out.push('');
+  }
+
+  if (options.includeHeaderFooter !== false) {
+    out.push('---', `_${sheet.disclaimer}_`);
+  }
+  return out.join('\n');
+}
+
+export function formatCaseSheetJson(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): string {
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  return JSON.stringify(
+    {
+      schema: 'casequill.report_export.v1',
+      profileId: options.profileId ?? 'full_case_sheet',
+      exportedAt: new Date().toISOString(),
+      caseRef: sheet.caseRef,
+      departmentSlug: template.departmentSlug,
+      departmentName: sheet.departmentName,
+      templateId: template.templateId,
+      templateName: sheet.templateName,
+      templateVersion: sheet.templateVersion,
+      reviewStatus: template.reviewStatus,
+      reviewNotice: sheet.reviewNotice,
+      isSyntheticSample: sheet.isSyntheticSample,
+      title: sheet.title,
+      disclaimer: sheet.disclaimer,
+      sections: sheet.sections,
+    },
+    null,
+    2,
+  );
+}
+
+function escapeCsvCell(value: string): string {
+  const needsFormulaGuard = /^[=+\-@]/.test(value);
+  const guarded = needsFormulaGuard ? `'${value}` : value;
+  const escaped = guarded.replaceAll('"', '""');
+  return `"${escaped}"`;
+}
+
+export function formatCaseSheetCsv(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): string {
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  const rows: string[] = [
+    ['Case Ref', 'Department', 'Template', 'Section', 'Field ID', 'Field Label', 'Fact State', 'Value'].map(escapeCsvCell).join(','),
+  ];
+
+  for (const section of sheet.sections) {
+    for (const line of section.lines) {
+      rows.push(
+        [
+          sheet.caseRef,
+          sheet.departmentName,
+          sheet.templateName,
+          section.title,
+          line.fieldId,
+          line.label,
+          line.factState,
+          line.renderedText,
+        ]
+          .map(escapeCsvCell)
+          .join(','),
+      );
+    }
+  }
+  return rows.join('\r\n');
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function formatCaseSheetPrintHtml(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+): string {
+  const pageSize = options.pageSize ?? 'A4';
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  const sectionHtml = sheet.sections
+    .map(
+      (sec) => `
+      <section class="cq-sec">
+        <h2>${escapeHtml(sec.title)}</h2>
+        <table>
+          <tbody>
+            ${sec.lines
+              .map(
+                (line) => `
+              <tr>
+                <th>${escapeHtml(line.label)}</th>
+                <td class="${line.isGap ? 'gap' : ''}">${escapeHtml(line.renderedText)}</td>
+              </tr>`,
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </section>`,
+    )
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${escapeHtml(sheet.caseRef)} — ${escapeHtml(sheet.title)}</title>
+<style>
+  @page { size: ${pageSize}; margin: 14mm 15mm; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #172B36; line-height: 1.45; margin: 0; padding: 24px; max-width: 820px; margin-inline: auto; }
+  header { border-bottom: 2px solid #0F6B66; padding-bottom: 12px; margin-bottom: 18px; }
+  .meta { font-size: 12px; font-weight: 600; color: #0F6B66; text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 22px; margin: 6px 0 4px; }
+  .notice { font-size: 12px; color: #6B4208; margin: 0; }
+  .synthetic { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 4px; background: #FFF4DF; color: #6B4208; font-size: 11px; font-weight: 700; }
+  .cq-sec { margin-bottom: 18px; break-inside: avoid; }
+  h2 { font-size: 13px; color: #0F6B66; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid #DFE7E7; padding-bottom: 4px; margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #EDF2F2; }
+  th { width: 34%; color: #364B57; font-weight: 600; }
+  td.gap { color: #526571; font-style: italic; }
+  footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #DFE7E7; font-size: 11px; color: #526571; }
+  @media print { body { padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="meta">
+      <span>${escapeHtml(sheet.departmentName)} • ${escapeHtml(sheet.templateName)} (v${sheet.templateVersion})</span>
+      <span>${escapeHtml(sheet.caseRef)}</span>
+    </div>
+    ${sheet.isSyntheticSample ? '<div class="synthetic">SYNTHETIC — NOT A REAL PATIENT</div>' : ''}
+    <h1>${escapeHtml(sheet.title)}</h1>
+    <p class="notice">${escapeHtml(sheet.reviewNotice)}</p>
+  </header>
+  ${sectionHtml}
+  ${options.includeHeaderFooter !== false ? `<footer>${escapeHtml(sheet.disclaimer)}</footer>` : ''}
+</body>
+</html>`;
+}
+
+export function buildSafeExportFilename(
+  caseRef: string,
+  profileId: ReportProfileId,
+  extension: 'txt' | 'md' | 'json' | 'csv' | 'html',
+  dateIso: string = new Date().toISOString().slice(0, 10),
+): string {
+  const safeRef = caseRef.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24) || 'case';
+  const safeProfile = profileId.replace(/[^a-z0-9_]/g, '').slice(0, 28) || 'report';
+  const safeDate = dateIso.replace(/[^0-9-]/g, '').slice(0, 10) || 'export';
+  return `${safeRef}_${safeProfile}_${safeDate}.${extension}`;
 }

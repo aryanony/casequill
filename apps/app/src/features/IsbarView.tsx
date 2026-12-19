@@ -35,9 +35,9 @@ export const IsbarView: React.FC<IsbarViewProps> = ({
       {/* Safety Banner */}
       <div className="rounded-xl bg-[#FFF4DF] dark:bg-[#5C3804]/55 border border-[#A86B16]/35 p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-[#6B4208] dark:text-[#FFF4DF]">
         <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
+        <div className="flex-1 min-w-0 max-w-prose">
           <p className="font-semibold">{isbar.safetyBanner}</p>
-          <p className="text-xs opacity-90 mt-0.5">
+          <p className="text-xs opacity-90 mt-0.5 leading-relaxed">
             ISBAR uses only facts you entered. Missing Assessment or Request fields remain strictly{' '}
             <span className="font-semibold">Not entered</span> — never invented.
           </p>
@@ -72,7 +72,7 @@ export const IsbarView: React.FC<IsbarViewProps> = ({
             )
           }
           data-testid="copy-isbar-btn"
-          className="min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#084E4A] shrink-0"
+          className="cq-press min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#084E4A] shrink-0"
         >
           <Copy className="w-4 h-4" aria-hidden="true" />
           <span>Copy ISBAR text</span>
@@ -90,14 +90,14 @@ export const IsbarView: React.FC<IsbarViewProps> = ({
               className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col gap-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-headline text-sm font-bold text-[#0F6B66] dark:text-[#72C8C0]">
+                <h3 className="flex-1 min-w-0 font-headline text-sm font-bold text-[#0F6B66] dark:text-[#72C8C0]">
                   {block.code} — {block.title}
                 </h3>
                 {(block.code === 'A' || block.code === 'R') && isMissing && !record.isSyntheticSample && (
                   <button
                     type="button"
                     onClick={onJumpToAssessment}
-                    className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1 hover:underline"
+                    className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1 hover:underline shrink-0"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Enter in Capture</span>

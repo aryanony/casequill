@@ -1,18 +1,25 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { evaluateCompleteness } from '@casequill/domain';
-import type { CaseType, LocalCaseRecord } from '@casequill/schemas';
+import type {
+  CaseType,
+  ConflictResolutionChoice,
+  LocalCaseRecord,
+} from '@casequill/schemas';
 import { getTemplateById, PRIMARY_SYNTHETIC_CASE, SYNTHETIC_CASES } from '@casequill/templates';
-import { Button, EmptyState, SaveStateIndicator } from '@casequill/ui';
+import { Button, EmptyState, SaveStateIndicator, SelectDropdown } from '@casequill/ui';
 import {
+  AlertTriangle,
   Archive,
   ArchiveRestore,
   Copy,
   CopyPlus,
   FilePlus2,
+  GitMerge,
   RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
+import { ConflictResolverModal } from '../components/ConflictResolverModal.tsx';
 import { ContextActionMenu } from '../components/interactions/ContextActionMenu.tsx';
 import { InteractionHintBanner } from '../components/interactions/InteractionHintBanner.tsx';
 import { useInteractionPreferences } from '../hooks/useInteractionPreferences.ts';
@@ -25,6 +32,7 @@ import {
 export interface CasesListViewProps {
   localCases: LocalCaseRecord[];
   onCreateCase: (type: CaseType) => void;
+  onOpenDepartmentPicker?: () => void;
   onOpenCase: (caseId: string) => void;
   onOpenSyntheticSample: (sampleId?: string) => void;
   onCloneSyntheticSample: (sampleId?: string) => void;
@@ -32,6 +40,10 @@ export interface CasesListViewProps {
   onArchiveCase: (caseId: string) => void;
   onRestoreCase: (caseId: string) => void;
   onDeleteCase: (caseId: string) => void;
+  onConflictResolved?: (result: {
+    primaryCase: LocalCaseRecord;
+    choice: ConflictResolutionChoice;
+  }) => Promise<void> | void;
   onRefreshList?: () => Promise<void> | void;
   onOpenShortcutsGuide?: () => void;
 }
@@ -39,9 +51,242 @@ export interface CasesListViewProps {
 type FilterKey = 'all' | 'long' | 'short' | 'quick' | 'ready' | 'in_progress' | 'archived';
 type SortKey = 'updated_desc' | 'updated_asc' | 'ref_asc';
 
+type CompletenessReport = ReturnType<typeof evaluateCompleteness>;
+
+interface CaseListCardProps {
+  item: LocalCaseRecord;
+  resolvedFields: number;
+  totalFields: number;
+  isDeleting: boolean;
+  isSelected: boolean;
+  isSwiped: boolean;
+  onSelect: (caseId: string) => void;
+  onOpen: (caseId: string) => void;
+  onDuplicate: (caseId: string) => void;
+  onArchive: (caseId: string) => void;
+  onRestore: (caseId: string) => void;
+  onDelete: (caseId: string) => void;
+  onToggleConfirmDelete: (caseId: string | null) => void;
+  onSetSwiped: (caseId: string | null) => void;
+  onOpenContextMenu: (x: number, y: number, item: LocalCaseRecord) => void;
+  onOpenConflictResolver: (item: LocalCaseRecord) => void;
+  onTouchStartCard: (item: LocalCaseRecord, e: React.TouchEvent<HTMLElement>) => void;
+  onTouchMoveCard: (e: React.TouchEvent<HTMLElement>) => void;
+  onTouchEndCard: (item: LocalCaseRecord, isSwiped: boolean, e: React.TouchEvent<HTMLElement>) => void;
+}
+
+const CaseListCard = React.memo<CaseListCardProps>(
+  ({
+    item,
+    resolvedFields,
+    totalFields,
+    isDeleting,
+    isSelected,
+    isSwiped,
+    onSelect,
+    onOpen,
+    onDuplicate,
+    onArchive,
+    onRestore,
+    onDelete,
+    onToggleConfirmDelete,
+    onSetSwiped,
+    onOpenContextMenu,
+    onOpenConflictResolver,
+    onTouchStartCard,
+    onTouchMoveCard,
+    onTouchEndCard,
+  }) => {
+    const isArchived = item.status === 'archived';
+    return (
+      <article
+        data-testid={`case-card-${item.caseRef}`}
+        onMouseEnter={() => onSelect(item.id)}
+        onDoubleClick={() => onOpen(item.id)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onSelect(item.id);
+          onOpenContextMenu(e.clientX, e.clientY, item);
+        }}
+        onTouchStart={(e) => onTouchStartCard(item, e)}
+        onTouchMove={onTouchMoveCard}
+        onTouchEnd={(e) => onTouchEndCard(item, isSwiped, e)}
+        className={`cq-list-item-virtual rounded-2xl bg-white dark:bg-[#112028] border p-4 flex flex-col gap-3 transition-colors ${
+          isSelected
+            ? 'border-[#0F6B66] dark:border-[#72C8C0]'
+            : 'border-[#DFE7E7] dark:border-[#263B46]'
+        }`}
+      >
+        {isSwiped && (
+          <div
+            data-testid={`swipe-actions-${item.caseRef}`}
+            className="rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A]/60 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+          >
+            <span className="font-semibold text-[#084E4A] dark:text-[#D2F2EE]">
+              Quick non-destructive actions
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onDuplicate(item.id);
+                  onSetSwiped(null);
+                }}
+                className="min-h-[34px] px-2.5 rounded-lg bg-white dark:bg-[#112028] text-[#0F6B66] dark:text-[#72C8C0] font-semibold"
+              >
+                Make Copy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isArchived) onRestore(item.id);
+                  else onArchive(item.id);
+                  onSetSwiped(null);
+                }}
+                className="min-h-[34px] px-2.5 rounded-lg bg-[#0F6B66] text-white font-semibold"
+              >
+                {isArchived ? 'Restore' : 'Archive'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetSwiped(null)}
+                className="min-h-[34px] px-2 rounded-lg text-[#526571] dark:text-[#CBD7DD] font-semibold"
+              >
+                Hide
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <button
+            type="button"
+            onFocus={() => onSelect(item.id)}
+            onClick={() => onOpen(item.id)}
+            className="text-left flex-1 min-w-[180px] group"
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
+                {item.caseRef}
+              </span>
+              <span className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+                · {getTemplateById(item.templateId).departmentName} · {getTemplateById(item.templateId).name}
+              </span>
+              <span className="text-xs text-[#526571] dark:text-[#A3B4BE] tabular-nums">
+                · {resolvedFields}/{totalFields} items
+              </span>
+            </div>
+            <h3 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF] group-hover:text-[#0F6B66] dark:group-hover:text-[#72C8C0] mt-1">
+              {item.title.trim() || 'Untitled draft on this phone'}
+            </h3>
+          </button>
+
+          <SaveStateIndicator state={item.saveState} />
+        </div>
+
+        {/* Clearly Labeled Action Buttons (No Mystery Icon-Only Controls) */}
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[#DFE7E7]/60 dark:border-[#263B46]/60">
+          <button
+            type="button"
+            onClick={() => onOpen(item.id)}
+            className="cq-press min-h-[38px] px-3 rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE] text-xs font-semibold"
+          >
+            Open Draft
+          </button>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {item.saveState === 'conflict_saved_as_copy' && (
+              <button
+                type="button"
+                onClick={() => onOpenConflictResolver(item)}
+                data-testid={`resolve-conflict-btn-${item.caseRef}`}
+                className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#FFF4DF] dark:bg-[#4D2E04] border border-[#C98A2B]/45 text-xs font-semibold text-[#6B4208] dark:text-[#FFF4DF] cursor-pointer"
+              >
+                <GitMerge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Resolve Conflict</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onDuplicate(item.id)}
+              aria-label={`Duplicate draft ${item.caseRef}`}
+              className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:bg-[#E6F3F1] dark:hover:bg-[#182A33] transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Copy</span>
+            </button>
+            {isArchived ? (
+              <button
+                type="button"
+                onClick={() => onRestore(item.id)}
+                aria-label={`Restore draft ${item.caseRef}`}
+                className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#182A33] transition-colors"
+              >
+                <ArchiveRestore className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Restore</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onArchive(item.id)}
+                aria-label={`Archive draft ${item.caseRef}`}
+                className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#7A4B06] hover:bg-[#FFF4DF] dark:hover:bg-[#4D2E04]/50 transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Archive</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onToggleConfirmDelete(isDeleting ? null : item.id)}
+              aria-label={`Delete draft ${item.caseRef}`}
+              className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#B64A42] hover:bg-[#FCEDEA] dark:hover:bg-[#5C1C18]/50 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+
+        {isDeleting && (
+          <div className="rounded-xl bg-[#FCEDEA] dark:bg-[#5C1C18]/60 border border-[#B64A42]/35 p-3.5 flex items-center justify-between gap-3 flex-wrap">
+            <span className="flex-1 min-w-[200px] text-xs font-medium text-[#8C261F] dark:text-[#FECACA] inline-flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                Move {item.caseRef} to Recently Deleted Trash? Recoverable for 30 days in Account →
+                Storage Centre.
+              </span>
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onToggleConfirmDelete(null)}
+              >
+                Keep Draft
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  onDelete(item.id);
+                  onToggleConfirmDelete(null);
+                }}
+              >
+                Yes, Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </article>
+    );
+  },
+);
+CaseListCard.displayName = 'CaseListCard';
+
 export const CasesListView: React.FC<CasesListViewProps> = ({
   localCases,
   onCreateCase,
+  onOpenDepartmentPicker,
   onOpenCase,
   onOpenSyntheticSample,
   onCloneSyntheticSample,
@@ -49,11 +294,13 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
   onArchiveCase,
   onRestoreCase,
   onDeleteCase,
+  onConflictResolved,
   onRefreshList,
   onOpenShortcutsGuide,
 }) => {
   const { caps, prefs, dismissHint } = useInteractionPreferences();
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [sortBy, setSortBy] = useState<SortKey>('updated_desc');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -61,11 +308,31 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
   const [swipedCaseId, setSwipedCaseId] = useState<string | null>(null);
   const [pullProgress, setPullProgress] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [conflictModalPair, setConflictModalPair] = useState<{
+    originalCase: LocalCaseRecord;
+    conflictCopy: LocalCaseRecord;
+  } | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
     item: LocalCaseRecord;
   } | null>(null);
+
+  const findConflictOriginal = (conflictCopy: LocalCaseRecord): LocalCaseRecord => {
+    const cleanTitle = conflictCopy.title.replace(/\s*\[Conflict copy\]$/i, '').trim().toLowerCase();
+    const cleanRef = conflictCopy.caseRef.replace(/-CONFLICT.*$/i, '').toLowerCase();
+    return (
+      localCases.find(
+        (c) =>
+          c.id !== conflictCopy.id &&
+          c.saveState !== 'conflict_saved_as_copy' &&
+          ((cleanTitle && c.title.trim().toLowerCase() === cleanTitle) ||
+            (cleanRef && c.caseRef.toLowerCase() === cleanRef)),
+      ) ??
+      localCases.find((c) => c.id !== conflictCopy.id && c.saveState !== 'conflict_saved_as_copy') ??
+      conflictCopy
+    );
+  };
 
   const pullStartRef = useRef<{ x: number; y: number } | null>(null);
   const cardTouchRef = useRef<{ id: string; x: number; y: number; ts: number } | null>(null);
@@ -82,8 +349,92 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
     }
   };
 
+  const handleOpenConflictResolver = useCallback(
+    (conflictCopy: LocalCaseRecord) => {
+      setConflictModalPair({
+        originalCase: findConflictOriginal(conflictCopy),
+        conflictCopy,
+      });
+    },
+    [localCases],
+  );
+
+  const handleOpenContextMenu = useCallback((x: number, y: number, item: LocalCaseRecord) => {
+    setContextMenu({ x, y, item });
+  }, []);
+
+  const handleTouchStartCard = useCallback(
+    (item: LocalCaseRecord, e: React.TouchEvent<HTMLElement>) => {
+      const t = e.touches[0];
+      if (!t) return;
+      cardTouchRef.current = {
+        id: item.id,
+        x: t.clientX,
+        y: t.clientY,
+        ts: Date.now(),
+      };
+      longPressTimerRef.current = window.setTimeout(() => {
+        triggerHapticFeedback('medium', prefs);
+        setSelectedCaseId(item.id);
+        setContextMenu({ x: t.clientX, y: t.clientY, item });
+        cardTouchRef.current = null;
+      }, 520);
+    },
+    [prefs],
+  );
+
+  const handleTouchMoveCard = useCallback((e: React.TouchEvent<HTMLElement>) => {
+    const s = cardTouchRef.current;
+    const t = e.touches[0];
+    if (!s || !t) return;
+    if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10 && longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  const handleTouchEndCard = useCallback(
+    (item: LocalCaseRecord, isSwiped: boolean, e: React.TouchEvent<HTMLElement>) => {
+      if (longPressTimerRef.current) {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
+      const s = cardTouchRef.current;
+      const t = e.changedTouches[0];
+      cardTouchRef.current = null;
+      if (!s || !t) return;
+      const dir = evaluateHorizontalSwipe({
+        startX: s.x,
+        startY: s.y,
+        endX: t.clientX,
+        endY: t.clientY,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        elapsedMs: Date.now() - s.ts,
+      });
+      if (dir === 'left') {
+        triggerHapticFeedback('light', prefs);
+        setSwipedCaseId(item.id);
+      } else if (dir === 'right' && isSwiped) {
+        setSwipedCaseId(null);
+      }
+    },
+    [prefs],
+  );
+
+  const completenessByCaseId = useMemo(() => {
+    const map = new Map<string, CompletenessReport>();
+    for (const item of localCases) {
+      map.set(item.id, evaluateCompleteness(getTemplateById(item.templateId), item.facts));
+    }
+    for (const sample of SYNTHETIC_CASES) {
+      map.set(sample.id, evaluateCompleteness(getTemplateById(sample.templateId), sample.facts));
+    }
+    return map;
+  }, [localCases]);
+
   const filteredCases = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const matched = localCases.filter((item) => {
       if (filter === 'archived') {
         if (item.status !== 'archived') return false;
@@ -109,7 +460,7 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
       if (sortBy === 'ref_asc') return a.caseRef.localeCompare(b.caseRef);
       return b.updatedAt.localeCompare(a.updatedAt);
     });
-  }, [localCases, query, filter, sortBy]);
+  }, [localCases, deferredQuery, filter, sortBy]);
 
   const previewCase = useMemo<LocalCaseRecord | null>(() => {
     if (selectedCaseId) {
@@ -177,12 +528,12 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex-1 min-w-0">
           <h1 className="font-headline text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
             Your Cases
           </h1>
-          <p className="text-sm text-[#526571] dark:text-[#A3B4BE] mt-0.5">
+          <p className="text-sm text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-relaxed">
             Saved on this phone. Use study codes only — never enter real patient names or phone
             numbers.
           </p>
@@ -202,6 +553,16 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
               />
               <span>Refresh</span>
             </button>
+          )}
+          {onOpenDepartmentPicker && (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={onOpenDepartmentPicker}
+              data-testid="cases-open-departments-btn"
+            >
+              Departments (9)
+            </Button>
           )}
           <Button variant="secondary" size="md" onClick={() => onCreateCase('quick')}>
             + Quick Note
@@ -246,22 +607,24 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
             />
           </div>
 
-          <label className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <span className="text-xs font-medium text-[#526571] dark:text-[#A3B4BE]">Sort by</span>
-            <select
-              aria-label="Sort saved cases"
+            <SelectDropdown<SortKey>
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
-            >
-              <option value="updated_desc">Newest first</option>
-              <option value="updated_asc">Oldest first</option>
-              <option value="ref_asc">Case code (A–Z)</option>
-            </select>
-          </label>
+              onChange={(val) => setSortBy(val)}
+              ariaLabel="Sort saved cases"
+              testId="cases-sort-select"
+              minWidthClass="min-w-[155px]"
+              options={[
+                { value: 'updated_desc', label: 'Newest first' },
+                { value: 'updated_asc', label: 'Oldest first' },
+                { value: 'ref_asc', label: 'Case code (A–Z)' },
+              ]}
+            />
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="tablist">
+        <div className="flex items-center gap-1.5 overflow-x-auto cq-scroller-x pb-2" role="tablist">
           {filters.map((tab) => {
             const active = filter === tab.key;
             return (
@@ -271,10 +634,10 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(tab.key)}
-                className={`cq-press min-h-[40px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`cq-press min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold whitespace-nowrap transition-all ${
                   active
-                    ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                    : 'bg-[#EEF3F4] dark:bg-[#182A33] text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#DFE7E7] dark:hover:bg-[#223742]'
+                    ? 'cq-tab-active'
+                    : 'bg-white/80 dark:bg-[#112028]/80 border-[#DFE7E7] dark:border-[#263B46] text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0]/60 dark:hover:border-[#2DD4BF]/60'
                 }`}
               >
                 {tab.label}
@@ -284,8 +647,8 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
         </div>
       </div>
 
-      {/* Responsive Split-Pane on Desktop (lg+): Left List / Right Live Case Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] gap-6 items-start">
+      {/* Responsive Split-Pane on Desktop (lg+) with Golden Ratio 1.618:1 Proportions */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.618fr)_minmax(330px,1fr)] xl:grid-cols-[minmax(0,1.618fr)_minmax(360px,1fr)] gap-7 items-start">
         <div className="flex flex-col gap-5 min-w-0">
           {/* Local User Drafts */}
           <section aria-label="Your saved drafts" className="flex flex-col gap-3">
@@ -322,233 +685,30 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
             ) : (
               <div className="flex flex-col gap-3">
                 {filteredCases.map((item) => {
-                  const tpl = getTemplateById(item.templateId);
-                  const report = evaluateCompleteness(tpl, item.facts);
-                  const isDeleting = confirmDeleteId === item.id;
-                  const isArchived = item.status === 'archived';
-                  const isSelected = previewCase?.id === item.id;
-
-                  const isSwiped = swipedCaseId === item.id;
-
+                  const report = completenessByCaseId.get(item.id);
                   return (
-                    <article
+                    <CaseListCard
                       key={item.id}
-                      data-testid={`case-card-${item.caseRef}`}
-                      onMouseEnter={() => setSelectedCaseId(item.id)}
-                      onDoubleClick={() => onOpenCase(item.id)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        setSelectedCaseId(item.id);
-                        setContextMenu({ x: e.clientX, y: e.clientY, item });
-                      }}
-                      onTouchStart={(e) => {
-                        const t = e.touches[0];
-                        if (!t) return;
-                        cardTouchRef.current = {
-                          id: item.id,
-                          x: t.clientX,
-                          y: t.clientY,
-                          ts: Date.now(),
-                        };
-                        longPressTimerRef.current = window.setTimeout(() => {
-                          triggerHapticFeedback('medium', prefs);
-                          setSelectedCaseId(item.id);
-                          setContextMenu({ x: t.clientX, y: t.clientY, item });
-                          cardTouchRef.current = null;
-                        }, 520);
-                      }}
-                      onTouchMove={(e) => {
-                        const s = cardTouchRef.current;
-                        const t = e.touches[0];
-                        if (!s || !t) return;
-                        if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10 && longPressTimerRef.current) {
-                          window.clearTimeout(longPressTimerRef.current);
-                          longPressTimerRef.current = null;
-                        }
-                      }}
-                      onTouchEnd={(e) => {
-                        if (longPressTimerRef.current) {
-                          window.clearTimeout(longPressTimerRef.current);
-                          longPressTimerRef.current = null;
-                        }
-                        const s = cardTouchRef.current;
-                        const t = e.changedTouches[0];
-                        cardTouchRef.current = null;
-                        if (!s || !t) return;
-                        const dir = evaluateHorizontalSwipe({
-                          startX: s.x,
-                          startY: s.y,
-                          endX: t.clientX,
-                          endY: t.clientY,
-                          viewportWidth: window.innerWidth,
-                          viewportHeight: window.innerHeight,
-                          elapsedMs: Date.now() - s.ts,
-                        });
-                        if (dir === 'left') {
-                          triggerHapticFeedback('light', prefs);
-                          setSwipedCaseId(item.id);
-                        } else if (dir === 'right' && isSwiped) {
-                          setSwipedCaseId(null);
-                        }
-                      }}
-                      className={`rounded-2xl bg-white dark:bg-[#112028] border p-4 flex flex-col gap-3 transition-colors ${
-                        isSelected
-                          ? 'border-[#0F6B66] dark:border-[#72C8C0]'
-                          : 'border-[#DFE7E7] dark:border-[#263B46]'
-                      }`}
-                    >
-                      {isSwiped && (
-                        <div
-                          data-testid={`swipe-actions-${item.caseRef}`}
-                          className="rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A]/60 px-3 py-2 flex items-center justify-between gap-2 text-xs"
-                        >
-                          <span className="font-semibold text-[#084E4A] dark:text-[#D2F2EE]">
-                            Quick non-destructive actions
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onDuplicateCase(item.id);
-                                setSwipedCaseId(null);
-                              }}
-                              className="min-h-[34px] px-2.5 rounded-lg bg-white dark:bg-[#112028] text-[#0F6B66] dark:text-[#72C8C0] font-semibold"
-                            >
-                              Make Copy
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isArchived) onRestoreCase(item.id);
-                                else onArchiveCase(item.id);
-                                setSwipedCaseId(null);
-                              }}
-                              className="min-h-[34px] px-2.5 rounded-lg bg-[#0F6B66] text-white font-semibold"
-                            >
-                              {isArchived ? 'Restore' : 'Archive'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSwipedCaseId(null)}
-                              className="min-h-[34px] px-2 rounded-lg text-[#526571] dark:text-[#CBD7DD] font-semibold"
-                            >
-                              Hide
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <button
-                          type="button"
-                          onFocus={() => setSelectedCaseId(item.id)}
-                          onClick={() => onOpenCase(item.id)}
-                          className="text-left flex-1 min-w-[180px] group"
-                        >
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono-code text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
-                              {item.caseRef}
-                            </span>
-                            <span className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                              ·{' '}
-                              {item.caseType === 'quick'
-                                ? 'Quick Note'
-                                : item.caseType === 'short'
-                                  ? 'Medicine Short Case'
-                                  : 'Medicine Long Case'}
-                            </span>
-                            <span className="text-xs text-[#526571] dark:text-[#A3B4BE] tabular-nums">
-                              · {report.resolvedFields}/{report.totalFields} items
-                            </span>
-                          </div>
-                          <h3 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF] group-hover:text-[#0F6B66] dark:group-hover:text-[#72C8C0] mt-1">
-                            {item.title.trim() || 'Untitled draft on this phone'}
-                          </h3>
-                        </button>
-
-                        <SaveStateIndicator state={item.saveState} />
-                      </div>
-
-                      {/* Clearly Labeled Action Buttons (No Mystery Icon-Only Controls) */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[#DFE7E7]/60 dark:border-[#263B46]/60">
-                        <button
-                          type="button"
-                          onClick={() => onOpenCase(item.id)}
-                          className="cq-press min-h-[38px] px-3 rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE] text-xs font-semibold"
-                        >
-                          Open Draft
-                        </button>
-
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => onDuplicateCase(item.id)}
-                            aria-label={`Duplicate draft ${item.caseRef}`}
-                            className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:bg-[#E6F3F1] dark:hover:bg-[#182A33] transition-colors"
-                          >
-                            <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>Copy</span>
-                          </button>
-                          {isArchived ? (
-                            <button
-                              type="button"
-                              onClick={() => onRestoreCase(item.id)}
-                              aria-label={`Restore draft ${item.caseRef}`}
-                              className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#182A33] transition-colors"
-                            >
-                              <ArchiveRestore className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span>Restore</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => onArchiveCase(item.id)}
-                              aria-label={`Archive draft ${item.caseRef}`}
-                              className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#7A4B06] hover:bg-[#FFF4DF] dark:hover:bg-[#4D2E04]/50 transition-colors"
-                            >
-                              <Archive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span>Archive</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(isDeleting ? null : item.id)}
-                            aria-label={`Delete draft ${item.caseRef}`}
-                            className="cq-press min-h-[38px] px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#B64A42] hover:bg-[#FCEDEA] dark:hover:bg-[#5C1C18]/50 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>Delete</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {isDeleting && (
-                        <div className="rounded-xl bg-[#FCEDEA] dark:bg-[#5C1C18]/60 border border-[#B64A42]/35 p-3 flex items-center justify-between gap-3 flex-wrap">
-                          <span className="text-xs font-medium text-[#8C261F] dark:text-[#FECACA]">
-                            Delete {item.caseRef} permanently from this device? This cannot be
-                            undone.
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => setConfirmDeleteId(null)}
-                            >
-                              Keep Draft
-                            </Button>
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              onClick={() => {
-                                onDeleteCase(item.id);
-                                setConfirmDeleteId(null);
-                              }}
-                            >
-                              Yes, Delete
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
+                      item={item}
+                      resolvedFields={report?.resolvedFields ?? 0}
+                      totalFields={report?.totalFields ?? 0}
+                      isDeleting={confirmDeleteId === item.id}
+                      isSelected={previewCase?.id === item.id}
+                      isSwiped={swipedCaseId === item.id}
+                      onSelect={setSelectedCaseId}
+                      onOpen={onOpenCase}
+                      onDuplicate={onDuplicateCase}
+                      onArchive={onArchiveCase}
+                      onRestore={onRestoreCase}
+                      onDelete={onDeleteCase}
+                      onToggleConfirmDelete={setConfirmDeleteId}
+                      onSetSwiped={setSwipedCaseId}
+                      onOpenContextMenu={handleOpenContextMenu}
+                      onOpenConflictResolver={handleOpenConflictResolver}
+                      onTouchStartCard={handleTouchStartCard}
+                      onTouchMoveCard={handleTouchMoveCard}
+                      onTouchEndCard={handleTouchEndCard}
+                    />
                   );
                 })}
               </div>
@@ -565,13 +725,13 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
                 <article
                   key={sample.id}
                   onMouseEnter={() => setSelectedCaseId(sample.id)}
-                  className={`rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                  className={`rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
                     previewCase?.id === sample.id
                       ? 'border-[#0F6B66] dark:border-[#72C8C0]'
                       : 'border-[#DFE7E7] dark:border-[#263B46]'
                   }`}
                 >
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded-md bg-[#FFF4DF] dark:bg-[#4D2E04] text-[#7A4B06] dark:text-[#FDE68A] text-[11px] font-semibold">
                         SYNTHETIC — NOT A REAL PATIENT
@@ -584,7 +744,7 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
                       {sample.title}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
                     <Button
                       variant="primary"
                       size="sm"
@@ -616,7 +776,9 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
           >
             {(() => {
               const tpl = getTemplateById(previewCase.templateId);
-              const report = evaluateCompleteness(tpl, previewCase.facts);
+              const report =
+                completenessByCaseId.get(previewCase.id) ??
+                evaluateCompleteness(tpl, previewCase.facts);
               return (
                 <>
                   <div className="space-y-1.5">
@@ -753,6 +915,19 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
             : []
         }
       />
+
+      {conflictModalPair && (
+        <ConflictResolverModal
+          open={Boolean(conflictModalPair)}
+          originalCase={conflictModalPair.originalCase}
+          conflictCopy={conflictModalPair.conflictCopy}
+          onClose={() => setConflictModalPair(null)}
+          onResolved={async (res) => {
+            setConflictModalPair(null);
+            await onConflictResolved?.(res);
+          }}
+        />
+      )}
     </div>
   );
 };

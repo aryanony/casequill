@@ -28,6 +28,7 @@ describe('Stage 8 — Local /api/v1 Concurrency, Operational Health & Abuse Resi
   beforeAll(async () => {
     const { app } = createCaseQuillApiApp({
       verifyToken: async (token: string) => syntheticUsers.get(token) ?? null,
+      defaultPlanTier: 'plus',
       environment: 'staging',
       releaseVersion: '0.1.0-staging',
       rateLimitMax: 45, // Tight per-account window so burst test triggers genuine 429

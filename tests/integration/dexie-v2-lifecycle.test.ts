@@ -34,11 +34,15 @@ describe('Dexie v2 Local Persistence, Lifecycle, Conflict Copy & Migration (Stag
   it('INT-001: snapshots all 3 draft templates and clones Long + Short synthetic samples cleanly without mutating originals', async () => {
     await ensureTemplateSnapshots();
     const snaps = await db.templateSnapshots.toArray();
-    expect(snaps.map((s) => s.templateId).sort()).toEqual([
-      'medicine.long_case',
-      'medicine.quick_note',
-      'medicine.short_case',
-    ]);
+    const snapIds = snaps.map((s) => s.templateId);
+    expect(snapIds).toEqual(
+      expect.arrayContaining([
+        'medicine.long_case',
+        'medicine.quick_note',
+        'medicine.short_case',
+      ]),
+    );
+    expect(snaps.length).toBeGreaterThanOrEqual(13);
 
     const clonedLong = await cloneSyntheticSampleAsLocalCopy(PRIMARY_SYNTHETIC_CASE);
     const clonedShort = await cloneSyntheticSampleAsLocalCopy(SYNTHETIC_SHORT_CASE);
@@ -222,6 +226,6 @@ describe('Dexie v2 Local Persistence, Lifecycle, Conflict Copy & Migration (Stag
     expect(await v2.table('consentRecords').count()).toBe(0);
     v2.close();
     await Dexie.delete(migDbName);
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
   });
 });

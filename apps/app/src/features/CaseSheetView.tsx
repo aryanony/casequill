@@ -68,7 +68,7 @@ export const CaseSheetView: React.FC<CaseSheetViewProps> = ({
               {section.lines.map((line) => (
                 <div
                   key={line.fieldId}
-                  className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-0.5 sm:gap-3 text-sm"
+                  className="grid grid-cols-1 sm:grid-cols-[minmax(160px,0.382fr)_minmax(0,0.618fr)] gap-1 sm:gap-4 text-sm"
                 >
                   <dt className="font-medium text-[#526571] dark:text-[#A3B4BE]">{line.label}</dt>
                   <dd

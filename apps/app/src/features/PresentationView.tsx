@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { composeCueCard, composePresentationSlides } from '@casequill/composer';
 import type { LocalCaseRecord, TemplateDefinition } from '@casequill/schemas';
+import { RangeSlider } from '@casequill/ui';
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,7 +25,7 @@ export interface PresentationViewProps {
 }
 
 type PresentationSubMode = 'slides' | 'cue_card';
-type DurationMinutes = 3 | 7 | 15;
+type DurationMinutes = number;
 
 export const PresentationView: React.FC<PresentationViewProps> = ({
   record,
@@ -101,10 +102,10 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
             aria-selected={subMode === 'slides'}
             onClick={() => setSubMode('slides')}
             data-testid="tab-timed-slides"
-            className={`min-h-[44px] px-4 rounded-[10px] text-sm font-semibold transition-colors inline-flex items-center gap-2 ${
+            className={`cq-press min-h-[44px] px-4 rounded-[10px] border text-sm font-semibold transition-all inline-flex items-center gap-2 ${
               subMode === 'slides'
-                ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                : 'bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46]'
+                ? 'cq-tab-active'
+                : 'bg-white/85 dark:bg-[#112028]/85 text-[#172B36] dark:text-[#E2ECEF] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0EA5A0]'
             }`}
           >
             <Timer className="w-4 h-4" aria-hidden="true" />
@@ -117,10 +118,10 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
             aria-selected={subMode === 'cue_card'}
             onClick={() => setSubMode('cue_card')}
             data-testid="tab-viva-cue-card"
-            className={`min-h-[44px] px-4 rounded-[10px] text-sm font-semibold transition-colors inline-flex items-center gap-2 ${
+            className={`cq-press min-h-[44px] px-4 rounded-[10px] border text-sm font-semibold transition-all inline-flex items-center gap-2 ${
               subMode === 'cue_card'
-                ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                : 'bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46]'
+                ? 'cq-tab-active'
+                : 'bg-white/85 dark:bg-[#112028]/85 text-[#172B36] dark:text-[#E2ECEF] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0EA5A0]'
             }`}
           >
             <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -142,29 +143,30 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
 
       {subMode === 'slides' ? (
         <div className="flex flex-col gap-5">
-          {/* 3 / 7 / 15-Minute Timer Controls */}
-          <div className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE] mr-1">
-                Mode:
-              </span>
-              {([3, 7, 15] as DurationMinutes[]).map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  aria-pressed={durationMinutes === mins}
-                  onClick={() => handleSelectDuration(mins)}
-                  data-testid={`timer-mode-${mins}m`}
-                  className={`min-h-[44px] px-3.5 rounded-[10px] text-xs font-semibold transition-colors ${
-                    durationMinutes === mins
-                      ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                      : 'bg-[#EEF3F4] dark:bg-[#182A33] text-[#172B36] dark:text-[#E2ECEF]'
-                  }`}
-                >
-                  {mins} min
-                </button>
-              ))}
-            </div>
+          {/* 3 / 7 / 15-Minute Presets + Precision Custom Slider */}
+          <div className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE] mr-1">
+                  Presets:
+                </span>
+                {([3, 7, 15] as const).map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    aria-pressed={durationMinutes === mins}
+                    onClick={() => handleSelectDuration(mins)}
+                    data-testid={`timer-mode-${mins}m`}
+                    className={`cq-press min-h-[40px] px-3.5 rounded-[10px] border text-xs font-semibold transition-all ${
+                      durationMinutes === mins
+                        ? 'cq-tab-active'
+                        : 'bg-[#EEF3F4]/85 dark:bg-[#182A33]/85 border-transparent text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0]/50'
+                    }`}
+                  >
+                    {mins} min
+                  </button>
+                ))}
+              </div>
 
             <div className="flex items-center gap-3">
               <span
@@ -182,7 +184,7 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
                 type="button"
                 onClick={() => setIsRunning((prev) => !prev)}
                 data-testid="timer-toggle-btn"
-                className="min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold inline-flex items-center gap-1.5"
+                className="cq-press cq-tab-active min-h-[44px] px-4 rounded-[10px] border text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 {isRunning ? (
                   <>
@@ -207,6 +209,21 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
               </button>
+            </div>
+            </div>
+
+            <div className="pt-2 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70">
+              <RangeSlider
+                label="Custom Viva Pacing Duration"
+                value={durationMinutes}
+                min={2}
+                max={20}
+                step={1}
+                unit="min"
+                milestones={[3, 7, 10, 15, 20]}
+                onChange={(mins) => handleSelectDuration(mins)}
+                testId="viva-duration-slider"
+              />
             </div>
           </div>
 
@@ -241,7 +258,7 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
                   setSlideIndex((i) => Math.max(0, i - 1));
                 }
               }}
-              className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 min-h-[280px] flex flex-col justify-between gap-6"
+              className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 min-h-[280px] flex flex-col justify-between gap-6 shadow-xs"
             >
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
@@ -298,8 +315,8 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
           data-testid="viva-cue-card"
           className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 sm:p-6 flex flex-col gap-5"
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#DFE7E7] dark:border-[#263B46] pb-3">
-            <div>
+          <div className="flex items-center justify-between gap-3 flex-wrap border-b border-[#DFE7E7] dark:border-[#263B46] pb-3">
+            <div className="flex-1 min-w-[200px]">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
                 30-Second Viva Cue Card
               </p>
@@ -307,7 +324,7 @@ export const PresentationView: React.FC<PresentationViewProps> = ({
                 {cueCard.title}
               </h3>
             </div>
-            <span className="font-mono-code text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]">
+            <span className="font-mono-code text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] shrink-0">
               {cueCard.caseRef}
             </span>
           </div>

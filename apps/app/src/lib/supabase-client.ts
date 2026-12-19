@@ -134,9 +134,133 @@ export async function signInWithEmailMagicLink(
   };
 }
 
-export async function signOutAndRevokeSession(): Promise<{ error: string | null }> {
+export async function signOutAndRevokeSession(
+  scope: 'local' | 'global' = 'local',
+): Promise<{ error: string | null }> {
   const client = getSupabaseBrowserClient();
   if (!client) return { error: null };
-  const { error } = await client.auth.signOut({ scope: 'local' });
+  const { error } = await client.auth.signOut({ scope });
   return { error: error ? 'Could not complete sign-out cleanly.' : null };
+}
+
+export async function signUpWithEmailPassword(
+  email: string,
+  password: string,
+  redirectTo?: string,
+): Promise<{ error: string | null; requiresEmailVerification: boolean }> {
+  const cfg = getStagingAuthConfig();
+  if (cfg.reasonIfBlocked) return { error: cfg.reasonIfBlocked, requiresEmailVerification: false };
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes('@')) {
+    return { error: 'Enter a valid email address.', requiresEmailVerification: false };
+  }
+  if (password.length < 10) {
+    return { error: 'Use a password with at least 10 characters.', requiresEmailVerification: false };
+  }
+  const client = getSupabaseBrowserClient();
+  if (!client) return { error: 'Supabase client unavailable.', requiresEmailVerification: false };
+
+  const { data, error } = await client.auth.signUp({
+    email: trimmed,
+    password,
+    options: {
+      emailRedirectTo: redirectTo ?? window.location.origin,
+    },
+  });
+  if (error) {
+    // Non-enumerating safe copy so attackers cannot probe registered accounts
+    return {
+      error: 'Unable to complete registration right now. Check your details or try signing in.',
+      requiresEmailVerification: false,
+    };
+  }
+  return {
+    error: null,
+    requiresEmailVerification: Boolean(data.user && !data.session),
+  };
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string,
+): Promise<{ error: string | null }> {
+  const cfg = getStagingAuthConfig();
+  if (cfg.reasonIfBlocked) return { error: cfg.reasonIfBlocked };
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes('@') || !password) {
+    return { error: 'Enter your email address and password.' };
+  }
+  const client = getSupabaseBrowserClient();
+  if (!client) return { error: 'Supabase client unavailable.' };
+
+  const { error } = await client.auth.signInWithPassword({
+    email: trimmed,
+    password,
+  });
+  return {
+    error: error
+      ? 'Invalid email or password, or your email is not verified yet.'
+      : null,
+  };
+}
+
+export async function requestPasswordResetEmail(
+  email: string,
+  redirectTo?: string,
+): Promise<{ error: string | null; neutralNotice: string }> {
+  const neutralNotice =
+    'If an account exists for that email address, a password reset link has been sent.';
+  const cfg = getStagingAuthConfig();
+  if (cfg.reasonIfBlocked) return { error: cfg.reasonIfBlocked, neutralNotice };
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes('@')) {
+    return { error: 'Enter a valid email address.', neutralNotice };
+  }
+  const client = getSupabaseBrowserClient();
+  if (!client) return { error: 'Supabase client unavailable.', neutralNotice };
+
+  await client.auth.resetPasswordForEmail(trimmed, {
+    redirectTo: redirectTo ?? `${window.location.origin}?auth=reset-password`,
+  });
+  // Always return neutral response to prevent account enumeration
+  return { error: null, neutralNotice };
+}
+
+export async function updateAuthenticatedPassword(
+  newPassword: string,
+): Promise<{ error: string | null }> {
+  const client = getSupabaseBrowserClient();
+  if (!client) return { error: 'Supabase client unavailable.' };
+  if (newPassword.length < 10) {
+    return { error: 'Choose a new password with at least 10 characters.' };
+  }
+  const { error } = await client.auth.updateUser({ password: newPassword });
+  return {
+    error: error
+      ? 'Password could not be updated. Open a fresh reset link and try again.'
+      : null,
+  };
+}
+
+export async function resendEmailVerification(
+  email: string,
+  redirectTo?: string,
+): Promise<{ error: string | null }> {
+  const cfg = getStagingAuthConfig();
+  if (cfg.reasonIfBlocked) return { error: cfg.reasonIfBlocked };
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || !trimmed.includes('@')) {
+    return { error: 'Enter a valid email address.' };
+  }
+  const client = getSupabaseBrowserClient();
+  if (!client) return { error: 'Supabase client unavailable.' };
+
+  const { error } = await client.auth.resend({
+    type: 'signup',
+    email: trimmed,
+    options: { emailRedirectTo: redirectTo ?? window.location.origin },
+  });
+  return {
+    error: error ? 'Could not resend verification email right now. Wait a moment and retry.' : null,
+  };
 }

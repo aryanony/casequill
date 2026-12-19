@@ -37,20 +37,20 @@ export const FactStateSelector: React.FC<FactStateSelectorProps> = ({
 
   const getButtonStyle = (state: FactState, isActive: boolean): string => {
     if (!isActive) {
-      return 'bg-[#EEF3F4] dark:bg-[#182A33] text-[#172B36] dark:text-[#E2ECEF] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66] dark:hover:border-[#72C8C0]';
+      return 'bg-[#EEF3F4]/85 dark:bg-[#182A33]/85 backdrop-blur-xs text-[#172B36] dark:text-[#E2ECEF] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0EA5A0] dark:hover:border-[#2DD4BF] hover:shadow-[0_2px_10px_-3px_rgba(14,165,160,0.25)]';
     }
     const tone = FACT_STATE_META[state].tone;
     switch (tone) {
       case 'primary':
-        return 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] border-[#0F6B66] dark:border-[#72C8C0] font-semibold';
+        return 'bg-gradient-to-r from-[#0F6B66] to-[#0E8D87] dark:from-[#5EEAD4] dark:to-[#38BDF8] text-white dark:text-[#032220] border-[#0EA5A0] dark:border-[#5EEAD4] font-semibold shadow-[0_3px_12px_-3px_rgba(14,165,160,0.45)]';
       case 'negative':
-        return 'bg-[#23856D] dark:bg-[#7DD7BB] text-white dark:text-[#00382B] border-[#23856D] dark:border-[#7DD7BB] font-semibold';
+        return 'bg-gradient-to-r from-[#23856D] to-[#10B981] dark:from-[#6EE7B7] dark:to-[#34D399] text-white dark:text-[#022C22] border-[#10B981] dark:border-[#6EE7B7] font-semibold shadow-[0_3px_12px_-3px_rgba(16,185,129,0.42)]';
       case 'warning':
-        return 'bg-[#FFF4DF] dark:bg-[#5C3804] text-[#6B4208] dark:text-[#FFF4DF] border-[#A86B16] dark:border-[#F0B865] font-semibold';
+        return 'bg-[#FFF4DF] dark:bg-[#5C3804] text-[#6B4208] dark:text-[#FFF4DF] border-[#C98A2B] dark:border-[#F0B865] font-semibold shadow-[0_2px_10px_-3px_rgba(201,138,43,0.35)]';
       case 'danger':
-        return 'bg-[#FCEDEA] dark:bg-[#7A2822] text-[#7A2822] dark:text-[#FCEDEA] border-[#B64A42] dark:border-[#F29D96] font-semibold';
+        return 'bg-[#FCEDEA] dark:bg-[#7A2822] text-[#7A2822] dark:text-[#FCEDEA] border-[#B64A42] dark:border-[#F29D96] font-semibold shadow-[0_2px_10px_-3px_rgba(182,74,66,0.35)]';
       default:
-        return 'bg-[#172B36] dark:bg-[#E2ECEF] text-white dark:text-[#0B171D] border-[#172B36] dark:border-[#E2ECEF] font-semibold';
+        return 'bg-[#172B36] dark:bg-[#E2ECEF] text-white dark:text-[#0B171D] border-[#172B36] dark:border-[#E2ECEF] font-semibold shadow-xs';
     }
   };
 

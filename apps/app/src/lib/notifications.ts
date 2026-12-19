@@ -46,6 +46,13 @@ const ALLOWED_SAFE_TEMPLATES: Record<SafeNotificationPayload['category'], SafeNo
   },
 };
 
+export function isPushNotificationCopySafe(title: string, body: string): boolean {
+  const combined = `${title} ${body}`;
+  if (/\bCQ-[A-Z0-9-]+\b/i.test(combined)) return false;
+  if (/\b(patient|mrn|uhid|abha|diagnosis|prescription)\b/i.test(combined)) return false;
+  return true;
+}
+
 function readVapidKey(): string {
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   return metaEnv?.VITE_WEB_PUSH_VAPID_PUBLIC_KEY?.trim() ?? '';

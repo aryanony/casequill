@@ -29,6 +29,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "apps/app/src", "apps/site/app", "apps/api/src", "packages", "tests"],
+  "include": ["src", "api", "apps/app/src", "apps/site/app", "apps/api/src", "packages", "tests"],
   "exclude": ["dist", "node_modules"]
 }

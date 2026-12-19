@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  applyMotionPreferenceToDocument,
   detectCurrentPlatformCapabilities,
   dismissInteractionHint,
   readInteractionPreferences,
@@ -19,12 +20,29 @@ export function useInteractionPreferences(): {
   const [prefs, setPrefs] = useState<InteractionPreferences>(() => readInteractionPreferences());
 
   useEffect(() => {
-    const onChanged = () => setPrefs(readInteractionPreferences());
+    const syncMotion = () => {
+      const current = readInteractionPreferences();
+      applyMotionPreferenceToDocument(current.reducedMotionMode);
+    };
+    syncMotion();
+
+    const onChanged = () => {
+      const next = readInteractionPreferences();
+      applyMotionPreferenceToDocument(next.reducedMotionMode);
+      setPrefs(next);
+    };
+    const mm =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
     window.addEventListener('casequill:interaction-prefs-changed', onChanged);
     window.addEventListener('storage', onChanged);
+    mm?.addEventListener?.('change', syncMotion);
     return () => {
       window.removeEventListener('casequill:interaction-prefs-changed', onChanged);
       window.removeEventListener('storage', onChanged);
+      mm?.removeEventListener?.('change', syncMotion);
     };
   }, []);
 

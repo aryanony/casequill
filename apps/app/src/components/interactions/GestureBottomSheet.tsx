@@ -103,18 +103,18 @@ export const GestureBottomSheet: React.FC<GestureBottomSheetProps> = ({
       <div
         ref={dialogRef}
         style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : undefined}
-        className={`w-full ${maxWidthClass} max-h-[90dvh] sm:max-h-[85dvh] rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-2xl flex flex-col overflow-hidden transition-transform duration-150`}
+        className={`cq-glass-surface cq-pop-enter w-full ${maxWidthClass} max-h-[90dvh] sm:max-h-[85dvh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden transition-transform duration-150`}
       >
         {/* Touch Drag Handle + Header (Swipe Down to Dismiss) */}
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="px-4 sm:px-5 pt-2.5 pb-3.5 border-b border-[#DFE7E7] dark:border-[#263B46] shrink-0 select-none"
+          className="px-4 sm:px-5 pt-2.5 pb-3.5 border-b border-[#DFE7E7]/80 dark:border-[#263B46]/80 shrink-0 select-none"
         >
           <div
             aria-hidden="true"
-            className="sm:hidden w-10 h-1.5 rounded-full bg-[#C7D4D8] dark:bg-[#314A57] mx-auto mb-2.5"
+            className="sm:hidden w-12 h-1.5 rounded-full bg-gradient-to-r from-[#0EA5A0]/55 via-[#38BDF8]/70 to-[#0EA5A0]/55 mx-auto mb-2.5 shadow-[0_0_8px_rgba(14,165,160,0.35)]"
           />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -140,7 +140,7 @@ export const GestureBottomSheet: React.FC<GestureBottomSheetProps> = ({
         </div>
 
         {/* Scrollable Sheet Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="cq-scroller-glass flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );

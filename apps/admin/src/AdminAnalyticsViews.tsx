@@ -16,6 +16,7 @@ import {
   Smartphone,
   Wrench,
 } from 'lucide-react';
+import { SelectDropdown } from '@casequill/ui';
 import {
   ANALYTICS_EVENT_REGISTRY,
   computeAggregatedAnalyticsSummary,
@@ -142,7 +143,7 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
         className="rounded-xl bg-[#FCEDEA] dark:bg-[#7A2822]/30 border border-[#B64A42]/40 p-5 flex items-start gap-3"
       >
         <Lock className="w-5 h-5 text-[#7A2822] dark:text-[#F29D96] shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="space-y-1 text-xs">
+        <div className="flex-1 min-w-0 space-y-1 text-xs">
           <h2 className="font-headline text-sm font-bold text-[#7A2822] dark:text-[#FCEDEA]">
             Restricted by Least-Privilege RBAC
           </h2>
@@ -158,9 +159,9 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
     <div data-testid="admin-analytics-hub" className="flex flex-col gap-4">
       {/* Privacy & Honest Provenance Banner */}
       <div className="rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A]/40 border border-[#0F6B66]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5 text-xs text-[#084E4A] dark:text-[#D2F2EE]">
+        <div className="flex items-start gap-2.5 flex-1 min-w-0 text-xs text-[#084E4A] dark:text-[#D2F2EE]">
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-0.5">
+          <div className="flex-1 min-w-0 max-w-prose space-y-0.5">
             <div className="font-bold">
               Aggregated Analytics &amp; Browser Intelligence Only — Zero Private Clinical Data
             </div>
@@ -187,37 +188,41 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
             12 Intelligence &amp; Compatibility Views
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5">
               <span className="text-[#526571] dark:text-[#A3B4BE]">Surface:</span>
-              <select
+              <SelectDropdown<'all' | AnalyticsSurface>
+                testId="analytics-surface-filter"
+                ariaLabel="Filter analytics by surface"
+                size="sm"
+                minWidthClass="min-w-[165px]"
                 value={surfaceFilter}
-                onChange={(e) => setSurfaceFilter(e.target.value as 'all' | AnalyticsSurface)}
-                data-testid="analytics-surface-filter"
-                className="min-h-[34px] px-2 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
-              >
-                <option value="all">All Surfaces</option>
-                <option value="site">Public Website</option>
-                <option value="docs">Knowledge Hub</option>
-                <option value="clinical">Clinical App (First-Party Only)</option>
-                <option value="states">System States</option>
-              </select>
-            </label>
-            <label className="inline-flex items-center gap-1.5">
+                onChange={setSurfaceFilter}
+                options={[
+                  { value: 'all', label: 'All Surfaces' },
+                  { value: 'site', label: 'Public Website' },
+                  { value: 'docs', label: 'Knowledge Hub' },
+                  { value: 'clinical', label: 'Clinical App (First-Party Only)' },
+                  { value: 'states', label: 'System States' },
+                ]}
+              />
+            </div>
+            <div className="inline-flex items-center gap-1.5">
               <span className="text-[#526571] dark:text-[#A3B4BE]">Device:</span>
-              <select
+              <SelectDropdown<'all' | 'mobile' | 'tablet' | 'desktop'>
+                testId="analytics-device-filter"
+                ariaLabel="Filter analytics by device category"
+                size="sm"
+                minWidthClass="min-w-[140px]"
                 value={deviceFilter}
-                onChange={(e) =>
-                  setDeviceFilter(e.target.value as 'all' | 'mobile' | 'tablet' | 'desktop')
-                }
-                data-testid="analytics-device-filter"
-                className="min-h-[34px] px-2 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
-              >
-                <option value="all">All Devices</option>
-                <option value="mobile">Mobile</option>
-                <option value="tablet">Tablet</option>
-                <option value="desktop">Desktop</option>
-              </select>
-            </label>
+                onChange={setDeviceFilter}
+                options={[
+                  { value: 'all', label: 'All Devices' },
+                  { value: 'mobile', label: 'Mobile' },
+                  { value: 'tablet', label: 'Tablet' },
+                  { value: 'desktop', label: 'Desktop' },
+                ]}
+              />
+            </div>
           </div>
         </div>
 
@@ -331,7 +336,7 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
           className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div>
+            <div className="flex-1 min-w-0">
               <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Live / Near-Real-Time Activity Stream (Scrubbed Only)
               </h2>
@@ -339,7 +344,7 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
                 Shows the latest 40 consented, allowlisted events from the live session ring buffer. Case IDs, notes, and user identities are strictly excluded.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded bg-[#E6F3F1] dark:bg-[#084E4A] text-[11px] font-bold text-[#084E4A] dark:text-[#72C8C0]">
+            <span className="px-2.5 py-1 rounded bg-[#E6F3F1] dark:bg-[#084E4A] text-[11px] font-bold text-[#084E4A] dark:text-[#72C8C0] shrink-0">
               {summary.recentEvents.length} recent event(s)
             </span>
           </div>
@@ -355,7 +360,7 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
                   key={ev.id}
                   className="rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="space-y-0.5 min-w-0">
+                  <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono-code font-bold text-[#172B36] dark:text-[#E2ECEF]">
                         {ev.event}
@@ -387,8 +392,8 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
           data-testid="analytics-view-device"
           className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div className="flex-1 min-w-0 max-w-prose">
               <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Central Device &amp; Browser Compatibility Dashboard
               </h2>
@@ -518,7 +523,7 @@ export const AdminAnalyticsViews: React.FC<AdminAnalyticsViewsProps> = ({
           {!googleConfig.ga4Configured && (
             <div className="rounded-xl bg-[#FFF4DF] dark:bg-[#5C3804]/40 border border-[#C98A2B]/40 p-4 flex items-start gap-2.5 text-xs text-[#6B4208] dark:text-[#FFF4DF]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
+              <div className="flex-1 min-w-0 max-w-prose">
                 <strong>External GA4 Geographic Reporting Not Connected:</strong> Configure{' '}
                 <span className="font-mono-code">VITE_GA4_MEASUREMENT_ID</span> and{' '}
                 <span className="font-mono-code">GA4_PROPERTY_ID</span> in staging/production to view anonymized country/state aggregates for the public website.

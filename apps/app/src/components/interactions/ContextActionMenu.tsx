@@ -48,14 +48,17 @@ export const ContextActionMenu: React.FC<ContextActionMenuProps> = ({
 
   if (!open) return null;
 
+  const menuWidth = typeof window !== 'undefined' ? Math.min(224, window.innerWidth - 24) : 224;
   const safeLeft =
-    typeof window !== 'undefined' ? Math.min(Math.max(12, x), window.innerWidth - 236) : x;
+    typeof window !== 'undefined'
+      ? Math.min(Math.max(12, x), Math.max(12, window.innerWidth - menuWidth - 12))
+      : x;
   const safeTop =
-    typeof window !== 'undefined' ? Math.min(Math.max(12, y), window.innerHeight - 240) : y;
+    typeof window !== 'undefined' ? Math.min(Math.max(12, y), Math.max(12, window.innerHeight - 250)) : y;
 
   return (
     <div
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-[80]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -64,8 +67,8 @@ export const ContextActionMenu: React.FC<ContextActionMenuProps> = ({
         role="menu"
         aria-label={title}
         data-testid="case-context-menu"
-        style={{ left: safeLeft, top: safeTop }}
-        className="fixed w-56 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-xl p-1.5 space-y-0.5"
+        style={{ left: safeLeft, top: safeTop, width: menuWidth }}
+        className="cq-pop-enter fixed rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-xl p-1.5 space-y-0.5"
       >
         <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-[#DFE7E7]/70 dark:border-[#263B46]/70">
           <span className="text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE] truncate">

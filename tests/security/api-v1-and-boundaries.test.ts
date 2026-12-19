@@ -25,6 +25,7 @@ describe('API v1 Contract Security, Isolation, Concurrency & Static Architecture
   beforeAll(async () => {
     const { app } = createCaseQuillApiApp({
       verifyToken: (token) => TOKENS[token] ?? null,
+      defaultPlanTier: 'plus',
       allowedOrigins: ['https://app.casequill.in', 'http://localhost:3000'],
       rateLimitMax: 25,
       rateLimitWindowMs: 60_000,
@@ -366,7 +367,7 @@ describe('API v1 Contract Security, Isolation, Concurrency & Static Architecture
   });
 
   it('ARC-003: apps/site routes, robots.txt, and sitemap.xml preserve public/private boundary', () => {
-    expect(PUBLIC_SITE_ROUTES).toHaveLength(35);
+    expect(PUBLIC_SITE_ROUTES).toHaveLength(40);
     const paths = PUBLIC_SITE_ROUTES.map((r) => r.path);
     expect(paths).toContain('/templates/medicine-long-case');
     expect(paths).toContain('/templates/medicine-short-case');

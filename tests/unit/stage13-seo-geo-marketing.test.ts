@@ -24,11 +24,11 @@ import {
 const ROOT = path.resolve(__dirname, '../..');
 
 describe('Stage 13 — SEO, Technical SEO, Schema.org, GEO/AEO & Crawling Boundaries', () => {
-  it('passes automated Technical SEO audit across all 35 public routes and all private noindex routes with 0 errors', () => {
+  it('passes automated Technical SEO audit across all 40 public routes and all private noindex routes with 0 errors', () => {
     const audit = auditTechnicalSeoHealth(PUBLIC_SITE_ORIGIN);
     const errors = audit.issues.filter((i) => i.severity === 'error');
 
-    expect(audit.totalPublicRoutes).toBe(35);
+    expect(audit.totalPublicRoutes).toBe(40);
     expect(audit.totalPrivateNoindexRoutes).toBeGreaterThanOrEqual(8);
     expect(errors).toEqual([]);
     expect(audit.score).toBeGreaterThanOrEqual(95);
@@ -85,8 +85,8 @@ describe('Stage 13 — SEO, Technical SEO, Schema.org, GEO/AEO & Crawling Bounda
 
   it('keeps Next.js App Router sitemap.ts, robots.ts, routes.ts, and XML sitemaps in 100% parity', () => {
     const sitemapEntries = nextSitemap();
-    expect(sitemapEntries.length).toBe(35);
-    expect(PUBLIC_SITE_ROUTES.length).toBe(35);
+    expect(sitemapEntries.length).toBe(40);
+    expect(PUBLIC_SITE_ROUTES.length).toBe(40);
 
     const homeMeta = buildNextRouteMetadata('/');
     expect(homeMeta.alternates.canonical).toBe('https://casequill.in/');
@@ -106,8 +106,8 @@ describe('Stage 13 — SEO, Technical SEO, Schema.org, GEO/AEO & Crawling Bounda
     const siteSitemapXml = fs.readFileSync(path.join(ROOT, 'apps/site/public/sitemap.xml'), 'utf8');
     const publicLocCount = (publicSitemapXml.match(/<loc>/g) ?? []).length;
     const siteLocCount = (siteSitemapXml.match(/<loc>/g) ?? []).length;
-    expect(publicLocCount).toBe(35);
-    expect(siteLocCount).toBe(35);
+    expect(publicLocCount).toBe(40);
+    expect(siteLocCount).toBe(40);
     expect(publicSitemapXml).not.toContain('/admin');
     expect(publicSitemapXml).not.toContain('/app/');
   });

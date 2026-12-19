@@ -22,6 +22,7 @@ import {
   type PlatformCapabilities,
   type ShortcutActionId,
 } from '../../lib/interaction-manager.ts';
+import { detectHapticCapability, ToggleSwitch } from '@casequill/ui';
 import { GestureBottomSheet } from './GestureBottomSheet.tsx';
 
 export interface ShortcutsGesturesModalProps {
@@ -546,7 +547,7 @@ export const ShortcutsGesturesModal: React.FC<ShortcutsGesturesModalProps> = ({
                         className="w-44 min-h-[34px] px-2.5 rounded-lg border-2 border-[#0F6B66] bg-[#E6F3F1] dark:bg-[#084E4A] text-[11px] font-semibold text-[#084E4A] dark:text-[#D2F2EE]"
                       />
                     ) : (
-                      <kbd className="px-2.5 py-1 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#112028] font-mono-code text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                      <kbd className="cq-keycap px-2.5 py-1 rounded-lg font-mono-code text-xs font-bold text-[#172B36] dark:text-[#D2F2EE]">
                         {formatShortcutForPlatform(activeCombo, previewCaps)}
                       </kbd>
                     )}
@@ -581,38 +582,28 @@ export const ShortcutsGesturesModal: React.FC<ShortcutsGesturesModalProps> = ({
             <span>Discovery Hints &amp; Tactile Feedback</span>
           </h3>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <label className="flex items-center gap-2.5 text-xs text-[#172B36] dark:text-[#E2ECEF] cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="toggle-gesture-hints"
-                checked={prefs.hintsEnabled}
-                onChange={(e) => onUpdatePrefs({ hintsEnabled: e.target.checked })}
-                className="w-4 h-4 accent-[#0F6B66]"
-              />
-              <span>Show gentle first-use shortcut &amp; gesture hints</span>
-            </label>
+          <div className="space-y-2">
+            <ToggleSwitch
+              label="Show gentle first-use shortcut & gesture hints"
+              checked={prefs.hintsEnabled}
+              onChange={(checked) => onUpdatePrefs({ hintsEnabled: checked })}
+              testId="toggle-gesture-hints"
+            />
 
-            <label className="flex items-center gap-2.5 text-xs text-[#172B36] dark:text-[#E2ECEF] cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="toggle-haptics"
-                checked={prefs.hapticsEnabled}
-                onChange={(e) => onUpdatePrefs({ hapticsEnabled: e.target.checked })}
-                className="w-4 h-4 accent-[#0F6B66]"
-              />
-              <span>
-                Enable subtle haptic feedback{' '}
-                {!caps.supportsVibration ? '(unsupported on this browser)' : ''}
-              </span>
-            </label>
+            <ToggleSwitch
+              label="Enable adaptive haptic feedback"
+              description={detectHapticCapability().label}
+              checked={prefs.hapticsEnabled}
+              onChange={(checked) => onUpdatePrefs({ hapticsEnabled: checked })}
+              testId="toggle-haptics"
+            />
           </div>
 
           {prefs.dismissedHints.length > 0 && (
             <button
               type="button"
               onClick={onResetHints}
-              className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline"
+              className="min-h-[34px] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline cursor-pointer"
             >
               Show dismissed first-use tips again ({prefs.dismissedHints.length} dismissed)
             </button>

@@ -4,13 +4,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  Bell,
   CheckCircle2,
   ClipboardCheck,
   Cpu,
   Database,
   ExternalLink,
   Flag,
+  Gift,
   Globe,
+  HardDrive,
+  IndianRupee,
   KeyRound,
   Layers,
   LayoutDashboard,
@@ -26,9 +30,12 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  CaseQuillBrandMark,
   HelpTooltip,
+  SelectDropdown,
   translateAdminErrorToPlainLanguage,
 } from '@casequill/ui';
+import { ALL_TEMPLATES, DEPARTMENTS_CATALOGUE } from '@casequill/templates';
 import {
   createInitialAdminWorkspaceState,
   SETUP_WIZARD_STEPS,
@@ -38,13 +45,22 @@ import {
   type FeedbackWorkflowStatus,
 } from './admin-store.ts';
 import { AdminAnalyticsViews } from './AdminAnalyticsViews.tsx';
+import { AdminGrowthView } from './AdminGrowthView.tsx';
+import { AdminMonetisationView } from './AdminMonetisationView.tsx';
+import { AdminNotificationsView } from './AdminNotificationsView.tsx';
 import { AdminSeoMarketingView } from './AdminSeoMarketingView.tsx';
+import { AdminStorageCostView } from './AdminStorageCostView.tsx';
+import { AdminAiManagementView } from './AdminAiManagementView.tsx';
 
 type AdminModuleId =
   | 'overview'
+  | 'monetisation_pricing'
+  | 'growth_marketing'
   | 'analytics_intel'
   | 'device_compat'
   | 'seo_marketing'
+  | 'notifications_ops'
+  | 'storage_cost_ops'
   | 'setup_wizard'
   | 'environments'
   | 'credentials'
@@ -55,6 +71,7 @@ type AdminModuleId =
   | 'feedback'
   | 'clinical_content'
   | 'users_privacy'
+  | 'ai_management'
   | 'monitoring_audit';
 
 export interface AdminAppProps {
@@ -111,9 +128,13 @@ const NAV_ITEMS: Array<{
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'overview', label: 'Command Centre', shortLabel: 'Overview', Icon: LayoutDashboard },
+  { id: 'monetisation_pricing', label: 'Pricing & Plans', shortLabel: 'Pricing', Icon: IndianRupee },
+  { id: 'growth_marketing', label: 'Growth & Marketing', shortLabel: 'Growth', Icon: Gift },
   { id: 'analytics_intel', label: 'Analytics & Insights (12)', shortLabel: 'Analytics', Icon: BarChart3 },
   { id: 'device_compat', label: 'Browser & Device Compat', shortLabel: 'Devices', Icon: Cpu },
   { id: 'seo_marketing', label: 'SEO, GEO & Growth', shortLabel: 'SEO/GEO', Icon: Globe },
+  { id: 'notifications_ops', label: 'Notifications & Visual Ops', shortLabel: 'Notify', Icon: Bell },
+  { id: 'storage_cost_ops', label: 'Storage, Backups & Cost Ops', shortLabel: 'Storage', Icon: HardDrive },
   { id: 'setup_wizard', label: 'Guided Setup Wizard', shortLabel: 'Wizard', Icon: Wrench },
   { id: 'environments', label: 'Environments', shortLabel: 'Envs', Icon: Layers },
   { id: 'credentials', label: 'Credential Registry', shortLabel: 'Creds', Icon: KeyRound },
@@ -124,6 +145,7 @@ const NAV_ITEMS: Array<{
   { id: 'feedback', label: 'Feedback Intelligence', shortLabel: 'Feedback', Icon: MessageSquare },
   { id: 'clinical_content', label: 'Clinical Templates', shortLabel: 'Templates', Icon: ClipboardCheck },
   { id: 'users_privacy', label: 'Users & Privacy Ops', shortLabel: 'Privacy', Icon: Users },
+  { id: 'ai_management', label: 'AI Management Centre', shortLabel: 'AI Gate', Icon: Cpu },
   { id: 'monitoring_audit', label: 'Monitoring & Audit', shortLabel: 'Audit', Icon: Activity },
 ];
 
@@ -501,7 +523,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
         data-testid="admin-env-banner"
         className={`safe-pt border-b px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 ${envMeta.bannerClasses}`}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           <span className={`px-2 py-0.5 rounded font-mono-code text-[11px] font-bold shrink-0 ${envMeta.badgeClasses}`}>
             {envMeta.label}
           </span>
@@ -532,27 +554,48 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
         {/* Desktop & Tablet Collapsible Admin Sidebar */}
         <aside
           aria-label="Admin control plane navigation"
-          className={`hidden md:flex flex-col justify-between bg-white dark:bg-[#112028] border-r border-[#DFE7E7] dark:border-[#263B46] sticky top-0 h-[calc(100dvh-44px)] transition-all shrink-0 ${
-            sidebarCollapsed ? 'w-[72px] p-2.5' : 'w-[252px] p-4'
+          className={`hidden md:flex flex-col justify-between bg-white/95 dark:bg-[#112028]/95 backdrop-blur-md border-r border-[#DFE7E7] dark:border-[#263B46] sticky top-0 h-[calc(100dvh-44px)] transition-all duration-200 shrink-0 ${
+            sidebarCollapsed ? 'w-[76px] px-2.5 py-3.5 items-center' : 'w-[256px] p-4'
           }`}
         >
-          <div className="flex flex-col gap-4 overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 px-1">
-              {!sidebarCollapsed && (
-                <div className="min-w-0">
-                  <div className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
-                    CaseQuill Admin
+          <div className={`flex flex-col gap-3.5 w-full overflow-y-auto cq-scroller-glass ${sidebarCollapsed ? 'items-center' : ''}`}>
+            <div
+              className={`flex w-full pb-3 border-b border-[#DFE7E7]/80 dark:border-[#263B46]/80 ${
+                sidebarCollapsed
+                  ? 'flex-col items-center gap-2.5'
+                  : 'items-center justify-between gap-2.5'
+              }`}
+            >
+              <div
+                className={`flex items-center min-w-0 ${
+                  sidebarCollapsed ? 'justify-center' : 'gap-2.5'
+                }`}
+              >
+                <CaseQuillBrandMark
+                  variant="mark"
+                  size={sidebarCollapsed ? 'md' : 'sm'}
+                  decorative
+                />
+                {!sidebarCollapsed && (
+                  <div className="flex-1 min-w-0">
+                    <div className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
+                      CaseQuill Admin
+                    </div>
+                    <div className="font-mono-code text-[10px] text-[#526571] dark:text-[#A3B4BE] truncate">
+                      admin.casequill.in
+                    </div>
                   </div>
-                  <div className="font-mono-code text-[10px] text-[#526571] dark:text-[#A3B4BE] truncate">
-                    admin.casequill.in
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed((c) => !c)}
                 aria-label={sidebarCollapsed ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
-                className="min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] inline-flex items-center justify-center text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36]"
+                title={sidebarCollapsed ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
+                data-testid="toggle-admin-sidebar-collapse"
+                className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 inline-flex items-center justify-center text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/50 shadow-xs shrink-0 transition-all cursor-pointer ${
+                  sidebarCollapsed ? 'w-11 h-9' : 'w-9 h-9'
+                }`}
               >
                 {sidebarCollapsed ? (
                   <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -562,7 +605,10 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
               </button>
             </div>
 
-            <nav className="flex flex-col gap-1">
+            <nav
+              aria-label="Admin module navigation"
+              className={`flex flex-col gap-1 w-full ${sidebarCollapsed ? 'items-center' : ''}`}
+            >
               {NAV_ITEMS.map(({ id, label, Icon }) => {
                 const active = activeModule === id;
                 return (
@@ -572,14 +618,24 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                     onClick={() => setActiveModule(id)}
                     data-testid={`admin-nav-${id}`}
                     aria-current={active ? 'page' : undefined}
+                    aria-label={sidebarCollapsed ? label : undefined}
                     title={sidebarCollapsed ? label : undefined}
-                    className={`min-h-[40px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-2.5 transition-colors ${
+                    className={`cq-press rounded-xl border text-xs font-semibold flex items-center transition-all cursor-pointer ${
+                      sidebarCollapsed
+                        ? 'w-11 h-11 px-0 justify-center'
+                        : 'w-full min-h-[40px] px-3 gap-2.5'
+                    } ${
                       active
-                        ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/60 text-[#084E4A] dark:text-[#D2F2EE]'
-                        : 'text-[#526571] dark:text-[#A3B4BE] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                        ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E5F6FA] dark:from-[#0C4646]/80 dark:to-[#0E3A4F]/75 text-[#084E4A] dark:text-[#D2F2EE] border-[#0EA5A0]/40 dark:border-[#2DD4BF]/40 shadow-[0_4px_12px_-4px_rgba(14,165,160,0.34)]'
+                        : 'border-transparent text-[#526571] dark:text-[#A3B4BE] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-[#0F6B66] dark:text-[#5EEAD4]' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                     {!sidebarCollapsed && <span className="truncate">{label}</span>}
                   </button>
                 );
@@ -591,7 +647,11 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             type="button"
             onClick={onReturnToClinicalApp}
             data-testid="admin-return-clinical-btn"
-            className="mt-3 min-h-[40px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] flex items-center justify-center gap-2 hover:border-[#0F6B66]"
+            aria-label={sidebarCollapsed ? 'Return to Clinical Workspace' : undefined}
+            title={sidebarCollapsed ? 'Return to Clinical Workspace' : undefined}
+            className={`cq-press mt-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] flex items-center justify-center hover:border-[#0EA5A0]/55 hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] transition-all cursor-pointer shrink-0 ${
+              sidebarCollapsed ? 'w-11 h-11 px-0' : 'w-full min-h-[40px] px-3 gap-2'
+            }`}
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
             {!sidebarCollapsed && <span>Clinical Workspace</span>}
@@ -602,16 +662,17 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Top Governance Bar */}
           <header className="sticky top-0 z-20 bg-white/95 dark:bg-[#112028]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 flex-1 min-w-[240px]">
               <button
                 type="button"
                 onClick={onReturnToClinicalApp}
-                className="md:hidden min-h-[40px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold inline-flex items-center gap-1"
+                className="md:hidden min-h-[40px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold inline-flex items-center gap-1 shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>App</span>
               </button>
-              <div className="min-w-0">
+              <CaseQuillBrandMark variant="mark" size="xs" decorative className="md:hidden" />
+              <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h1 className="font-headline text-base sm:text-lg font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
                     {NAV_ITEMS.find((n) => n.id === activeModule)?.label}
@@ -628,24 +689,27 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             </div>
 
             {/* Preview Session Role & MFA Controls (explicitly labeled preview-only) */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               <label htmlFor="admin-preview-role" className="text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE]">
                 Preview Role:
               </label>
-              <select
+              <SelectDropdown<AdminRole>
                 id="admin-preview-role"
+                testId="admin-preview-role-select"
+                ariaLabel="Preview session role"
+                size="sm"
+                minWidthClass="min-w-[165px]"
                 value={previewRole}
-                onChange={(e) => setPreviewRole(e.target.value as AdminRole)}
-                data-testid="admin-preview-role-select"
-                className="min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
-              >
-                <option value="owner">owner</option>
-                <option value="platform_admin">platform_admin</option>
-                <option value="operations_admin">operations_admin</option>
-                <option value="security_admin">security_admin</option>
-                <option value="clinical_reviewer">clinical_reviewer</option>
-                <option value="support_readonly">support_readonly</option>
-              </select>
+                onChange={setPreviewRole}
+                options={[
+                  { value: 'owner', label: 'owner' },
+                  { value: 'platform_admin', label: 'platform_admin' },
+                  { value: 'operations_admin', label: 'operations_admin' },
+                  { value: 'security_admin', label: 'security_admin' },
+                  { value: 'clinical_reviewer', label: 'clinical_reviewer' },
+                  { value: 'support_readonly', label: 'support_readonly' },
+                ]}
+              />
 
               <button
                 type="button"
@@ -667,17 +731,17 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
           {/* Mobile Horizontal Module Strip */}
           <nav
             aria-label="Mobile admin modules"
-            className="md:hidden flex items-center gap-1 overflow-x-auto no-scrollbar px-3 py-2 bg-white dark:bg-[#112028] border-b border-[#DFE7E7] dark:border-[#263B46]"
+            className="md:hidden flex items-center gap-1.5 overflow-x-auto cq-scroller-x px-3 py-2 bg-white/88 dark:bg-[#112028]/88 backdrop-blur-md border-b border-[#DFE7E7] dark:border-[#263B46]"
           >
             {NAV_ITEMS.map(({ id, shortLabel }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveModule(id)}
-                className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                className={`cq-press min-h-[36px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap transition-all ${
                   activeModule === id
-                    ? 'bg-[#0F6B66] text-white'
-                    : 'text-[#526571] dark:text-[#A3B4BE]'
+                    ? 'cq-tab-active'
+                    : 'border-transparent text-[#526571] dark:text-[#A3B4BE]'
                 }`}
               >
                 {shortLabel}
@@ -774,7 +838,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             {/* MODULE A: Command Centre */}
             {activeModule === 'overview' && (
               <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
                   <div className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4">
                     <div className="text-xs font-semibold text-[#526571] dark:text-[#A3B4BE]">Public Launch Status</div>
                     <div className="font-headline text-lg font-bold text-[#7A2822] dark:text-[#F29D96] mt-1">
@@ -853,11 +917,11 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       key={step.id}
                       className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
                         <span className="w-7 h-7 rounded-full bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-bold flex items-center justify-center shrink-0">
                           {step.stepNumber}
                         </span>
-                        <div className="space-y-1">
+                        <div className="flex-1 min-w-0 space-y-1">
                           <div className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                             {step.title}
                           </div>
@@ -894,7 +958,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             {activeModule === 'environments' && (
               <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                       Non-Secret Configuration — {envMeta.label}
                     </h2>
@@ -906,7 +970,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                     type="button"
                     onClick={handleToggleMaintenance}
                     data-testid="admin-toggle-maintenance-btn"
-                    className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold ${
+                    className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold shrink-0 ${
                       currentEnvConfig.maintenanceMode
                         ? 'bg-[#B64A42] text-white'
                         : 'bg-[#0F6B66] text-white'
@@ -946,7 +1010,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                 className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                       Integrations &amp; Credential Registry (Metadata Only)
                     </h2>
@@ -962,7 +1026,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       key={cred.id}
                       className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                     >
-                      <div className="space-y-1 min-w-0">
+                      <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                             {cred.name}
@@ -1055,7 +1119,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                 className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                       Database Operations &amp; Migration Registry (Read-Only)
                     </h2>
@@ -1063,7 +1127,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       Arbitrary SQL execution is permanently disabled in this console. Migrations are reviewed in Git and applied via versioned CLI pipelines.
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded bg-[#FCEDEA] dark:bg-[#7A2822]/40 text-[#7A2822] dark:text-[#FCEDEA] text-[11px] font-bold">
+                  <span className="px-2.5 py-1 rounded bg-[#FCEDEA] dark:bg-[#7A2822]/40 text-[#7A2822] dark:text-[#FCEDEA] text-[11px] font-bold shrink-0">
                     NO SQL EDITOR
                   </span>
                 </div>
@@ -1112,7 +1176,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                         key={flag.key}
                         className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
-                        <div className="space-y-1">
+                        <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
                               {flag.label}
@@ -1199,7 +1263,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                 className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="flex-1 min-w-[240px]">
                     <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                       Feedback Intelligence &amp; Workflow Triage
                     </h2>
@@ -1208,19 +1272,18 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                     </p>
                   </div>
 
-                  <select
-                    aria-label="Filter feedback by workflow status"
+                  <SelectDropdown<'all' | FeedbackWorkflowStatus>
+                    testId="admin-feedback-status-filter"
+                    ariaLabel="Filter feedback by workflow status"
+                    size="sm"
+                    minWidthClass="min-w-[180px]"
                     value={feedbackFilter}
-                    onChange={(e) => setFeedbackFilter(e.target.value as 'all' | FeedbackWorkflowStatus)}
-                    className="min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold"
-                  >
-                    <option value="all">All statuses ({state.feedback.length})</option>
-                    {FEEDBACK_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setFeedbackFilter}
+                    options={[
+                      { value: 'all', label: `All statuses (${state.feedback.length})` },
+                      ...FEEDBACK_STATUSES.map((s) => ({ value: s, label: s })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-3">
@@ -1230,7 +1293,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col gap-2.5"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
+                        <div className="flex-1 min-w-[240px]">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono-code text-[11px] font-bold text-[#0F6B66] dark:text-[#72C8C0]">
                               {item.id}
@@ -1246,21 +1309,17 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <select
-                            aria-label={`Status for ${item.id}`}
+                          <SelectDropdown<FeedbackWorkflowStatus>
+                            ariaLabel={`Status for ${item.id}`}
+                            testId={`feedback-status-${item.id}`}
+                            size="sm"
+                            minWidthClass="min-w-[155px]"
                             value={item.status}
-                            onChange={(e) =>
-                              handleUpdateFeedbackStatus(item.id, e.target.value as FeedbackWorkflowStatus)
+                            onChange={(nextStatus) =>
+                              handleUpdateFeedbackStatus(item.id, nextStatus)
                             }
-                            data-testid={`feedback-status-${item.id}`}
-                            className="min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold"
-                          >
-                            {FEEDBACK_STATUSES.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
+                            options={FEEDBACK_STATUSES.map((s) => ({ value: s, label: s }))}
+                          />
 
                           <button
                             type="button"
@@ -1309,14 +1368,14 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 flex flex-col gap-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
+                        <div className="flex-1 min-w-0">
                           <div className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                             {tpl.templateName} ({tpl.version})
                           </div>
                           <div className="text-xs text-[#526571] dark:text-[#A3B4BE] mt-0.5">{tpl.notes}</div>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase ${
+                          className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase shrink-0 ${
                             tpl.reviewStatus === 'clinician_approved'
                               ? 'bg-[#E6F3F1] text-[#084E4A]'
                               : 'bg-[#FFF4DF] text-[#6B4208]'
@@ -1351,6 +1410,46 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                     </div>
                   ))}
                 </div>
+
+                {/* Live Read-Only Department & Template Registry */}
+                <div className="pt-4 mt-2 border-t border-[#DFE7E7] dark:border-[#263B46] flex flex-col gap-3">
+                  <div>
+                    <h3 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                      Department &amp; Template Catalogue ({DEPARTMENTS_CATALOGUE.filter((d) => d.status === 'available').length} published · {DEPARTMENTS_CATALOGUE.filter((d) => d.status === 'planned').length} planned)
+                    </h3>
+                    <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+                      Read-only structural registry. Private student case records are never exposed here.
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE]">
+                          <th className="py-2 pr-3 font-semibold">Department</th>
+                          <th className="py-2 pr-3 font-semibold">Template</th>
+                          <th className="py-2 pr-3 font-semibold">Version</th>
+                          <th className="py-2 pr-3 font-semibold">Sections / Fields</th>
+                          <th className="py-2 font-semibold">Governance Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DFE7E7] dark:divide-[#263B46]">
+                        {ALL_TEMPLATES.map((tpl) => (
+                          <tr key={tpl.templateId}>
+                            <td className="py-2 pr-3 font-semibold text-[#172B36] dark:text-[#E2ECEF]">{tpl.departmentName}</td>
+                            <td className="py-2 pr-3">{tpl.name}</td>
+                            <td className="py-2 pr-3 font-mono-code">v{tpl.version}</td>
+                            <td className="py-2 pr-3 font-mono-code">{tpl.sections.length} / {tpl.fields.length}</td>
+                            <td className="py-2">
+                              <span className="px-2 py-0.5 rounded bg-[#FFF4DF] text-[#6B4208] text-[10px] font-semibold uppercase">
+                                {tpl.reviewStatus}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </section>
             )}
 
@@ -1362,7 +1461,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
               >
                 <div className="rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A]/40 border border-[#0F6B66]/30 p-3 flex items-start gap-2.5 text-xs text-[#084E4A] dark:text-[#D2F2EE]">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>
+                  <span className="flex-1 min-w-0">
                     Privacy boundary enforced: This console displays anonymized account metadata and DPDP export/deletion SLA queues only. Private clinical case content is never accessible to administrators, and user impersonation is disabled.
                   </span>
                 </div>
@@ -1420,7 +1519,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                       key={entry.id}
                       className="rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="flex-1 min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono-code font-bold text-[#172B36] dark:text-[#E2ECEF]">
                             {entry.action}
@@ -1459,6 +1558,169 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             {/* MODULE M: SEO, GEO, AEO, AIO, AMO, SMO, AIX, AX & Performance Marketing Hub */}
             {activeModule === 'seo_marketing' && (
               <AdminSeoMarketingView previewRole={previewRole} />
+            )}
+
+            {/* MODULE N: Notification Governance, Quiet Hours & Delivery Diagnostics */}
+            {activeModule === 'notifications_ops' && (
+              <AdminNotificationsView
+                templates={state.notificationTemplates}
+                failedEvents={state.failedNotificationEvents}
+                quietPolicy={state.quietHoursPolicy}
+                auditEvents={state.auditLog}
+                pushBackendConfigured={state.credentials.some(
+                  (c) => c.id === 'cred_vapid' && c.status === 'configured',
+                )}
+                onSaveTemplate={(category, patch) => {
+                  if (
+                    !guardMutation(
+                      ['owner', 'platform_admin', 'operations_admin'],
+                      'notifications.template_update',
+                      category,
+                      activeEnv,
+                    )
+                  ) {
+                    return {
+                      ok: false,
+                      error: 'Blocked by RBAC/MFA/Production gate. Inspect banner above for details.',
+                    };
+                  }
+                  setState((prev) => ({
+                    ...prev,
+                    notificationTemplates: prev.notificationTemplates.map((t) =>
+                      t.category === category ? { ...t, ...patch } : t,
+                    ),
+                  }));
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    action: 'notifications.template_update',
+                    target: category,
+                    environment: activeEnv,
+                    reason: changeReason.trim(),
+                    outcome: 'allowed',
+                  });
+                  return { ok: true };
+                }}
+                onRetryFailedEvent={(id) => {
+                  if (
+                    !guardMutation(
+                      ['owner', 'platform_admin', 'operations_admin'],
+                      'notifications.delivery_retry',
+                      id,
+                      activeEnv,
+                    )
+                  ) {
+                    return;
+                  }
+                  setState((prev) => ({
+                    ...prev,
+                    failedNotificationEvents: prev.failedNotificationEvents.map((ev) =>
+                      ev.id === id ? { ...ev, status: 'retried' } : ev,
+                    ),
+                  }));
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    action: 'notifications.delivery_retry',
+                    target: id,
+                    environment: activeEnv,
+                    reason: changeReason.trim(),
+                    outcome: 'allowed',
+                  });
+                  setNotice({
+                    kind: 'ok',
+                    message: `Queued safe delivery retry for event ${id}.`,
+                  });
+                }}
+                onUpdateQuietPolicy={(next) => {
+                  if (
+                    !guardMutation(
+                      ['owner', 'platform_admin', 'operations_admin'],
+                      'notifications.quiet_policy_update',
+                      'quiet_hours_policy',
+                      activeEnv,
+                    )
+                  ) {
+                    return;
+                  }
+                  setState((prev) => ({ ...prev, quietHoursPolicy: next }));
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    action: 'notifications.quiet_policy_update',
+                    target: 'quiet_hours_policy',
+                    environment: activeEnv,
+                    reason: changeReason.trim(),
+                    outcome: 'allowed',
+                  });
+                }}
+              />
+            )}
+            {/* MODULE O: Storage, Backups, Freemium Quotas & Unit Economics Ops */}
+            {activeModule === 'storage_cost_ops' && (
+              <AdminStorageCostView
+                activeEnv={activeEnv}
+                onGuardMutation={guardMutation}
+                onAudit={(entry) =>
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    ...entry,
+                  })
+                }
+                onNotice={setNotice}
+              />
+            )}
+
+            {/* MODULE P: Monetisation, Dynamic Pricing, Coupons & Revenue Ops */}
+            {activeModule === 'monetisation_pricing' && (
+              <AdminMonetisationView
+                activeEnv={activeEnv}
+                previewRole={previewRole}
+                onGuardMutation={guardMutation}
+                onAudit={(entry) =>
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    ...entry,
+                  })
+                }
+                onNotice={setNotice}
+              />
+            )}
+
+            {/* MODULE Q: Growth, Referrals, Affiliates & Campus Ambassadors */}
+            {activeModule === 'growth_marketing' && (
+              <AdminGrowthView
+                activeEnv={activeEnv}
+                previewRole={previewRole}
+                onGuardMutation={guardMutation}
+                onAudit={(entry) =>
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    ...entry,
+                  })
+                }
+                onNotice={setNotice}
+              />
+            )}
+
+            {/* MODULE R: Multi-Provider AI Management Centre */}
+            {activeModule === 'ai_management' && (
+              <AdminAiManagementView
+                activeEnv={activeEnv}
+                previewRole={previewRole}
+                onGuardMutation={guardMutation}
+                onAudit={(entry) =>
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    ...entry,
+                  })
+                }
+                onNotice={setNotice}
+              />
             )}
           </main>
         </div>

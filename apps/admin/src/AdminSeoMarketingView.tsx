@@ -15,6 +15,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
+import { SelectDropdown } from '@casequill/ui';
 import {
   CASEQUILL_KEYWORD_CLUSTERS,
   OPTIMIZATION_DISCIPLINE_GLOSSARY,
@@ -254,7 +255,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
       {/* Header + Honest Provenance Strip */}
       <section className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
               <TrendingUp className="w-4 h-4" aria-hidden="true" />
               Stage 13 · SEO, GEO, AEO, AIO, AMO, SMO, AIX, AX &amp; Growth Hub
@@ -308,8 +309,8 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
       {/* TAB 1: Overview & Discipline Glossary */}
       {activeTab === 'seo_overview' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col items-center justify-center text-center gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(260px,1fr)_minmax(0,1.618fr)] gap-5 items-stretch">
+            <div className="min-w-0 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col items-center justify-center text-center gap-3">
               <CompatibilityGaugeSvg
                 score={seoAudit.score}
                 label="Technical SEO Health"
@@ -320,7 +321,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
               </p>
             </div>
 
-            <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
               <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 space-y-1">
                 <div className="text-xs font-semibold text-[#526571] dark:text-[#A3B4BE]">Public Indexable Routes</div>
                 <div className="font-headline text-2xl font-bold text-[#0F6B66] dark:text-[#72C8C0]">
@@ -425,7 +426,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
       {activeTab === 'keywords_topical' && (
         <section className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+            <div className="flex-1 min-w-0">
               <h3 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 India-First &amp; International Keyword Clusters ({filteredKeywords.length} shown)
               </h3>
@@ -433,29 +434,35 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
                 Research Plan mapped to active CaseQuill routes. Live Google Search Console clicks &amp; rankings remain <strong>Pending GSC Connection</strong> (zero fabricated volumes).
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <select
-                aria-label="Filter keywords by region"
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <SelectDropdown<'ALL' | 'India-First' | 'India + International'>
+                testId="seo-region-filter"
+                ariaLabel="Filter keywords by region"
+                size="sm"
+                minWidthClass="min-w-[165px]"
                 value={regionFilter}
-                onChange={(e) => setRegionFilter(e.target.value as typeof regionFilter)}
-                className="min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold"
-              >
-                <option value="ALL">All Regions</option>
-                <option value="India-First">India-First</option>
-                <option value="India + International">India + International</option>
-              </select>
-              <select
-                aria-label="Filter keywords by intent"
+                onChange={setRegionFilter}
+                options={[
+                  { value: 'ALL', label: 'All Regions' },
+                  { value: 'India-First', label: 'India-First' },
+                  { value: 'India + International', label: 'India + International' },
+                ]}
+              />
+              <SelectDropdown<'ALL' | SearchIntent>
+                testId="seo-intent-filter"
+                ariaLabel="Filter keywords by intent"
+                size="sm"
+                minWidthClass="min-w-[180px]"
                 value={intentFilter}
-                onChange={(e) => setIntentFilter(e.target.value as typeof intentFilter)}
-                className="min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold"
-              >
-                <option value="ALL">All Intents</option>
-                <option value="informational">Informational (TOFU)</option>
-                <option value="commercial">Commercial (MOFU)</option>
-                <option value="transactional">Transactional (BOFU)</option>
-                <option value="navigational">Navigational (Brand)</option>
-              </select>
+                onChange={setIntentFilter}
+                options={[
+                  { value: 'ALL', label: 'All Intents' },
+                  { value: 'informational', label: 'Informational (TOFU)' },
+                  { value: 'commercial', label: 'Commercial (MOFU)' },
+                  { value: 'transactional', label: 'Transactional (BOFU)' },
+                  { value: 'navigational', label: 'Navigational (Brand)' },
+                ]}
+              />
             </div>
           </div>
 
@@ -500,7 +507,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
       {activeTab === 'technical_schema' && (
         <section className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+            <div className="flex-1 min-w-0">
               <h3 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Live Route-by-Route Technical SEO &amp; Schema.org Audit ({filteredRoutes.length}/{seoAudit.totalPublicRoutes})
               </h3>
@@ -514,7 +521,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
               value={routeSearch}
               onChange={(e) => setRouteSearch(e.target.value)}
               placeholder="Filter route, keyword, or Schema type..."
-              className="min-h-[38px] sm:w-72 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs"
+              className="min-h-[38px] sm:w-72 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs shrink-0"
             />
           </div>
 
@@ -648,7 +655,7 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
         <div className="space-y-5">
           <div className="rounded-2xl bg-[#FFF4DF] dark:bg-[#5C3804]/60 border border-[#C98A2B]/40 p-4 text-xs text-[#6B4208] dark:text-[#FFF4DF] flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
+            <div className="flex-1 min-w-0 max-w-prose">
               <strong>Zero Live Ad Spend Active:</strong> All paid channels below are strictly in <strong>DRAFT / PAUSED</strong> planning status. No ad spend or conversion pixels run without explicit owner approval, consent opt-in, and clinical/legal launch clearance.
             </div>
           </div>
@@ -742,16 +749,16 @@ export const AdminSeoMarketingView: React.FC<AdminSeoMarketingViewProps> = ({ pr
             </div>
           </section>
 
-          {/* Local Consented SXO Funnel + Channel Blueprints */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
+          {/* Local Consented SXO Funnel + Channel Blueprints (Golden Ratio 1 : 1.618) */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1.618fr)] gap-5 items-start">
+            <div className="min-w-0 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
               <h3 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Live Local Consented SXO Funnel (This Browser)
               </h3>
               <FunnelStageChart steps={telemetrySummary.funnel} />
             </div>
 
-            <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
+            <div className="min-w-0 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
               <h3 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Channel Acquisition Blueprints (HealthTech Safe)
               </h3>

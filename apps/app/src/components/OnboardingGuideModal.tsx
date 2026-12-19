@@ -103,7 +103,7 @@ export const OnboardingGuideModal: React.FC<OnboardingGuideModalProps> = ({
       aria-labelledby="onboarding-guide-title"
       data-testid="onboarding-guide-modal"
     >
-      <div className="cq-fade-in w-full max-w-lg rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] shadow-2xl overflow-hidden">
+      <div className="cq-pop-enter cq-glass-surface w-full max-w-lg rounded-3xl overflow-hidden">
         {/* Top bar + Progress */}
         <div className="px-5 pt-4 pb-3 border-b border-[#DFE7E7] dark:border-[#263B46] flex items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F6B66] dark:text-[#72C8C0]">
@@ -121,9 +121,9 @@ export const OnboardingGuideModal: React.FC<OnboardingGuideModalProps> = ({
           </button>
         </div>
 
-        <div className="h-1.5 w-full bg-[#EEF3F4] dark:bg-[#182A33]" aria-hidden="true">
+        <div className="h-2 w-full bg-[#DCE7E9]/80 dark:bg-[#0B171D]/90 overflow-hidden" aria-hidden="true">
           <div
-            className="h-full bg-[#0F6B66] dark:bg-[#72C8C0] transition-all duration-200"
+            className="h-full cq-neon-bar cq-progress-sheen transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -166,10 +166,10 @@ export const OnboardingGuideModal: React.FC<OnboardingGuideModalProps> = ({
                 aria-selected={idx === stepIndex}
                 aria-label={`Go to step ${idx + 1}: ${item.title}`}
                 onClick={() => setStepIndex(idx)}
-                className={`h-2.5 rounded-full transition-all ${
+                className={`h-2.5 rounded-full transition-all cursor-pointer ${
                   idx === stepIndex
-                    ? 'w-7 bg-[#0F6B66] dark:bg-[#72C8C0]'
-                    : 'w-2.5 bg-[#CBD5E1] dark:bg-[#334E5B] hover:bg-[#94A3B8]'
+                    ? 'w-8 cq-neon-bar'
+                    : 'w-2.5 bg-[#CBD5E1] dark:bg-[#334E5B] hover:bg-[#0EA5A0]/60 dark:hover:bg-[#2DD4BF]/60'
                 }`}
               />
             ))}

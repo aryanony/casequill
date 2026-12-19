@@ -118,4 +118,32 @@ describe('Dexie IndexedDB local persistence (First Vertical Slice)', () => {
     await clearAllLocalCases(testDb);
     expect(await listLocalCases(testDb)).toHaveLength(0);
   });
+
+  it('preserves both mutations when updateCaseMeta and updateCaseFact execute concurrently', async () => {
+    const created = await createNewLocalCase('long', testDb);
+
+    await Promise.all([
+      updateCaseMeta(created.id, { title: 'Dyspnoea Stage21 Flush Check' }, testDb),
+      updateCaseMeta(created.id, { openedCaseSheet: true }, testDb),
+      updateCaseFact(
+        created.id,
+        'exam.vital_bp',
+        { factState: 'present', value: '128/80', unit: 'mmHg' },
+        testDb,
+      ),
+      updateCaseFact(
+        created.id,
+        'exam.vital_pr',
+        { factState: 'present', value: '88', unit: 'bpm' },
+        testDb,
+      ),
+    ]);
+
+    const reloaded = await getLocalCase(created.id, testDb);
+    expect(reloaded?.title).toBe('Dyspnoea Stage21 Flush Check');
+    expect(reloaded?.openedCaseSheet).toBe(true);
+    expect(reloaded?.facts['exam.vital_bp']?.value).toBe('128/80');
+    expect(reloaded?.facts['exam.vital_pr']?.value).toBe('88');
+    expect(reloaded?.localRevision).toBe(5);
+  });
 });

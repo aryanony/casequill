@@ -1,16 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type {
   CaseFact,
   LocalCaseRecord,
   SectionFeedback,
   TemplateDefinition,
 } from '@casequill/schemas';
-import { HelpTooltip, SaveStateIndicator } from '@casequill/ui';
+import { HelpTooltip, ProgressStepper, SaveStateIndicator, SkeletonBlock } from '@casequill/ui';
 import {
+  AlertTriangle,
   ArrowLeft,
   ClipboardList,
   FileCheck2,
   FileText,
+  History,
   Presentation,
   Share2,
   Stethoscope,
@@ -20,12 +22,39 @@ import {
   isEditableEventTarget,
   triggerHapticFeedback,
 } from '../lib/interaction-manager.ts';
+import { dispatchFlushPendingDrafts } from '../hooks/useDebouncedFieldBuffer.ts';
+import { scheduleWorkspaceTabPrefetch } from '../lib/prefetch.ts';
 import { CaptureSectionView } from './CaptureSectionView.tsx';
-import { CaseSheetView } from './CaseSheetView.tsx';
-import { CompletenessView } from './CompletenessView.tsx';
-import { ExportView } from './ExportView.tsx';
-import { IsbarView } from './IsbarView.tsx';
-import { PresentationView } from './PresentationView.tsx';
+
+const CaseHistoryDrawer = lazy(() =>
+  import('../components/CaseHistoryDrawer.tsx').then((m) => ({ default: m.CaseHistoryDrawer })),
+);
+const ConflictResolverModal = lazy(() =>
+  import('../components/ConflictResolverModal.tsx').then((m) => ({
+    default: m.ConflictResolverModal,
+  })),
+);
+const CaseSheetView = lazy(() =>
+  import('./CaseSheetView.tsx').then((m) => ({ default: m.CaseSheetView })),
+);
+const CompletenessView = lazy(() =>
+  import('./CompletenessView.tsx').then((m) => ({ default: m.CompletenessView })),
+);
+const ExportView = lazy(() =>
+  import('./ExportView.tsx').then((m) => ({ default: m.ExportView })),
+);
+const IsbarView = lazy(() =>
+  import('./IsbarView.tsx').then((m) => ({ default: m.IsbarView })),
+);
+const PresentationView = lazy(() =>
+  import('./PresentationView.tsx').then((m) => ({ default: m.PresentationView })),
+);
+
+const TabLoadingFallback: React.FC = () => (
+  <div className="py-2" aria-busy="true">
+    <SkeletonBlock rows={4} label="Loading workspace view" />
+  </div>
+);
 
 export type WorkspaceTab =
   | 'capture'
@@ -53,6 +82,9 @@ export interface CaseWorkspaceProps {
   onRequestDeIdCopy: (actionTitle: string, text: string) => void;
   onPrintCaseSheet: () => void;
   onPrintCueCard: () => void;
+  onCaseUpdated?: (updatedCase: LocalCaseRecord) => Promise<void> | void;
+  conflictPairCase?: LocalCaseRecord | null;
+  onConflictResolved?: (result: { primaryCase: LocalCaseRecord; choice: string }) => Promise<void> | void;
 }
 
 export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
@@ -70,10 +102,15 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
   onRequestDeIdCopy,
   onPrintCaseSheet,
   onPrintCueCard,
+  onCaseUpdated,
+  conflictPairCase,
+  onConflictResolved,
 }) => {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('capture');
   const [activeSectionId, setActiveSectionId] = useState<string>(template.sections[0]?.id ?? '');
   const [showLiveSheetSplit, setShowLiveSheetSplit] = useState<boolean>(false);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [conflictModalOpen, setConflictModalOpen] = useState<boolean>(false);
   const swipeStartRef = useRef<{ x: number; y: number; ts: number } | null>(null);
 
   useEffect(() => {
@@ -84,11 +121,20 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
   }, [template, activeSectionId]);
 
   const handleTabChange = (tab: WorkspaceTab) => {
+    dispatchFlushPendingDrafts();
     setActiveTab(tab);
     if (tab === 'case_sheet' && !record.isSyntheticSample && !record.openedCaseSheet) {
       onMarkOpenedCaseSheet();
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activeTab, record.id]);
+
+  useEffect(() => scheduleWorkspaceTabPrefetch(), []);
 
   // Ctrl+Enter / ⌘+Enter contextual primary action inside Case Workspace
   useEffect(() => {
@@ -148,19 +194,22 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
   return (
     <div className="min-h-app-screen flex flex-col">
       {/* Compact Sticky Workspace Header (<=15% mobile height) */}
-      <header className="sticky top-0 z-30 safe-pt bg-[#F7F9F8]/95 dark:bg-[#0B171D]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46]">
+      <header className="sticky top-0 z-30 safe-pt cq-glass-bar border-b border-[#DFE7E7]/85 dark:border-[#263B46]/85">
         <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <button
               type="button"
-              onClick={onBack}
+              onClick={() => {
+                dispatchFlushPendingDrafts();
+                onBack();
+              }}
               aria-label="Back to Today"
               data-testid="workspace-back-btn"
               className="min-h-[44px] min-w-[44px] -ml-1.5 inline-flex items-center justify-center rounded-lg text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#EEF3F4] dark:hover:bg-[#182A33] shrink-0"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
-            <div className="min-w-0">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span
                   data-testid="workspace-case-ref"
@@ -181,6 +230,16 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              data-testid="workspace-history-btn"
+              aria-label="Open case version history"
+              className="cq-press min-h-[36px] px-2.5 sm:px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+              <span className="hidden sm:inline">History</span>
+            </button>
             {activeTab === 'capture' && (
               <button
                 type="button"
@@ -205,7 +264,7 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
         <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 flex items-center justify-between gap-2">
           <nav
             aria-label="Case workspace modes"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5"
+            className="flex items-center gap-1.5 overflow-x-auto cq-scroller-x pt-2 pb-2.5"
           >
             {tabs.map(({ id, label, Icon }) => {
               const active = activeTab === id;
@@ -216,10 +275,10 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
                   onClick={() => handleTabChange(id)}
                   data-testid={`workspace-tab-${id}`}
                   aria-current={active ? 'page' : undefined}
-                  className={`cq-press min-h-[40px] px-3 rounded-[10px] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
+                  className={`cq-press min-h-[40px] px-3 rounded-[10px] border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all ${
                     active
-                      ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                      : 'text-[#526571] dark:text-[#A3B4BE] hover:bg-[#EEF3F4] dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                      ? 'cq-tab-active'
+                      : 'border-transparent text-[#526571] dark:text-[#A3B4BE] hover:bg-[#EEF5F5]/90 dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -284,14 +343,50 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
           }
         }}
       >
-        {activeTab === 'capture' && (
+        {record.saveState === 'conflict_saved_as_copy' && (
           <div
-            className={
-              showLiveSheetSplit
-                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] gap-6 items-start'
-                : 'block'
-            }
+            role="alert"
+            data-testid="workspace-conflict-banner"
+            className="mb-4 rounded-xl bg-[#FFF4DF] dark:bg-[#4D2E04]/70 border border-[#C98A2B]/45 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#6B4208] dark:text-[#FFF4DF]"
           >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                This revision was saved safely as a conflict copy so nothing was overwritten.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConflictModalOpen(true)}
+              data-testid="workspace-resolve-conflict-btn"
+              className="min-h-[34px] px-3 rounded-lg bg-[#6B4208] text-white font-semibold shrink-0 cursor-pointer"
+            >
+              Resolve Conflict Safely
+            </button>
+          </div>
+        )}
+        {activeTab === 'capture' && (
+          <div className="space-y-4">
+            <div className="cq-glass-surface rounded-2xl px-4 py-3">
+              <ProgressStepper
+                label="Case capture section progress"
+                completedCount={Math.max(
+                  1,
+                  template.sections.findIndex((s) => s.id === activeSectionId) + 1,
+                )}
+                totalCount={template.sections.length}
+                currentStepLabel={`Section: ${
+                  template.sections.find((s) => s.id === activeSectionId)?.title ?? 'Capture'
+                }`}
+              />
+            </div>
+            <div
+              className={
+                showLiveSheetSplit
+                  ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] gap-7 items-start'
+                  : 'block'
+              }
+            >
             <CaptureSectionView
               record={record}
               template={template}
@@ -308,7 +403,7 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
             {showLiveSheetSplit && (
               <aside
                 aria-label="Live Case Sheet preview"
-                className="hidden xl:block sticky top-32 max-h-[calc(100dvh-9rem)] overflow-y-auto"
+                className="cq-scroller-glass hidden xl:block sticky top-32 max-h-[calc(100dvh-9rem)] overflow-y-auto pr-1"
               >
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
@@ -322,69 +417,111 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
                     Full view
                   </button>
                 </div>
-                <CaseSheetView record={record} template={template} compact />
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <CaseSheetView record={record} template={template} compact />
+                </Suspense>
               </aside>
             )}
+          </div>
           </div>
         )}
 
         {activeTab === 'completeness' && (
-          <div className="max-w-5xl mx-auto">
-            <CompletenessView
-              record={record}
-              template={template}
-              onJumpToField={handleJumpToField}
-              onToggleAcknowledged={onToggleAcknowledgedMissingInfo}
-              onOpenCaseSheet={() => handleTabChange('case_sheet')}
-            />
+          <div className="max-w-5xl mx-auto cq-panel-enter">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <CompletenessView
+                record={record}
+                template={template}
+                onJumpToField={handleJumpToField}
+                onToggleAcknowledged={onToggleAcknowledgedMissingInfo}
+                onOpenCaseSheet={() => handleTabChange('case_sheet')}
+              />
+            </Suspense>
           </div>
         )}
 
         {activeTab === 'case_sheet' && (
-          <div className="max-w-5xl mx-auto">
-            <CaseSheetView
-              record={record}
-              template={template}
-              onMarkReady={onToggleReadyStatus}
-              onPrintCaseSheet={onPrintCaseSheet}
-              onOpenExport={() => handleTabChange('export')}
-            />
+          <div className="max-w-5xl mx-auto cq-panel-enter">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <CaseSheetView
+                record={record}
+                template={template}
+                onMarkReady={onToggleReadyStatus}
+                onPrintCaseSheet={onPrintCaseSheet}
+                onOpenExport={() => handleTabChange('export')}
+              />
+            </Suspense>
           </div>
         )}
 
         {activeTab === 'isbar' && (
-          <div className="max-w-5xl mx-auto">
-            <IsbarView
-              record={record}
-              template={template}
-              onJumpToAssessment={handleJumpToAssessment}
-              onRequestDeIdCopy={onRequestDeIdCopy}
-            />
+          <div className="max-w-5xl mx-auto cq-panel-enter">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <IsbarView
+                record={record}
+                template={template}
+                onJumpToAssessment={handleJumpToAssessment}
+                onRequestDeIdCopy={onRequestDeIdCopy}
+              />
+            </Suspense>
           </div>
         )}
 
         {activeTab === 'presentation' && (
-          <div className="max-w-5xl mx-auto">
-            <PresentationView
-              record={record}
-              template={template}
-              onPrintCueCard={onPrintCueCard}
-            />
+          <div className="max-w-5xl mx-auto cq-panel-enter">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <PresentationView
+                record={record}
+                template={template}
+                onPrintCueCard={onPrintCueCard}
+              />
+            </Suspense>
           </div>
         )}
 
         {activeTab === 'export' && (
-          <div className="max-w-5xl mx-auto">
-            <ExportView
-              record={record}
-              template={template}
-              onRequestDeIdCopy={onRequestDeIdCopy}
-              onPrintCaseSheet={onPrintCaseSheet}
-              onPrintCueCard={onPrintCueCard}
-            />
+          <div className="max-w-5xl mx-auto cq-panel-enter">
+            <Suspense fallback={<TabLoadingFallback />}>
+              <ExportView
+                record={record}
+                template={template}
+                onRequestDeIdCopy={onRequestDeIdCopy}
+                onPrintCaseSheet={onPrintCaseSheet}
+                onPrintCueCard={onPrintCueCard}
+              />
+            </Suspense>
           </div>
         )}
       </main>
+
+      {historyOpen && (
+        <Suspense fallback={null}>
+          <CaseHistoryDrawer
+            open={historyOpen}
+            record={record}
+            onClose={() => setHistoryOpen(false)}
+            onCaseRestored={(restoredCase) => {
+              void onCaseUpdated?.(restoredCase);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {record.saveState === 'conflict_saved_as_copy' && conflictModalOpen && (
+        <Suspense fallback={null}>
+          <ConflictResolverModal
+            open={conflictModalOpen}
+            originalCase={conflictPairCase ?? record}
+            conflictCopy={record}
+            onClose={() => setConflictModalOpen(false)}
+            onResolved={async (res) => {
+              setConflictModalOpen(false);
+              await onCaseUpdated?.(res.primaryCase);
+              await onConflictResolved?.(res);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

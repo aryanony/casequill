@@ -2,6 +2,12 @@ export { SaveStateIndicator, type SaveStateIndicatorProps } from './SaveStateInd
 export { FactStateSelector, type FactStateSelectorProps } from './FactStateSelector.tsx';
 export { DeIdConfirmModal, type DeIdConfirmModalProps } from './DeIdConfirmModal.tsx';
 export {
+  CaseQuillBrandMark,
+  type BrandMarkSize,
+  type BrandMarkVariant,
+  type CaseQuillBrandMarkProps,
+} from './BrandMark.tsx';
+export {
   CaseQuillIllustration,
   type IllustrationName,
   type IllustrationProps,
@@ -28,3 +34,76 @@ export {
   type StatusBadgeProps,
   type WorkflowStepItem,
 } from './DesignSystem.tsx';
+export {
+  MultiSelectDropdown,
+  ProgressStepper,
+  RadioGroup,
+  RangeSlider,
+  SelectDropdown,
+  ToggleSwitch,
+  type MultiSelectDropdownProps,
+  type ProgressStepperProps,
+  type RadioGroupOption,
+  type RadioGroupProps,
+  type RangeSliderProps,
+  type SelectDropdownProps,
+  type SelectOption,
+  type ToggleSwitchProps,
+} from './FormControls.tsx';
+export {
+  AppInitLoader,
+  CaseQuillSplashScreen,
+  CaseQuillWorkflowSvg,
+  OfflineReconnectIndicator,
+  RouteProgressBar,
+  SuccessCheckBadge,
+  SyncSpinIcon,
+  markInitialSplashSeen,
+  shouldShowInitialSplash,
+  type CaseQuillSplashScreenProps,
+} from './SplashAndLoaders.tsx';
+export {
+  HAPTIC_PATTERNS_MS,
+  clampSliderValue,
+  computeDropdownPlacement,
+  computeSliderPercent,
+  detectHapticCapability,
+  evaluateHapticDispatch,
+  inspectHapticCapabilityFromSignals,
+  resetHapticThrottleForTests,
+  triggerPlatformHaptic,
+  type DropdownGeometryInput,
+  type DropdownPlacement,
+  type HapticCapabilityMode,
+  type HapticCapabilityReport,
+  type HapticDispatchEvaluationInput,
+  type HapticDispatchResult,
+  type HapticEventType,
+} from './haptics.ts';
+export {
+  ALL_NOTIFICATION_CATEGORIES,
+  CASEQUILL_MOTION_TOKENS,
+  NOTIFICATION_CATEGORY_META,
+  PRIORITY_BADGE_CLASSES,
+  PRIORITY_WEIGHT,
+  SUBSCRIPTION_STATE_META,
+  resolveEffectiveReducedMotion,
+  type MotionPreferenceMode,
+  type MotionSystemTokens,
+  type NotificationCategory,
+  type NotificationIconKey,
+  type NotificationPriority,
+  type SemanticCategoryMeta,
+  type SoundCueKey,
+  type SubscriptionUiState,
+} from './semantic-tokens.ts';
+export {
+  FloatingToastBanner,
+  NotificationCategoryBadge,
+  NotificationIcon,
+  NotificationInboxDrawer,
+  type FloatingToastProps,
+  type NotificationInboxDrawerProps,
+  type NotificationInboxViewItem,
+} from './NotificationSystem.tsx';
+

@@ -14,6 +14,13 @@
  * - Never silently deletes, overwrites, submits, or shares clinical data via any gesture or shortcut.
  */
 
+import {
+  resolveEffectiveReducedMotion,
+  triggerPlatformHaptic,
+  type HapticEventType,
+  type MotionPreferenceMode,
+} from '@casequill/ui';
+
 export type InteractionPlatform =
   | 'mac'
   | 'windows'
@@ -240,6 +247,7 @@ export const RESERVED_BROWSER_COMBOS: ReadonlySet<string> = new Set([
 export interface InteractionPreferences {
   hintsEnabled: boolean;
   hapticsEnabled: boolean;
+  reducedMotionMode?: MotionPreferenceMode;
   dismissedHints: string[];
   customBindings: Partial<Record<ShortcutActionId, string>>;
 }
@@ -249,9 +257,23 @@ const PREFS_STORAGE_KEY = 'casequill_interaction_prefs_v1';
 export const DEFAULT_INTERACTION_PREFERENCES: InteractionPreferences = {
   hintsEnabled: true,
   hapticsEnabled: true,
+  reducedMotionMode: 'system',
   dismissedHints: [],
   customBindings: {},
 };
+
+export function applyMotionPreferenceToDocument(mode: MotionPreferenceMode = 'system'): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const osPrefersReduced =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const effectiveReduced = resolveEffectiveReducedMotion(mode, osPrefersReduced);
+
+  root.classList.toggle('cq-reduced-motion', effectiveReduced);
+  root.classList.toggle('cq-motion-force-standard', mode === 'no-preference');
+}
 
 export interface DetectionSignals {
   userAgent?: string;
@@ -348,9 +370,14 @@ export function readInteractionPreferences(): InteractionPreferences {
     const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_INTERACTION_PREFERENCES };
     const parsed = JSON.parse(raw) as Partial<InteractionPreferences>;
+    const reducedMotionMode: MotionPreferenceMode =
+      parsed.reducedMotionMode === 'reduce' || parsed.reducedMotionMode === 'no-preference'
+        ? parsed.reducedMotionMode
+        : 'system';
     return {
       hintsEnabled: typeof parsed.hintsEnabled === 'boolean' ? parsed.hintsEnabled : true,
       hapticsEnabled: typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : true,
+      reducedMotionMode,
       dismissedHints: Array.isArray(parsed.dismissedHints)
         ? parsed.dismissedHints.filter((x): x is string => typeof x === 'string')
         : [],
@@ -371,10 +398,12 @@ export function saveInteractionPreferences(
   const next: InteractionPreferences = {
     hintsEnabled: patch.hintsEnabled ?? current.hintsEnabled,
     hapticsEnabled: patch.hapticsEnabled ?? current.hapticsEnabled,
+    reducedMotionMode: patch.reducedMotionMode ?? current.reducedMotionMode ?? 'system',
     dismissedHints: patch.dismissedHints ?? current.dismissedHints,
     customBindings: patch.customBindings ?? current.customBindings,
   };
   if (typeof window !== 'undefined') {
+    applyMotionPreferenceToDocument(next.reducedMotionMode);
     try {
       window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('casequill:interaction-prefs-changed', { detail: next }));
@@ -398,22 +427,19 @@ export function isHintVisible(hintId: string, prefs: InteractionPreferences): bo
 }
 
 /**
- * Triggers gentle haptic feedback ONLY when supported, enabled by user, and reduced-motion is off.
+ * Triggers gentle haptic feedback ONLY when supported (e.g. Android), enabled by user,
+ * and reduced-motion is off. Never fakes vibration on iOS Safari or desktop browsers.
  */
 export function triggerHapticFeedback(
-  kind: 'light' | 'medium' | 'success',
+  kind: HapticEventType = 'light',
   prefs?: InteractionPreferences,
 ): boolean {
   const resolved = prefs ?? readInteractionPreferences();
-  if (!resolved.hapticsEnabled) return false;
-  const caps = detectCurrentPlatformCapabilities();
-  if (!caps.supportsVibration || caps.prefersReducedMotion) return false;
-  try {
-    const pattern = kind === 'light' ? 10 : kind === 'medium' ? 18 : [12, 30, 16];
-    return navigator.vibrate(pattern);
-  } catch {
-    return false;
-  }
+  const result = triggerPlatformHaptic(kind, {
+    hapticsEnabled: resolved.hapticsEnabled,
+    reducedMotionMode: resolved.reducedMotionMode,
+  });
+  return result.firedHardwareHaptic;
 }
 
 /**

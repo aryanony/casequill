@@ -24,6 +24,11 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
+          // Keep prompt/design chat attachments out of production dist/
+          const distPromptUploads = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(distPromptUploads)) {
+            fs.rmSync(distPromptUploads, { recursive: true, force: true });
+          }
         },
       },
     ],
@@ -58,6 +63,9 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/lucide-react')) {
               return 'vendor-icons';
+            }
+            if (id.includes('packages/templates/')) {
+              return 'pkg-templates';
             }
             return undefined;
           },

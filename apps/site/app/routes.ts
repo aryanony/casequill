@@ -97,6 +97,7 @@ export function buildNextRouteMetadata(path: string) {
           url: spec.ogImage,
           width: 1200,
           height: 630,
+          type: spec.ogImage.endsWith('.jpg') ? 'image/jpeg' : 'image/png',
           alt: spec.title,
         },
       ],

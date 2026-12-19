@@ -142,7 +142,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         <div
           role="listbox"
           aria-label="Available commands"
-          className="space-y-4 max-h-[54dvh] overflow-y-auto pr-0.5"
+          className="cq-scroller-glass space-y-4 max-h-[54dvh] overflow-y-auto pr-1"
         >
           {grouped.length === 0 ? (
             <div className="py-8 text-center text-sm text-[#526571] dark:text-[#A3B4BE]">
@@ -174,10 +174,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       data-testid={`command-item-${item.id}`}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => runItem(item)}
-                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-3 transition-colors ${
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-3 transition-all ${
                         isActive
-                          ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/70 text-[#084E4A] dark:text-[#D2F2EE]'
-                          : 'text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33]'
+                          ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E4F6FA] dark:from-[#0C4646]/80 dark:to-[#0E3A4F]/75 text-[#084E4A] dark:text-[#D2F2EE] border border-[#0EA5A0]/35 dark:border-[#2DD4BF]/35 shadow-[0_2px_12px_-4px_rgba(14,165,160,0.35)]'
+                          : 'border border-transparent text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -190,12 +190,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {shortcutText && !caps.isCoarsePointer && (
-                          <kbd className="px-2 py-0.5 rounded-md border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#0B171D] font-mono-code text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE]">
+                          <kbd className="cq-keycap px-2 py-0.5 rounded-md font-mono-code text-[11px] font-semibold text-[#172B36] dark:text-[#D2F2EE]">
                             {shortcutText}
                           </kbd>
                         )}
                         {isActive && (
-                          <CornerDownLeft className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+                          <CornerDownLeft className="w-3.5 h-3.5 text-[#0EA5A0] dark:text-[#5EEAD4]" aria-hidden="true" />
                         )}
                       </div>
                     </button>

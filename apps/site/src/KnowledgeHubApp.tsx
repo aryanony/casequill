@@ -17,7 +17,13 @@ import {
   WifiOff,
   XCircle,
 } from 'lucide-react';
-import { CaseQuillIllustration, type IllustrationName } from '@casequill/ui';
+import {
+  CaseQuillBrandMark,
+  CaseQuillIllustration,
+  SelectDropdown,
+  StatusBadge,
+  type IllustrationName,
+} from '@casequill/ui';
 import {
   DeterministicPipelineDiagram,
   NineFactStatesDiagram,
@@ -419,11 +425,9 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#112028]/95 backdrop-blur-xs border-b border-[#DFE7E7] dark:border-[#263B46]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] font-headline font-bold text-sm flex items-center justify-center shrink-0">
-              CQ
-            </div>
-            <div className="min-w-0">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <CaseQuillBrandMark variant="mark" size="sm" decorative />
+            <div className="flex-1 min-w-0">
               <div className="font-headline font-bold text-sm sm:text-base leading-none truncate">
                 CaseQuill Visual Knowledge Hub
               </div>
@@ -455,18 +459,16 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Visual Hero + Instant Search + Role Learning Paths */}
         <section className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <span className="inline-block px-2.5 py-0.5 rounded bg-[#E6F3F1] dark:bg-[#084E4A] text-[11px] font-bold text-[#084E4A] dark:text-[#D2F2EE]">
-                Visual-First Public Documentation
-              </span>
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div className="flex-1 min-w-0 space-y-2 max-w-2xl">
+              <StatusBadge status="info" label="Visual-First Public Documentation" />
               <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Learn CaseQuill in 30 seconds — or dive deep when you need reference detail.
               </h1>
             </div>
 
             {/* Public vs Internal Documentation Boundary Notice */}
-            <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] px-3.5 py-2.5 text-xs text-[#526571] dark:text-[#A3B4BE] max-w-xs flex items-start gap-2">
+            <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] px-3.5 py-2.5 text-xs text-[#526571] dark:text-[#A3B4BE] lg:max-w-xs shrink-0 flex items-start gap-2">
               <Lock className="w-4 h-4 text-[#0F6B66] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 <strong>Public Boundary:</strong> Internal admin runbooks, security internals, and
@@ -526,26 +528,25 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
           </div>
         </section>
 
-        {/* Main 2-Column Visual Hub */}
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
+        {/* Main 2-Column Visual Hub (Golden Ratio 1 : 1.618) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1.618fr)] gap-7 items-start">
           {/* Left Rail: Categories & Articles */}
-          <aside className="lg:col-span-4 space-y-4">
+          <aside className="min-w-0 space-y-4">
             <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 space-y-3">
               <label htmlFor="docs-category-select" className="block text-xs font-bold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
                 Browse 15 Knowledge Categories
               </label>
-              <select
+              <SelectDropdown
                 id="docs-category-select"
+                testId="docs-category-select"
+                ariaLabel="Browse 15 Knowledge Categories"
+                searchable
+                size="sm"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full min-h-[40px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold"
-              >
-                {DOC_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedCategory}
+                className="w-full"
+                options={DOC_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              />
 
               <nav aria-label="Knowledge Hub articles" className="space-y-1.5 pt-1">
                 {filteredArticles.map((article) => {
@@ -598,9 +599,9 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
           </aside>
 
           {/* Right Pane: 3-Layer Article Viewer */}
-          <article className="lg:col-span-8 rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-6">
+          <article className="min-w-0 rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-6">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFE7E7] dark:border-[#263B46] pb-5">
-              <div className="space-y-2 min-w-0">
+              <div className="flex-1 min-w-0 max-w-prose space-y-2">
                 <p className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]">
                   {activeArticle.category} · {activeArticle.approvalStatus} · LearningResource · Gate 0 Zero-AI ·{' '}
                   <span className="text-[#526571] dark:text-[#A3B4BE]">
@@ -627,11 +628,11 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
                 {activeArticle.layer1Summary}
               </p>
               {renderDiagram(activeArticle.diagram)}
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-3 gap-3 items-stretch">
                 {activeArticle.layer1Takeaways.map((tip) => (
                   <div
                     key={tip}
-                    className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs text-[#364954] dark:text-[#CBD7DD] leading-relaxed"
+                    className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs text-[#364954] dark:text-[#CBD7DD] leading-relaxed h-full"
                   >
                     {tip}
                   </div>
@@ -655,7 +656,7 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
                     <span className="w-6 h-6 rounded-full bg-[#0F6B66] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {index + 1}
                     </span>
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <div className="text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                         {s.step}
                       </div>
@@ -668,7 +669,7 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
               </ol>
 
               {/* Do / Don't Cards */}
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-4 items-stretch">
                 <div className="rounded-2xl bg-[#ECFDF5] dark:bg-[#064E3B]/30 border border-[#059669]/30 p-4 space-y-2">
                   <div className="text-xs font-bold uppercase text-[#065F46] dark:text-[#6EE7B7] flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
