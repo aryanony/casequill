@@ -1,0 +1,455 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseQuill — Capture once. Present with confidence.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-teal': '#0F6B66',
+        'dark-teal': '#084E4A',
+        'teal-tint': '#E6F3F1',
+        'ink': '#172B36',
+        'ink-secondary': '#526571',
+        'warm-paper': '#FCFAF5',
+        'cool-surface': '#EEF3F4',
+        'border-subtle': '#DFE7E7',
+        'calm-green': '#23856D',
+        'soft-green': '#E7F4EC',
+        'amber-attention': '#A86B16',
+        'soft-amber': '#FFF4DF',
+        'clinical-error': '#B64A42',
+        'soft-error': '#FCEDEA',
+        'info-blue': '#356F9D',
+        'soft-info': '#EAF2F9',
+        'light-primary': '#0F6B66',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F3F1',
+        'light-on-primary-container': '#084E4A',
+        'light-secondary': '#23856D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F4EC',
+        'light-on-secondary-container': '#0E4B3B',
+        'light-tertiary': '#356F9D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EAF2F9',
+        'light-on-tertiary-container': '#1E4768',
+        'light-warning': '#A86B16',
+        'light-on-warning': '#0A0A0A',
+        'light-warning-container': '#FFF4DF',
+        'light-on-warning-container': '#6B4208',
+        'light-error': '#B64A42',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FCEDEA',
+        'light-on-error-container': '#7A2822',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#172B36',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#172B36',
+        'light-surface-paper': '#FCFAF5',
+        'light-on-surface-paper': '#172B36',
+        'light-surface-container-low': '#F7F9F8',
+        'light-surface-container': '#EEF3F4',
+        'light-surface-container-high': '#E6F3F1',
+        'light-on-surface-variant': '#526571',
+        'light-outline': '#7A8C96',
+        'light-outline-variant': '#DFE7E7',
+        'dark-primary': '#72C8C0',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#084E4A',
+        'dark-on-primary-container': '#D2F2EE',
+        'dark-secondary': '#7DD7BB',
+        'dark-on-secondary': '#00382B',
+        'dark-secondary-container': '#0E4B3B',
+        'dark-on-secondary-container': '#C8F5E6',
+        'dark-tertiary': '#8CC2ED',
+        'dark-on-tertiary': '#0D3452',
+        'dark-tertiary-container': '#1E4768',
+        'dark-on-tertiary-container': '#D6EBFA',
+        'dark-warning': '#F0B865',
+        'dark-on-warning': '#422700',
+        'dark-warning-container': '#5C3804',
+        'dark-on-warning-container': '#FFF4DF',
+        'dark-error': '#F29D96',
+        'dark-on-error': '#541814',
+        'dark-error-container': '#7A2822',
+        'dark-on-error-container': '#FCEDEA',
+        'dark-background': '#0B171D',
+        'dark-on-background': '#E2ECEF',
+        'dark-surface': '#112028',
+        'dark-on-surface': '#E2ECEF',
+        'dark-surface-paper': '#16262F',
+        'dark-on-surface-paper': '#E2ECEF',
+        'dark-surface-container-low': '#112028',
+        'dark-surface-container': '#182A33',
+        'dark-surface-container-high': '#203540',
+        'dark-on-surface-variant': '#A3B4BE',
+        'dark-outline': '#667A85',
+        'dark-outline-variant': '#263B46',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin-mobile': '16px',
+        'page-margin-desktop': '32px',
+        'touch-min': '44px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'presentation': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'presentation-lg': ['24px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Site Navigation -->
+    <header class="bg-light-surface border-b border-light-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop min-h-[68px] flex items-center justify-between gap-gutter-lg">
+        <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+          <span class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">clinical_notes</span>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">CaseQuill</span>
+        </a>
+
+        <nav aria-label="Primary site navigation" class="hidden md:flex items-center gap-gutter-xl">
+          <a href="#how-it-works" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change" data-design-text-token="label-md">How it works</a>
+          <a href="#templates" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change" data-design-text-token="label-md">Templates</a>
+          <a href="#safety" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change" data-design-text-token="label-md">Safety &amp; privacy</a>
+          <a href="#faq" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change" data-design-text-token="label-md">FAQ</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="#sample" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="hidden sm:inline-flex items-center justify-center min-h-touch-min px-gutter-lg rounded text-light-primary hover:bg-light-primary-container transition-colors duration-state-change">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Sign in</span>
+          </a>
+          <a href="#get-started" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center min-h-touch-min px-gutter-lg rounded bg-light-primary text-light-on-primary hover:bg-dark-teal transition-colors duration-state-change">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Get started</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+
+      <!-- Hero Section -->
+      <section class="bg-gradient-to-b from-light-surface to-light-background border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop py-section md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+            <span class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container border border-light-outline-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">smartphone</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Mobile-first clinical learning workspace • Free early access</span>
+            </span>
+
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
+              Capture once. Present with confidence.
+            </h1>
+
+            <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-lg">
+              CaseQuill helps MBBS students and interns organise ward cases on their phone, spot missing history or examination findings, and prepare clean case sheets, ISBAR handovers, and timed viva presentations—offline and without patient identifiers.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+              <a href="#sample" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm min-h-touch-min px-gutter-xl py-gutter-md rounded bg-light-primary text-light-on-primary hover:bg-dark-teal transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Explore sample case</span>
+              </a>
+
+              <a href="#get-started" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-touch-min px-gutter-xl py-gutter-md rounded bg-light-surface text-light-primary border border-light-outline-variant hover:bg-light-primary-container transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Get started</span>
+              </a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-sm text-light-on-surface-variant">
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">wifi_off</span>
+                Works offline on ward rounds
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">shield</span>
+                No patient identifiers
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">verified_user</span>
+                Deterministic—no AI required
+              </span>
+            </div>
+          </div>
+
+          <!-- Real Product Mobile Preview -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="w-full max-w-[360px] bg-light-surface border-2 border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md shadow-sm">
+              <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-mono text-mono-md text-light-on-primary-container bg-light-primary-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-md">CQ-4829-M</span>
+                  <span class="font-label text-label-sm text-light-on-secondary-container bg-light-secondary-container px-gutter-sm py-gutter-xs rounded-full" data-design-text-token="label-sm">SYNTHETIC</span>
+                </div>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px] text-light-secondary" aria-hidden="true">smartphone</span>
+                  Saved on phone
+                </span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Medicine Long Case: Dyspnoea</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Presentation readiness: 8 of 10 sections entered</p>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div class="h-full w-4/5 bg-light-secondary rounded-full"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm bg-light-surface-paper border border-light-outline-variant rounded p-gutter-md">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">General Examination</span>
+                  <span class="font-label text-label-sm text-light-on-warning-container bg-light-warning-container px-gutter-sm py-gutter-xs rounded-full" data-design-text-token="label-sm">2 not examined</span>
+                </div>
+                <div class="grid grid-cols-2 gap-gutter-xs">
+                  <div class="flex items-center justify-between bg-light-surface px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant">
+                    <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Pallor</span>
+                    <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Present</span>
+                  </div>
+                  <div class="flex items-center justify-between bg-light-surface px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant">
+                    <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Icterus</span>
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Negative</span>
+                  </div>
+                  <div class="flex items-center justify-between bg-light-surface px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant">
+                    <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Cyanosis</span>
+                    <span class="font-label text-label-sm text-light-on-warning-container" data-design-text-token="label-sm">Not exam.</span>
+                  </div>
+                  <div class="flex items-center justify-between bg-light-surface px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant">
+                    <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Oedema</span>
+                    <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Present</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <div class="flex items-center justify-center gap-gutter-xs py-gutter-sm px-gutter-md rounded bg-light-primary text-light-on-primary">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">7-min Present</span>
+                </div>
+                <div class="flex items-center justify-center gap-gutter-xs py-gutter-sm px-gutter-md rounded bg-light-surface-container text-light-on-surface border border-light-outline-variant">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">assignment</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">ISBAR Draft</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section id="how-it-works" class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop py-section md:py-16">
+        <div class="max-w-2xl mb-gutter-xl">
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface mb-gutter-sm" data-design-text-token="headline-lg">
+            Built around how clinical postings actually work
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            Capture once at the bedside, review what is missing before your practical, and present cleanly without rewriting notes at midnight.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <span class="w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span>
+            </span>
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">1. Capture fast</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Use a 90-second intern quick note or a guided General Medicine long or short case.</p>
+          </article>
+
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <span class="w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+            </span>
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">2. Spot real gaps</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Blank fields stay &#34;Not entered&#34; or &#34;Not examined&#34;—never silently turned into normal findings.</p>
+          </article>
+
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <span class="w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            </span>
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">3. Compose cleanly</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Generate a deterministic case sheet and source-faithful ISBAR handover without AI.</p>
+          </article>
+
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm h-full">
+            <span class="w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timer</span>
+            </span>
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">4. Present &amp; export</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Switch to Study mode for 3-, 7-, or 15-minute timers, 30-second cue cards, and print export.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- MBBS Students & Interns + Templates -->
+      <section id="templates" class="bg-light-surface border-y border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop py-section md:py-16 grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+          <div class="bg-light-surface-paper border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+            <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">FOR MBBS STUDENTS</span>
+            <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Structured for long cases, short cases &amp; vivas</h3>
+            <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">Clinician-reviewed General Medicine long &amp; short case templates.</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">&#34;Why we ask&#34; explanations for every history and exam section.</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">30-second viva cue card showing only your entered positive and negative findings.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+            <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">FOR INTERNS / CRRI</span>
+            <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Fast bedside capture &amp; source-only ISBAR</h3>
+            <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">90-second quick note: complaint, duration, measured vitals, brief note, save.</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">Transparent offline save states (&#34;Saved on this phone&#34; vs &#34;Synced&#34;).</span>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-md">One-tap ISBAR copy with de-identification check before sharing.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Safety & Limitations -->
+      <section id="safety" class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop py-section md:py-16">
+        <div class="bg-light-tertiary-container border border-light-tertiary/25 rounded-md p-gutter-xl flex flex-col md:flex-row gap-gutter-xl items-start">
+          <div class="w-12 h-12 rounded-md bg-light-surface text-light-tertiary inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[26px]" aria-hidden="true">verified_user</span>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-md text-light-on-tertiary-container" data-design-text-token="headline-md">
+              Clear clinical safety &amp; privacy boundaries
+            </h2>
+            <p class="font-body text-body-md text-light-on-tertiary-container max-w-prose" data-design-text-token="body-md">
+              CaseQuill is a learning, documentation, and presentation tool—not a diagnostic system, treatment advisor, or hospital EMR. It never invents diagnoses, never prescribes treatment, and never requires patient names, phone numbers, hospital numbers, or ABHA IDs. Optional AI wording polish, when enabled in a future release, always requires your explicit review.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="max-w-4xl mx-auto px-gutter-lg md:px-page-margin-desktop pb-section md:pb-16">
+        <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface mb-gutter-lg" data-design-text-token="headline-lg">Frequently asked questions</h2>
+        <div class="flex flex-col gap-gutter-md">
+          <details class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg" open>
+            <summary class="font-title text-title-md text-light-on-surface cursor-pointer list-none flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="title-md">Does CaseQuill work offline in hospital wards?</span>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </summary>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-sm" data-design-text-token="body-md">
+              Yes. Drafts save immediately to your phone&#39;s local storage (&#34;Saved on this phone&#34;) and sync automatically when connectivity returns.
+            </p>
+          </details>
+
+          <details class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg">
+            <summary class="font-title text-title-md text-light-on-surface cursor-pointer list-none flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="title-md">Can my college or faculty read my private cases?</span>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </summary>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-sm" data-design-text-token="body-md">
+              No. Your case library is private to your account. Faculty or administrators cannot browse your notes unless you explicitly export or share a snapshot.
+            </p>
+          </details>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light-surface border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-lg md:px-page-margin-desktop py-gutter-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">CaseQuill</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Clinical case documentation &amp; learning workspace.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="#privacy" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Privacy</a>
+          <a href="#terms" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Terms</a>
+          <a href="#security" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Security</a>
+          <a href="#contact" class="font-label text-label-md text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-md">Contact</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

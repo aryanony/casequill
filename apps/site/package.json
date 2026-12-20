@@ -1,0 +1,18 @@
+{
+  "name": "@casequill/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001"
+  },
+  "dependencies": {
+    "@casequill/config": "workspace:*",
+    "@casequill/i18n": "workspace:*",
+    "@casequill/schemas": "workspace:*",
+    "@casequill/templates": "workspace:*",
+    "@casequill/ui": "workspace:*"
+  }
+}

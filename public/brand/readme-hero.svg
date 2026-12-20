@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" role="img" aria-labelledby="title desc">
+  <title id="title">CaseQuill — Offline-First Clinical Documentation, Learning &amp; Presentation Workspace</title>
+  <desc>Deep Clinical Teal banner showcasing CaseQuill core metrics: 9 specialties, 13 templates, 151 structured fields, Gate 0 zero-AI clinical lock, and combined Vercel and Supabase deployment readiness.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#063936"/>
+      <stop offset="52%" stop-color="#0F6B66"/>
+      <stop offset="100%" stop-color="#0B4F55"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7EE2D7"/>
+      <stop offset="100%" stop-color="#F6D58E"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base container -->
+  <rect width="1280" height="380" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="24" fill="url(#grid)"/>
+
+  <!-- Ambient glows -->
+  <circle cx="1090" cy="80" r="220" fill="#7EE2D7" fill-opacity="0.10"/>
+  <circle cx="180" cy="360" r="210" fill="#F6D58E" fill-opacity="0.07"/>
+
+  <!-- Decorative clinical sheet cards (right side) -->
+  <g transform="translate(868, 48)">
+    <!-- Back card -->
+    <rect x="34" y="20" width="310" height="240" rx="18" fill="#042927" fill-opacity="0.45" stroke="#7EE2D7" stroke-opacity="0.22" stroke-width="1.2"/>
+    <!-- Front glass card -->
+    <rect x="0" y="0" width="326" height="248" rx="18" fill="url(#cardGrad)" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.2"/>
+    <rect x="24" y="24" width="110" height="10" rx="5" fill="#7EE2D7" fill-opacity="0.85"/>
+    <rect x="24" y="44" width="180" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.45"/>
+
+    <!-- Fact state rows -->
+    <g transform="translate(24, 74)">
+      <rect width="278" height="34" rx="9" fill="#042927" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <circle cx="18" cy="17" r="5" fill="#6EE7B7"/>
+      <rect x="32" y="13" width="122" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.82"/>
+      <rect x="202" y="11" width="60" height="12" rx="6" fill="#10B981" fill-opacity="0.28"/>
+      <text x="232" y="20" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" fill="#A7F3D0">VERIFIED</text>
+    </g>
+
+    <g transform="translate(24, 118)">
+      <rect width="278" height="34" rx="9" fill="#042927" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <circle cx="18" cy="17" r="5" fill="#FCD34D"/>
+      <rect x="32" y="13" width="144" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.72"/>
+      <rect x="192" y="11" width="70" height="12" rx="6" fill="#F59E0B" fill-opacity="0.28"/>
+      <text x="227" y="20" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" fill="#FDE68A">UNEXAMINED</text>
+    </g>
+
+    <g transform="translate(24, 162)">
+      <rect width="278" height="34" rx="9" fill="#042927" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <circle cx="18" cy="17" r="5" fill="#7EE2D7"/>
+      <rect x="32" y="13" width="106" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.72"/>
+      <rect x="196" y="11" width="66" height="12" rx="6" fill="#7EE2D7" fill-opacity="0.22"/>
+      <text x="229" y="20" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" fill="#CCFBF1">NEGATIVE</text>
+    </g>
+
+    <!-- Bottom output strip -->
+    <g transform="translate(24, 210)">
+      <text x="0" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#A7F3D0">CASE SHEET  ·  ISBAR  ·  VIVA  ·  A4 PRINT</text>
+    </g>
+  </g>
+
+  <!-- Brand mark + eyebrow -->
+  <g transform="translate(64, 56)">
+    <rect width="46" height="46" rx="13" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.2"/>
+    <!-- Minimal quill + medical cross mark -->
+    <path d="M23 11v24M11 23h24" stroke="#7EE2D7" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="23" cy="23" r="4" fill="#F6D58E"/>
+
+    <text x="62" y="21" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2" fill="#A8EAE4">OFFLINE-FIRST CLINICAL WORKSPACE</text>
+    <text x="62" y="40" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#D5EBE8">Built for Indian MBBS Students, Interns &amp; Medical Learners</text>
+  </g>
+
+  <!-- Main headline -->
+  <g transform="translate(64, 152)">
+    <text x="0" y="22" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.5" fill="#FFFFFF">CaseQuill</text>
+    <rect x="0" y="42" width="112" height="4" rx="2" fill="url(#accent)"/>
+    <text x="0" y="80" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="#E3F4F2">Structured bedside case capture, deterministic Case Sheets,</text>
+    <text x="0" y="109" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="#C7E4E0">ISBAR handovers, Viva cue cards &amp; A4 print — zero AI guesswork.</text>
+  </g>
+
+  <!-- Status chips -->
+  <g transform="translate(64, 296)">
+    <rect x="0" y="0" width="214" height="34" rx="8" fill="#042927" fill-opacity="0.55" stroke="#7EE2D7" stroke-opacity="0.38"/>
+    <text x="107" y="21" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#A8EAE4">9 Specialties · 13 Templates</text>
+
+    <rect x="228" y="0" width="222" height="34" rx="8" fill="#042927" fill-opacity="0.55" stroke="#F6D58E" stroke-opacity="0.45"/>
+    <text x="339" y="21" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#FDE68A">Gate 0 Zero-AI Clinical Lock</text>
+
+    <rect x="464" y="0" width="224" height="34" rx="8" fill="#042927" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.28"/>
+    <text x="576" y="21" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Vercel + Supabase Ready</text>
+
+    <rect x="702" y="0" width="144" height="34" rx="8" fill="#042927" fill-opacity="0.55" stroke="#7EE2D7" stroke-opacity="0.35"/>
+    <text x="774" y="21" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#CCFBF1">40 Sitemap URLs</text>
+  </g>
+</svg>

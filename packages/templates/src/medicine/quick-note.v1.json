@@ -1,0 +1,93 @@
+{
+  "templateId": "medicine.quick_note",
+  "departmentSlug": "general-medicine",
+  "departmentName": "General Medicine",
+  "slug": "medicine-quick-note",
+  "name": "90-Second Quick Note",
+  "caseType": "quick",
+  "version": 1,
+  "reviewStatus": "review_pending",
+  "reviewNotice": "Draft template — clinical review pending",
+  "authorRole": "Prototype seed from PRD Section 4.3 & Stitch quick note spec",
+  "reviewerRole": null,
+  "reviewDate": null,
+  "sections": [
+    {
+      "id": "quick_essentials",
+      "order": 1,
+      "title": "1. Bedside quick capture",
+      "shortTitle": "Quick capture",
+      "description": "Capture presenting complaint, duration, optional measured vitals, and one brief note. All other details can be added later."
+    }
+  ],
+  "fields": [
+    {
+      "id": "history.presenting_complaints",
+      "label": "Presenting complaint & duration",
+      "helpText": "Enter the chief complaint and duration. Never enter patient names or hospital IDs.",
+      "sectionId": "quick_essentials",
+      "inputType": "complaints_list",
+      "requirement": "required",
+      "applicableFactStates": ["present", "not_entered", "not_asked", "needs_review", "conflicting"],
+      "primaryFactStates": ["present", "not_entered", "not_asked", "needs_review"],
+      "displayOrder": 1,
+      "outputMappings": ["case_sheet", "isbar_situation", "cue_complaints", "presentation"],
+      "sharingSensitivity": "standard"
+    },
+    {
+      "id": "exam.vital_pulse",
+      "label": "Pulse",
+      "placeholder": "Not entered",
+      "sectionId": "quick_essentials",
+      "inputType": "number",
+      "requirement": "optional",
+      "unit": "/min",
+      "applicableFactStates": ["present", "not_entered", "not_examined", "not_available", "needs_review"],
+      "primaryFactStates": ["present", "not_examined", "not_entered", "not_available"],
+      "displayOrder": 2,
+      "outputMappings": ["case_sheet", "isbar_situation", "cue_vitals", "presentation"],
+      "sharingSensitivity": "standard"
+    },
+    {
+      "id": "exam.vital_bp",
+      "label": "Blood pressure (BP)",
+      "placeholder": "e.g., 120/80",
+      "sectionId": "quick_essentials",
+      "inputType": "text",
+      "requirement": "optional",
+      "unit": "mmHg",
+      "applicableFactStates": ["present", "not_entered", "not_examined", "not_available", "needs_review"],
+      "primaryFactStates": ["present", "not_examined", "not_entered", "not_available"],
+      "displayOrder": 3,
+      "outputMappings": ["case_sheet", "isbar_situation", "cue_vitals", "presentation"],
+      "sharingSensitivity": "standard"
+    },
+    {
+      "id": "exam.vital_spo2",
+      "label": "SpO2",
+      "placeholder": "Not entered",
+      "sectionId": "quick_essentials",
+      "inputType": "number",
+      "requirement": "optional",
+      "unit": "%",
+      "applicableFactStates": ["present", "not_entered", "not_examined", "not_available", "needs_review"],
+      "primaryFactStates": ["present", "not_examined", "not_entered", "not_available"],
+      "displayOrder": 4,
+      "outputMappings": ["case_sheet", "isbar_situation", "cue_vitals", "presentation"],
+      "sharingSensitivity": "standard"
+    },
+    {
+      "id": "history.hpi_course",
+      "label": "Brief bedside note",
+      "placeholder": "Key bedside observations and context (no patient identifiers)...",
+      "sectionId": "quick_essentials",
+      "inputType": "textarea",
+      "requirement": "optional",
+      "applicableFactStates": ["present", "not_entered", "not_asked", "needs_review", "conflicting"],
+      "primaryFactStates": ["present", "not_entered", "not_asked", "needs_review"],
+      "displayOrder": 5,
+      "outputMappings": ["case_sheet", "isbar_situation", "presentation"],
+      "sharingSensitivity": "standard"
+    }
+  ]
+}

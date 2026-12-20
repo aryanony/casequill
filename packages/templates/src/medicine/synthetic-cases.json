@@ -1,0 +1,313 @@
+[
+  {
+    "id": "synthetic-medicine-long-v1",
+    "caseRef": "CQ-SYN1-M",
+    "title": "Exertional dyspnoea & bilateral pedal oedema (Synthetic sample)",
+    "templateId": "medicine.long_case",
+    "templateVersion": 1,
+    "caseType": "long",
+    "status": "in_progress",
+    "saveState": "saved_on_phone",
+    "isSyntheticSample": true,
+    "derivedFromSampleId": null,
+    "localRevision": 1,
+    "serverVersion": 0,
+    "openedCaseSheet": false,
+    "acknowledgedMissingInfo": false,
+    "exportedOrCopied": false,
+    "createdAt": "2026-12-15T08:00:00.000Z",
+    "updatedAt": "2026-12-15T08:30:00.000Z",
+    "facts": {
+      "history.presenting_complaints": {
+        "fieldId": "history.presenting_complaints",
+        "factState": "present",
+        "value": [
+          { "id": "c1", "complaint": "Breathlessness on exertion", "duration": "14 days" },
+          { "id": "c2", "complaint": "Swelling of both feet", "duration": "7 days" }
+        ],
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:10:00.000Z"
+      },
+      "history.hpi_course": {
+        "fieldId": "history.hpi_course",
+        "factState": "present",
+        "value": "Started as NYHA Class II exertional dyspnoea 14 days ago and progressed to Class III over the past 4 days. Accompanied by bilateral pitting pedal oedema for 7 days.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:12:00.000Z"
+      },
+      "history.hpi_orthopnoea": {
+        "fieldId": "history.hpi_orthopnoea",
+        "factState": "present",
+        "value": "Present",
+        "detailNote": "Uses 2 pillows at night",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:12:00.000Z"
+      },
+      "history.hpi_chest_pain": {
+        "fieldId": "history.hpi_chest_pain",
+        "factState": "negative",
+        "value": "Negative",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:13:00.000Z"
+      },
+      "history.past_history": {
+        "fieldId": "history.past_history",
+        "factState": "present",
+        "value": "History of childhood rheumatic fever at age 11.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:14:00.000Z"
+      },
+      "history.personal_family_history": {
+        "fieldId": "history.personal_family_history",
+        "factState": "present",
+        "value": "Non-smoker, mixed diet. No similar cardiac illness reported in family.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:15:00.000Z"
+      },
+      "history.medication_history": {
+        "fieldId": "history.medication_history",
+        "factState": "not_available",
+        "value": null,
+        "detailNote": "Previous prescription slip not with attendant",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:16:00.000Z"
+      },
+      "history.allergy_history": {
+        "fieldId": "history.allergy_history",
+        "factState": "negative",
+        "value": "No known drug allergies reported",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:16:00.000Z"
+      },
+      "exam.vital_pulse": {
+        "fieldId": "exam.vital_pulse",
+        "factState": "present",
+        "value": 96,
+        "unit": "/min",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:18:00.000Z"
+      },
+      "exam.vital_bp": {
+        "fieldId": "exam.vital_bp",
+        "factState": "present",
+        "value": "118/76",
+        "unit": "mmHg",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:18:00.000Z"
+      },
+      "exam.vital_temp": {
+        "fieldId": "exam.vital_temp",
+        "factState": "not_entered",
+        "value": null,
+        "unit": "°F",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:18:00.000Z"
+      },
+      "exam.vital_spo2": {
+        "fieldId": "exam.vital_spo2",
+        "factState": "present",
+        "value": 95,
+        "unit": "%",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:18:00.000Z"
+      },
+      "exam.sign_pallor": {
+        "fieldId": "exam.sign_pallor",
+        "factState": "present",
+        "value": "Present",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:20:00.000Z"
+      },
+      "exam.sign_icterus": {
+        "fieldId": "exam.sign_icterus",
+        "factState": "negative",
+        "value": "Negative",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:20:00.000Z"
+      },
+      "exam.sign_cyanosis": {
+        "fieldId": "exam.sign_cyanosis",
+        "factState": "not_examined",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:20:00.000Z"
+      },
+      "exam.sign_clubbing": {
+        "fieldId": "exam.sign_clubbing",
+        "factState": "not_examined",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:20:00.000Z"
+      },
+      "exam.sign_lymphadenopathy": {
+        "fieldId": "exam.sign_lymphadenopathy",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:20:00.000Z"
+      },
+      "exam.sign_pedal_oedema": {
+        "fieldId": "exam.sign_pedal_oedema",
+        "factState": "present",
+        "value": "Present",
+        "detailNote": "Bilateral pitting oedema up to mid-shin",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:21:00.000Z"
+      },
+      "exam.system_cvs": {
+        "fieldId": "exam.system_cvs",
+        "factState": "present",
+        "value": "Loud S1; mid-diastolic rumbling murmur best heard at apex in left lateral position.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:24:00.000Z"
+      },
+      "exam.system_respiratory": {
+        "fieldId": "exam.system_respiratory",
+        "factState": "present",
+        "value": "Bilateral basal fine crepitations noted on auscultation.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:25:00.000Z"
+      },
+      "investigations.entries": {
+        "fieldId": "investigations.entries",
+        "factState": "present",
+        "value": [
+          {
+            "id": "inv-1",
+            "testName": "Haemoglobin",
+            "resultText": "9.8",
+            "unit": "g/dL",
+            "enteredDate": "15 Dec 2026"
+          }
+        ],
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:27:00.000Z"
+      },
+      "investigations.ecg_cxr_summary": {
+        "fieldId": "investigations.ecg_cxr_summary",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:28:00.000Z"
+      },
+      "assessment.user_assessment": {
+        "fieldId": "assessment.user_assessment",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:29:00.000Z"
+      },
+      "assessment.user_request_plan": {
+        "fieldId": "assessment.user_request_plan",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T08:29:00.000Z"
+      }
+    }
+  },
+  {
+    "id": "synthetic-medicine-short-v1",
+    "caseRef": "CQ-SYN2-S",
+    "title": "Focused abdominal distension & hepatomegaly (Synthetic short case)",
+    "templateId": "medicine.short_case",
+    "templateVersion": 1,
+    "caseType": "short",
+    "status": "in_progress",
+    "saveState": "saved_on_phone",
+    "isSyntheticSample": true,
+    "derivedFromSampleId": null,
+    "localRevision": 1,
+    "serverVersion": 0,
+    "openedCaseSheet": false,
+    "acknowledgedMissingInfo": false,
+    "exportedOrCopied": false,
+    "createdAt": "2026-12-15T09:00:00.000Z",
+    "updatedAt": "2026-12-15T09:20:00.000Z",
+    "facts": {
+      "history.presenting_complaints": {
+        "fieldId": "history.presenting_complaints",
+        "factState": "present",
+        "value": [
+          { "id": "sc1", "complaint": "Progressive abdominal fullness", "duration": "3 weeks" },
+          { "id": "sc2", "complaint": "Dull right upper quadrant discomfort", "duration": "10 days" }
+        ],
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:05:00.000Z"
+      },
+      "history.hpi_course": {
+        "fieldId": "history.hpi_course",
+        "factState": "present",
+        "value": "Gradually progressive abdominal distension over 3 weeks with mild early satiety. No haematemesis or melaena elicited.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:06:00.000Z"
+      },
+      "history.past_history": {
+        "fieldId": "history.past_history",
+        "factState": "not_asked",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:07:00.000Z"
+      },
+      "exam.vital_pulse": {
+        "fieldId": "exam.vital_pulse",
+        "factState": "present",
+        "value": 84,
+        "unit": "/min",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:08:00.000Z"
+      },
+      "exam.vital_bp": {
+        "fieldId": "exam.vital_bp",
+        "factState": "present",
+        "value": "124/78",
+        "unit": "mmHg",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:08:00.000Z"
+      },
+      "exam.sign_pallor": {
+        "fieldId": "exam.sign_pallor",
+        "factState": "negative",
+        "value": "Negative",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:10:00.000Z"
+      },
+      "exam.sign_icterus": {
+        "fieldId": "exam.sign_icterus",
+        "factState": "present",
+        "value": "Present",
+        "detailNote": "Mild scleral icterus noted in daylight",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:10:00.000Z"
+      },
+      "exam.sign_clubbing": {
+        "fieldId": "exam.sign_clubbing",
+        "factState": "not_examined",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:10:00.000Z"
+      },
+      "exam.system_focused": {
+        "fieldId": "exam.system_focused",
+        "factState": "present",
+        "value": "Abdomen uniformly distended with everted umbilicus. Firm liver edge palpable 3 cm below right costal margin; shifting dullness positive.",
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:14:00.000Z"
+      },
+      "assessment.user_assessment": {
+        "fieldId": "assessment.user_assessment",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:15:00.000Z"
+      },
+      "assessment.user_request_plan": {
+        "fieldId": "assessment.user_request_plan",
+        "factState": "not_entered",
+        "value": null,
+        "source": "synthetic_fixture",
+        "updatedAt": "2026-12-15T09:15:00.000Z"
+      }
+    }
+  }
+]

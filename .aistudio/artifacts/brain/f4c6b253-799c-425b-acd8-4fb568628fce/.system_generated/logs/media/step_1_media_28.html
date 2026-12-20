@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System &amp; Error States — CaseQuill</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-teal': '#0F6B66',
+        'dark-teal': '#084E4A',
+        'teal-tint': '#E6F3F1',
+        'ink': '#172B36',
+        'ink-secondary': '#526571',
+        'warm-paper': '#FCFAF5',
+        'cool-surface': '#EEF3F4',
+        'border-subtle': '#DFE7E7',
+        'calm-green': '#23856D',
+        'soft-green': '#E7F4EC',
+        'amber-attention': '#A86B16',
+        'soft-amber': '#FFF4DF',
+        'clinical-error': '#B64A42',
+        'soft-error': '#FCEDEA',
+        'info-blue': '#356F9D',
+        'soft-info': '#EAF2F9',
+        'light-primary': '#0F6B66',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F3F1',
+        'light-on-primary-container': '#084E4A',
+        'light-secondary': '#23856D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F4EC',
+        'light-on-secondary-container': '#0E4B3B',
+        'light-tertiary': '#356F9D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EAF2F9',
+        'light-on-tertiary-container': '#1E4768',
+        'light-warning': '#A86B16',
+        'light-on-warning': '#0A0A0A',
+        'light-warning-container': '#FFF4DF',
+        'light-on-warning-container': '#6B4208',
+        'light-error': '#B64A42',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FCEDEA',
+        'light-on-error-container': '#7A2822',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#172B36',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#172B36',
+        'light-surface-paper': '#FCFAF5',
+        'light-on-surface-paper': '#172B36',
+        'light-surface-container-low': '#F7F9F8',
+        'light-surface-container': '#EEF3F4',
+        'light-surface-container-high': '#E6F3F1',
+        'light-on-surface-variant': '#526571',
+        'light-outline': '#7A8C96',
+        'light-outline-variant': '#DFE7E7',
+        'dark-primary': '#72C8C0',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#084E4A',
+        'dark-on-primary-container': '#D2F2EE',
+        'dark-secondary': '#7DD7BB',
+        'dark-on-secondary': '#00382B',
+        'dark-secondary-container': '#0E4B3B',
+        'dark-on-secondary-container': '#C8F5E6',
+        'dark-tertiary': '#8CC2ED',
+        'dark-on-tertiary': '#0D3452',
+        'dark-tertiary-container': '#1E4768',
+        'dark-on-tertiary-container': '#D6EBFA',
+        'dark-warning': '#F0B865',
+        'dark-on-warning': '#422700',
+        'dark-warning-container': '#5C3804',
+        'dark-on-warning-container': '#FFF4DF',
+        'dark-error': '#F29D96',
+        'dark-on-error': '#541814',
+        'dark-error-container': '#7A2822',
+        'dark-on-error-container': '#FCEDEA',
+        'dark-background': '#0B171D',
+        'dark-on-background': '#E2ECEF',
+        'dark-surface': '#112028',
+        'dark-on-surface': '#E2ECEF',
+        'dark-surface-paper': '#16262F',
+        'dark-on-surface-paper': '#E2ECEF',
+        'dark-surface-container-low': '#112028',
+        'dark-surface-container': '#182A33',
+        'dark-surface-container-high': '#203540',
+        'dark-on-surface-variant': '#A3B4BE',
+        'dark-outline': '#667A85',
+        'dark-outline-variant': '#263B46',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin-mobile': '16px',
+        'page-margin-desktop': '32px',
+        'touch-min': '44px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'presentation': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'presentation-lg': ['24px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-[430px] mx-auto bg-light-background flex flex-col px-page-margin-mobile py-gutter-xl gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-light-primary">SYSTEM &amp; RECOVERY STATES</span>
+      <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Plain-English error &amp; loading states</h1>
+    </header>
+
+    <!-- 404 Not Found -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search_off</span>
+        <h2 class="font-title text-title-md text-light-on-surface">404 — Page not found</h2>
+      </div>
+      <p class="font-body text-body-sm text-light-on-surface-variant">We couldn&#39;t find that page or case link. Your saved cases are still safe in your library.</p>
+      <button type="button" class="self-start min-h-touch-min px-gutter-lg rounded bg-light-primary text-light-on-primary font-label text-label-md">Go to Today</button>
+    </section>
+
+    <!-- 500 Unexpected Error -->
+    <section class="bg-light-error-container/40 border border-light-error/30 rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm text-light-on-error-container">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">error</span>
+        <h2 class="font-title text-title-md">Something went wrong on our end</h2>
+      </div>
+      <p class="font-body text-body-sm text-light-on-error-container">We couldn&#39;t load this view right now. Please try again—any local drafts remain saved on your phone.</p>
+      <button type="button" class="self-start min-h-touch-min px-gutter-lg rounded bg-light-error text-light-on-error font-label text-label-md">Try again</button>
+    </section>
+
+    <!-- Maintenance Mode -->
+    <section class="bg-light-warning-container/60 border border-light-warning/30 rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm text-light-on-warning-container">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">construction</span>
+        <h2 class="font-title text-title-md">Scheduled maintenance</h2>
+      </div>
+      <p class="font-body text-body-sm text-light-on-warning-container">Cloud sync is paused briefly for updates. You can still view and edit your local drafts offline.</p>
+    </section>
+
+    <!-- Skeleton Loading State -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm" aria-label="Loading case preview">
+      <span class="font-label text-label-sm text-light-on-surface-variant">SKELETON LOADING STATE</span>
+      <div class="h-4 w-24 rounded bg-light-surface-container"></div>
+      <div class="h-5 w-3/4 rounded bg-light-surface-container"></div>
+      <div class="h-4 w-1/2 rounded bg-light-surface-container"></div>
+    </section>
+
+  </div>
+
+
+</body></html>

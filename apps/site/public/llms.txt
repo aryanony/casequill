@@ -1,0 +1,30 @@
+# CaseQuill (https://casequill.in)
+> Mobile-first, offline-capable clinical documentation, learning, and presentation workspace for Indian MBBS students and CRRI interns. Built on 9 explicit clinical fact states with zero AI dependency (Gate 0).
+
+## Entity Identity & Intended Scope
+- **Brand Name:** CaseQuill
+- **Primary Audience:** Indian MBBS undergraduate medical students and CRRI interns (postgraduate/doctor workflows are explicitly marked Future).
+- **Core Purpose:** Educational clinical case structuring, deterministic Case Sheet formatting, source-only ISBAR handover drafting, and timed (3 / 7 / 15-minute) viva presentation cue cards.
+- **Strict Non-Diagnostic Boundary:** CaseQuill is NOT an Electronic Health Record (EHR), hospital EMR, diagnostic tool, or prescribing assistant. It never suggests diagnoses or treatment plans.
+- **Gate 0 Zero-AI Architecture:** No AI/LLM model runs inside the clinical workspace. Every output is formatted deterministically from facts explicitly entered by the learner.
+- **Clinical Honesty Rule (9 Fact States):** Blank (`not_entered`) fields NEVER default to "normal" or "NAD". CaseQuill distinguishes `present`, `negative`, `not_entered`, `not_asked`, `not_examined`, `not_available`, `not_applicable`, `needs_review`, and `conflicting`.
+- **Transparent Pre-Launch Status:** General Medicine templates are currently **Draft v1 (clinical review pending)** and legal policies are **Draft v1.0 (pending qualified Indian legal review)**.
+
+## Privacy & Indexing Boundary
+- Public educational pages and guides live on `https://casequill.in` (`index, follow`).
+- Private user clinical drafts live exclusively in local browser IndexedDB / `https://app.casequill.in` (`noindex, nofollow`, disallowed from crawling and AI training).
+- Platform Administration lives separately at `https://admin.casequill.in` (`noindex, nofollow`).
+
+## Primary Public Documentation & Guides
+- [Home & Product Overview](https://casequill.in/): Core capabilities, safety promises, and instant synthetic demo access.
+- [How CaseQuill Works](https://casequill.in/how-it-works): 4-step deterministic bedside workflow from capture to A4 print.
+- [General Medicine Long Case Template (Draft v1)](https://casequill.in/templates/medicine-long-case): Structured history & exam template with synthetic sample CQ-SYN1-M.
+- [General Medicine Short Case Template (Draft v1)](https://casequill.in/templates/medicine-short-case): Rapid bedside examination format with synthetic sample CQ-SYN2-S.
+- [Visual Knowledge Hub](https://casequill.in/docs): Beginner-friendly 3-layer guides and workflow diagrams.
+- [Understanding the 9 Clinical Fact States](https://casequill.in/docs/fact-states): Why Negative is separated from Not Examined and Not Asked.
+- [Deterministic Case Sheet & Source-Only ISBAR](https://casequill.in/docs/case-sheet-and-isbar): How structured outputs preserve honest clinical gaps without AI.
+- [Offline Storage & Conflict-Safe Sync](https://casequill.in/docs/offline-and-sync): Local IndexedDB storage, JSON backups, and conflict-copy preservation.
+- [Install CaseQuill PWA](https://casequill.in/install): iPhone Safari 5-step Add to Home Screen, Android Chrome, and Desktop install instructions.
+- [Clinical Safety & Intended Purpose](https://casequill.in/clinical-safety): Educational boundaries and de-identification checks.
+- [Frequently Asked Questions](https://casequill.in/faq): Direct answers on zero-AI operation, offline storage, privacy, and templates.
+- [Full Machine-Readable Context](https://casequill.in/llms-full.txt): Extended reference guide for answer engines.

@@ -1,0 +1,1930 @@
+# CASEQUILL — STAGE 10: COMPLETE PRODUCT EXPERIENCE, ALL ESSENTIAL SCREENS, VISUAL KNOWLEDGE HUB, DOCUMENTATION & LAUNCH COMPLETENESS
+
+**Project:** CaseQuill  
+**Stage:** 10  
+**Objective:** Complete the entire essential product experience, including public website, private application, admin control centre, system/error screens, policies, sitemap, visual documentation, architecture references, functional specifications, role-based manuals, roadmap and launch information.
+
+This is a continuation of the existing CaseQuill repository.
+
+Do not create a new application or rewrite the existing system.
+
+## 1. Your responsibility
+
+Act as a combined team of:
+
+- Principal Product Architect.
+- Product Manager.
+- Senior UI/UX Designer.
+- Information Architect.
+- Design System Engineer.
+- Technical Writer.
+- Documentation Architect.
+- Full-Stack Engineer.
+- Accessibility Specialist.
+- SEO and Content Architect.
+- QA and Release Engineer.
+
+Your task is to make CaseQuill feel like a complete, professional, well-designed HealthTech product with excellent usability and documentation.
+
+I do not want a product that looks like a collection of disconnected pages.
+
+I want a cohesive product in which:
+
+- Every important user journey has the correct screens.
+- Every screen has a clear purpose.
+- Every action has a real function.
+- Every possible important state has been considered.
+- Every role has appropriate guidance.
+- Every major system component is documented.
+- Every essential public page is accessible.
+- The entire product is easy to understand visually.
+- Users can quickly understand what to do without reading lengthy explanations.
+
+**Most important design requirement: visual-first communication.**
+
+Do not create hundreds of long, boring text documents.
+
+Use diagrams, flowcharts, visual maps, illustrations, icons, cards, timelines, comparison matrices, interactive explanations and concise text wherever appropriate.
+
+---
+
+# PART A — INITIAL PRODUCT COMPLETENESS AUDIT
+
+## 2. Inspect everything already created
+
+Before implementation, inspect:
+
+- Existing PRD and architecture documents.
+- All existing Stitch HTML screens and design specifications.
+- Public website routes.
+- Private application routes.
+- Admin application and its modules.
+- PWA configuration.
+- Authentication and synchronization.
+- Feedback experience.
+- Design tokens and shared components.
+- Legal and privacy documentation.
+- QA and security reports.
+- Existing README and documentation files.
+- Sitemap, robots, metadata and public content.
+- Roadmap and implementation status.
+- Existing navigation and route configuration.
+
+Create a comprehensive inventory.
+
+For each requirement, identify:
+
+- Already implemented and verified.
+- Implemented but incomplete.
+- Missing.
+- Planned for a later phase.
+- Blocked by external credentials.
+- Blocked by clinical/legal/founder approval.
+
+Do not duplicate existing screens.
+
+Do not introduce functionality that contradicts the approved PRD.
+
+Do not mark a feature implemented merely because a corresponding screen exists.
+
+## 3. Establish one product-wide information architecture
+
+Define a single source of truth for:
+
+1. Routes.
+2. Navigation.
+3. User roles.
+4. Permissions.
+5. Features.
+6. Page metadata.
+7. Documentation links.
+8. Public versus private content.
+9. Active versus future modules.
+10. Feature availability and release status.
+
+Use a consistent route registry and shared navigation configuration wherever practical.
+
+Create a visual master sitemap with separate branches for:
+
+- Public website.
+- User application.
+- Admin application.
+- Help and documentation.
+- Legal and trust pages.
+- System and error states.
+
+Also create separate route maps for each application.
+
+No duplicate or conflicting routes.
+
+---
+
+# PART B — COMPLETE PUBLIC WEBSITE
+
+## 4. Public website: essential pages
+
+Inspect existing pages and implement all missing essential pages.
+
+### Main pages
+
+- Home / Landing Page.
+- Product Overview.
+- How CaseQuill Works.
+- Features.
+- Why CaseQuill.
+- For MBBS Students.
+- For Interns / CRRI.
+- Future audiences: PGs, doctors and faculty — clearly labelled as future where not yet supported.
+- Clinical Documentation Workflow.
+- Templates Overview.
+- Medicine Long Case.
+- Medicine Short Case.
+- Synthetic Case Demonstration.
+- Learn / Educational Resources.
+- Installation Guide.
+- FAQ.
+- Help Centre.
+- Contact.
+- About CaseQuill.
+- Product Changelog / What's New.
+- Product Roadmap, with only approved public information.
+- System Status.
+
+### Clinical safety and trust pages
+
+- Clinical Safety.
+- Intended Purpose and Usage Limitations.
+- Responsible Use.
+- Medical Documentation Disclaimer.
+- Privacy.
+- Terms of Service.
+- Acceptable Use.
+- Data Handling and Retention.
+- Cookies / Privacy Preferences, only according to actual technologies used.
+- Security.
+- Accessibility Statement.
+- Security Vulnerability Disclosure.
+- Subprocessor Information, when verified.
+- Contact for Privacy and Security Concerns.
+
+### Product information pages
+
+- Long Case Workflow.
+- Short Case Workflow.
+- Quick Note Workflow.
+- Case Sheet Generation.
+- ISBAR Handover.
+- Presentation and Viva.
+- Offline and Sync.
+- Data Export and Deletion.
+- PWA Installation.
+- Android Installation.
+- iPhone Installation.
+- Desktop Installation.
+
+Do not publish a pricing or payment page implying commercial features that have not been approved or implemented.
+
+Do not make unsupported claims about NMC approval, ABDM integration, clinical certification, legal compliance or hospital-grade use.
+
+---
+
+# PART C — COMPLETE USER APPLICATION SCREEN INVENTORY
+
+## 5. Authentication and account screens
+
+Inspect, complete and test:
+
+- Welcome.
+- Sign In.
+- Google Sign In.
+- Email Magic Link.
+- Link Sent.
+- Link Expired.
+- Invalid Link.
+- Authentication Failed.
+- OAuth Callback.
+- Session Expired.
+- Account Eligibility.
+- Access Restricted.
+- Profile Setup.
+- Preferences.
+- Consent Overview.
+- Logout Confirmation.
+- Account Deletion Request.
+- Account Deleted Confirmation.
+- Authentication Recovery.
+
+Age eligibility remains subject to the approved legal decision. Do not invent eligibility rules.
+
+## 6. Main application screens
+
+### Today
+
+- Today Dashboard.
+- Recently Opened.
+- Continue Case.
+- Quick Note.
+- Create New Case.
+- Template Suggestions.
+- Synthetic Sample.
+- Installation Guidance.
+- Current Sync State.
+- Useful Help.
+
+### Cases
+
+- Cases Overview.
+- All Cases.
+- Search.
+- Filters.
+- Sorting.
+- Empty State.
+- No Search Results.
+- Case Details.
+- Case Actions.
+- Duplicate.
+- Archive.
+- Restore.
+- Delete Confirmation.
+- Conflict Copies.
+- Local Drafts.
+- Synced Cases.
+
+### Case creation
+
+- New Case.
+- Template Selection.
+- Medicine Long Case.
+- Medicine Short Case.
+- Quick Note.
+- Sample Case Clone.
+- De-identification Reminder.
+
+### Case capture
+
+Every required clinical template section must have appropriate capture and review screens.
+
+Verify:
+
+- History and presenting complaints.
+- Relevant examination sections.
+- System examinations.
+- Investigations.
+- User-entered assessment and plan fields, where part of the approved template.
+- Explicit clinical fact states.
+- Conditional sections.
+- Field-level help.
+- Validation.
+- Save status.
+
+Never invent clinical content just to fill a missing screen.
+
+The clinical author and independent reviewer remain responsible for template content approval.
+
+### Review and outputs
+
+- Completeness Review.
+- Conflicting Information Review.
+- Missing Information Review.
+- Case Sheet Preview.
+- Deterministic Case Sheet.
+- ISBAR Review.
+- Presentation Mode.
+- 3-Minute Presentation.
+- 7-Minute Presentation.
+- 15-Minute Presentation.
+- Viva Cue Card.
+- Print Preview.
+- Plain Text Export.
+- WhatsApp Copy.
+- De-identification Confirmation.
+- Export Complete.
+- Clipboard Permission Error.
+
+### Learn and feedback
+
+- Learn Overview.
+- Synthetic Cases Library.
+- Synthetic Case Details.
+- Why We Ask.
+- Learning Guides.
+- Section-Level Feedback.
+- General Feedback.
+- Bug Report.
+- Feature Request.
+- Feedback Submitted.
+- Feedback Submission Failed.
+
+### Account and settings
+
+- Profile.
+- Account Settings.
+- Ward Mode.
+- Study Mode.
+- Dark Mode.
+- Language Preferences.
+- Privacy Settings.
+- Consent Management.
+- Notification Preferences.
+- PWA Installation Guide.
+- Offline and Sync Settings.
+- Storage Information.
+- Export My Data.
+- Delete My Account.
+- Help and Support.
+- About and App Version.
+
+Do not build speculative screens for unsupported future personas as if they are active functionality.
+
+---
+
+# PART D — COMPLETE ADMIN APPLICATION
+
+## 7. Admin Control Centre screen completeness
+
+Inspect the existing admin implementation and ensure all necessary operational pages exist.
+
+### Overview
+
+- Command Centre.
+- Product Usage Overview.
+- System Health.
+- Service Availability.
+- Authentication Health.
+- Database Health.
+- API Health.
+- Sync Health.
+- PWA Health.
+- Environment Overview.
+- Alerts.
+- Incidents.
+
+### Environment management
+
+- Environment Selection.
+- Development.
+- Staging.
+- Production.
+- Environment Configuration.
+- Integration Registry.
+- Credential Status.
+- Connection Tests.
+- Redirect Configuration.
+- CORS Configuration.
+- Environment History.
+
+### Product management
+
+- Feature Overview.
+- Feature Flags.
+- Feature Availability.
+- Product Configuration.
+- Release Management.
+- Changelog Management.
+- Maintenance Mode.
+- Announcements.
+
+### Feedback
+
+- Feedback Dashboard.
+- Feedback Inbox.
+- Detailed Feedback View.
+- Bug Reports.
+- Feature Requests.
+- UX Feedback.
+- Template Feedback.
+- Reviews and Ratings.
+- Duplicate Reports.
+- Assignments.
+- Resolution History.
+
+### Clinical content governance
+
+- Departments.
+- Templates.
+- Template Versions.
+- Clinical Review Queue.
+- Reviewer Records.
+- Publication Status.
+- Synthetic Fixtures.
+- Content History.
+
+### Security and governance
+
+- Admin Accounts.
+- Admin Roles.
+- Permissions.
+- MFA Status.
+- Access History.
+- Audit Logs.
+- Security Incidents.
+- Privacy Requests.
+- Consent Management.
+- Subprocessor Registry.
+
+### Operations
+
+- Deployment Overview.
+- Database Status.
+- Migration History.
+- Backup Status.
+- Recovery Verification.
+- Service Monitoring.
+- Alert Configuration.
+- Incident Management.
+- Runbooks.
+- Status Page.
+
+### User operations
+
+- Account List.
+- Account Status.
+- Minimal User Profile Information.
+- Consent Status.
+- Export Requests.
+- Deletion Requests.
+
+Strict privacy boundary:
+
+No admin page may display private user case narratives or clinical content.
+
+No impersonation.
+
+No arbitrary SQL console.
+
+No extraction of environment secrets.
+
+Sensitive operations must be permission-controlled, verified server-side and recorded in audit history.
+
+Do not create a fake working admin panel where every button merely displays an alert.
+
+If a function requires unavailable infrastructure, clearly show its actual status and setup requirement.
+
+---
+
+# PART E — ALL SYSTEM, ERROR AND EXCEPTION SCREENS
+
+## 8. Build a complete system-state library
+
+Do not forget essential error pages.
+
+At minimum, implement and document:
+
+### Global error pages
+
+- 404 — Page Not Found.
+- 401 — Authentication Required.
+- 403 — Access Denied.
+- 400 — Invalid Request.
+- 408 — Request Timeout.
+- 409 — Version Conflict.
+- 413 — Request Too Large.
+- 429 — Too Many Requests.
+- 500 — Internal Server Error.
+- 502 — Bad Gateway.
+- 503 — Service Unavailable.
+- Maintenance Mode.
+
+Use appropriate HTTP status codes when these are actual server responses.
+
+Do not simply render every error as a 200 page.
+
+### Application states
+
+- Loading.
+- Skeleton.
+- Empty.
+- No Results.
+- Success.
+- Partial Success.
+- Validation Error.
+- Network Error.
+- Offline.
+- Session Expired.
+- Authentication Failed.
+- Permission Denied.
+- Rate Limited.
+- Update Available.
+- Update Failed.
+- Storage Unavailable.
+- Storage Quota Exceeded.
+- Local Save Failed.
+- Sync Pending.
+- Sync Failed.
+- Sync Conflict.
+- Conflict Saved as a Copy.
+- Maintenance.
+- Unsupported Browser.
+- Feature Unavailable.
+- Connection Restored.
+
+### Destructive and sensitive action states
+
+- Delete Confirmation.
+- Logout with Unsynced Drafts.
+- Account Switch with Unsynced Drafts.
+- Data Export.
+- Data Deletion.
+- Consent Withdrawal.
+- De-identification Warning.
+- Security Confirmation.
+- Admin Permission Change.
+- Sensitive Configuration Change.
+
+Each system state must have:
+
+- A clear title.
+- Plain-language explanation.
+- Appropriate visual indicator.
+- Relevant next step.
+- Retry or recovery action, where appropriate.
+- Accessible status announcement.
+- No sensitive technical information leaked to the user.
+
+Design an error-state visual language that is friendly and reassuring, not frightening or overly playful.
+
+---
+
+# PART F — PRIVACY, LEGAL, TRUST AND POLICIES
+
+## 9. Prepare complete policy pages
+
+Create all necessary public policy routes and corresponding documentation.
+
+### Privacy Policy
+
+Cover accurately:
+
+- Product and responsible entity information.
+- Information collected.
+- Account information.
+- User-entered content.
+- Device and technical information.
+- Offline local storage.
+- Cloud storage, when enabled.
+- Synchronization.
+- Consent.
+- Notifications.
+- Feedback.
+- Analytics, if implemented.
+- Third-party services.
+- Data security.
+- Retention.
+- Export.
+- Deletion.
+- User rights and grievance/contact process.
+- Changes to the policy.
+- Effective date and policy version.
+
+### Terms of Service
+
+Cover:
+
+- Eligibility.
+- Account responsibilities.
+- Acceptable use.
+- Product purpose.
+- Limitations.
+- User responsibilities.
+- Intellectual property.
+- Third-party services.
+- Availability.
+- Suspension and termination.
+- Liability and warranties subject to legal review.
+- Contact information.
+- Changes.
+
+### Other required pages
+
+- Cookie and Tracking Policy.
+- Acceptable Use Policy.
+- Clinical Safety and Intended Use.
+- Educational Disclaimer.
+- Security Policy.
+- Data Retention and Deletion.
+- Accessibility Statement.
+- Vulnerability Disclosure.
+- Contact and Grievance Information.
+- Subprocessor Information when verified.
+
+### Legal accuracy rules
+
+These are important:
+
+1. Do not invent the legal identity or address of the company.
+2. Do not invent a grievance officer or privacy contact.
+3. Do not claim DPDP compliance without qualified legal review.
+4. Do not claim GDPR or other regulatory compliance without evidence.
+5. Do not label CaseQuill NMC-approved or clinically certified without proof.
+6. Do not claim that local browser storage is a guaranteed backup.
+7. Do not claim that CaseQuill diagnoses, treats or replaces doctors.
+8. Do not make unsupported medical-device classification claims.
+9. Do not describe a future integration as already operational.
+10. Do not silently publish draft legal text as approved policy.
+
+Use clearly marked internal placeholders for unknown legal information.
+
+Every legal page must show:
+
+- Draft / Pending Legal Review / Approved.
+- Version.
+- Effective date when approved.
+- Last reviewed date.
+- Responsible reviewer.
+
+The public site must never display a misleading statement that a policy is legally approved when it is not.
+
+Prepare polished legal drafts and a founder/legal approval checklist.
+
+---
+
+# PART G — SITEMAP, SEO AND PUBLIC CONTENT ARCHITECTURE
+
+## 10. Build a complete public sitemap
+
+Create a comprehensive visual sitemap and a machine-readable XML sitemap.
+
+Include all approved public canonical routes.
+
+Include:
+
+- Main landing pages.
+- Product and feature pages.
+- Public educational guides.
+- Synthetic template previews.
+- Help documentation.
+- Policy pages.
+- Public status and contact pages.
+
+Exclude:
+
+- Private case routes.
+- Authentication callback routes.
+- Admin routes.
+- Private APIs.
+- User account content.
+- Private drafts.
+- Staging URLs.
+- Internal documentation.
+- Unapproved internal roadmap content.
+
+Implement:
+
+- `sitemap.xml`.
+- `robots.txt`.
+- Canonical URLs.
+- Page titles.
+- Meta descriptions.
+- Open Graph metadata.
+- Twitter/X metadata where applicable.
+- Structured data only when accurate.
+- Breadcrumb navigation.
+- Internal linking.
+- Correct HTTP responses.
+- Noindex for private application and admin routes.
+
+Generate the sitemap from the approved public route registry wherever practical.
+
+Do not rely only on `robots.txt` to protect private content.
+
+Do not let search engines index authenticated pages or private information.
+
+## 11. Search and content organization
+
+Create a consistent public content taxonomy.
+
+Organize pages into:
+
+- Learn.
+- Templates.
+- Product.
+- How It Works.
+- Help.
+- Trust and Safety.
+- Updates.
+
+Implement search where genuinely useful.
+
+Search should support:
+
+- Articles.
+- Guides.
+- FAQs.
+- Help documentation.
+- Templates.
+
+Provide useful empty and no-results states.
+
+Do not implement a complex search engine before a simple, accurate search experience is justified.
+
+---
+
+# PART H — CASEQUILL VISUAL KNOWLEDGE HUB
+
+## 12. Create an exceptional documentation experience
+
+I want a dedicated, well-organized documentation and learning area.
+
+Proposed public route:
+
+`/docs`
+
+Internal/private documentation remains in the repository and must not be exposed publicly unless explicitly approved.
+
+Create a visually polished CaseQuill Knowledge Hub.
+
+### Knowledge Hub home screen
+
+Design:
+
+- Attractive visual hero.
+- Search box.
+- Documentation categories.
+- Popular guides.
+- Getting Started.
+- User guides.
+- Installation guides.
+- FAQs.
+- Product updates.
+- Role-based learning paths.
+- Recently updated documentation.
+- Clear navigation.
+
+Use original CaseQuill illustrations and a consistent icon system.
+
+### Documentation categories
+
+1. Getting Started.
+2. Using CaseQuill.
+3. Case Documentation.
+4. Long Case and Short Case.
+5. Quick Notes.
+6. Completeness Review.
+7. Case Sheet and ISBAR.
+8. Presentation and Viva.
+9. Offline Use and Synchronization.
+10. PWA Installation.
+11. Account and Privacy.
+12. Feedback and Support.
+13. Frequently Asked Questions.
+14. Troubleshooting.
+15. Product Updates.
+
+Make each article beginner-friendly.
+
+A student should be able to understand essential actions without reading technical documentation.
+
+---
+
+# PART I — ROLE-BASED DOCUMENTATION
+
+## 13. Create separate guidance for each role
+
+Do not give every user the same documentation.
+
+### A. Public visitors
+
+Explain:
+
+- What CaseQuill is.
+- Who it is for.
+- What it does.
+- What it does not do.
+- How to explore synthetic cases.
+- Privacy and safety basics.
+
+### B. MBBS students
+
+Create a practical beginner path:
+
+- Getting Started.
+- Understanding the dashboard.
+- Creating a case.
+- Recording findings.
+- Understanding nine fact states.
+- Reviewing completeness.
+- Generating a case sheet.
+- Preparing presentations.
+- Using synthetic examples.
+- Protecting privacy.
+
+### C. Interns / CRRI
+
+Create a quick practical path:
+
+- 90-Second Quick Note.
+- Fast structured capture.
+- Saving offline.
+- Reviewing missing information.
+- Preparing ISBAR.
+- Exporting and sharing safely.
+- Syncing notes.
+
+### D. Future PGs and doctors
+
+Document as future audience capabilities only where the features are not implemented.
+
+Clearly distinguish existing features from planned capabilities.
+
+### E. Platform owner
+
+Create an internal owner handbook:
+
+- Product overview.
+- System architecture.
+- Environments.
+- Feature flags.
+- Release approvals.
+- Admin roles.
+- Security boundaries.
+- Monitoring.
+- Risk register.
+- Business and product roadmap.
+- Founder decisions.
+
+### F. Platform administrators
+
+Create:
+
+- Admin setup.
+- Authentication and MFA.
+- Roles and permissions.
+- Environment management.
+- Integration status.
+- Feedback workflows.
+- User account operations.
+- Incident handling.
+- Audit logs.
+- Data privacy restrictions.
+
+### G. Operations administrators
+
+Create:
+
+- Deployment monitoring.
+- Service health.
+- Environment checks.
+- Database health.
+- Backup verification.
+- Incident response.
+- Maintenance mode.
+- Rollback procedure.
+- Alerts and escalation.
+
+### H. Security administrators
+
+Create:
+
+- Admin security model.
+- Secrets-management procedures.
+- Access review.
+- MFA requirements.
+- Audit policies.
+- Vulnerability management.
+- Security incident handling.
+- Security testing.
+
+### I. Clinical content authors and reviewers
+
+Create:
+
+- Clinical template authoring guide.
+- Field ID conventions.
+- Fact-state requirements.
+- Conditional rules.
+- Template versioning.
+- Synthetic fixture guidance.
+- Independent review process.
+- Definition of Ready.
+- Publication and retirement procedures.
+
+Never imply that an administrator without clinical authority can approve clinical templates.
+
+### J. Support administrators
+
+Create:
+
+- Support intake.
+- Feedback categorization.
+- Safe user assistance.
+- Account troubleshooting.
+- Data export and deletion request escalation.
+- Privacy boundaries.
+- Incident escalation.
+
+Support staff must never browse private case content.
+
+### K. Developers and engineers
+
+Create:
+
+- Quickstart.
+- Repository architecture.
+- Workspace structure.
+- Package dependencies.
+- Local development.
+- Environment variables.
+- API architecture.
+- Database model.
+- Migrations.
+- Authentication.
+- Synchronization.
+- PWA.
+- Error handling.
+- Logging rules.
+- Security.
+- Testing.
+- Build.
+- Deployment.
+- Contribution guidelines.
+
+### L. QA engineers
+
+Create:
+
+- Requirements traceability.
+- Test strategy.
+- Test data rules.
+- Unit tests.
+- Integration tests.
+- RLS tests.
+- E2E tests.
+- Accessibility tests.
+- Performance tests.
+- Device testing.
+- Defect severity.
+- Regression checklist.
+- Release verification.
+
+### M. Legal and privacy reviewers
+
+Create internal review materials:
+
+- Data inventory.
+- Processing purposes.
+- Consent inventory.
+- Subprocessor register.
+- Retention schedule.
+- User rights workflow.
+- Legal decision register.
+- Approval checklist.
+
+Do not publish confidential legal review documentation.
+
+---
+
+# PART J — DOCUMENTATION DESIGN SYSTEM
+
+## 14. Visual-first documentation rules
+
+Every important document should begin with a visual explanation before detailed text.
+
+Use a layered structure:
+
+**Layer 1 — Understand in 30 seconds**
+
+- Short summary.
+- Relevant icon or illustration.
+- Main workflow diagram.
+- Most important rule.
+
+**Layer 2 — Understand in 3–5 minutes**
+
+- Step-by-step explanation.
+- Simple labelled diagrams.
+- Common scenarios.
+- Examples.
+- Expected results.
+
+**Layer 3 — Complete reference**
+
+- Detailed specifications.
+- Technical requirements.
+- Edge cases.
+- Dependencies.
+- Troubleshooting.
+- Related references.
+
+Use plain language.
+
+Avoid unnecessarily complex technical vocabulary.
+
+Whenever technical terms are necessary, provide a short explanation.
+
+Use meaningful headings and concise paragraphs.
+
+Avoid huge unstructured Markdown walls.
+
+Use callouts sparingly and meaningfully.
+
+Each article must have:
+
+- Title.
+- Short description.
+- Audience/role.
+- Category.
+- Last updated date.
+- Version.
+- Document owner.
+- Approval status.
+- Prerequisites, where applicable.
+- Related documents.
+- Searchable keywords.
+
+## 15. Visual components
+
+Build reusable documentation components:
+
+- Diagram panel.
+- Step-by-step visual guide.
+- Timeline.
+- Decision tree.
+- Architecture diagram.
+- Process flow.
+- Feature comparison.
+- Role and permission matrix.
+- Warning.
+- Safety note.
+- Quick tip.
+- Example card.
+- Do / Don't comparison.
+- Glossary.
+- Accordion.
+- Table of contents.
+- Breadcrumbs.
+- Related guides.
+- Version history.
+- Expandable technical details.
+
+Use the same typography, spacing, colours and icons as the CaseQuill design system.
+
+Documentation must be comfortable to read on phones and desktops.
+
+## 16. Essential visual diagrams
+
+Create actual diagrams for all major product concepts.
+
+At minimum:
+
+1. CaseQuill overall product map.
+2. Public website, app, admin and API relationship.
+3. Complete system architecture.
+4. Workspace and monorepo diagram.
+5. Package dependency diagram.
+6. User journey from first visit to case export.
+7. Student and intern workflows.
+8. Authentication flow.
+9. Consent and privacy flow.
+10. Clinical fact-state diagram.
+11. Completeness evaluation flow.
+12. Deterministic Case Sheet generation.
+13. ISBAR generation.
+14. Offline-first architecture.
+15. Device synchronization.
+16. Conflict resolution.
+17. PWA installation — iOS.
+18. PWA installation — Android.
+19. Desktop PWA installation.
+20. Service-worker caching boundaries.
+21. Data-flow and trust-boundary diagram.
+22. Database entity relationship diagram.
+23. API request lifecycle.
+24. RLS ownership model.
+25. Admin Control Centre architecture.
+26. Environment separation.
+27. Secrets-management architecture.
+28. Feedback submission and resolution lifecycle.
+29. Clinical template review lifecycle.
+30. Release and deployment workflow.
+31. Incident response lifecycle.
+32. Testing pyramid.
+33. QA and release gate flow.
+34. Product roadmap timeline.
+35. Role and permissions matrix.
+
+These should be genuine diagrams representing actual CaseQuill implementation.
+
+Do not produce decorative diagrams with fabricated infrastructure.
+
+Where implementation differs from the intended architecture, update the diagram accordingly.
+
+## 17. Formats for the diagrams
+
+Use appropriate visual formats:
+
+- Mermaid for maintainable flowcharts and sequence diagrams.
+- ER diagrams for database relationships.
+- SVG for polished architecture illustrations and vector diagrams.
+- CSS/HTML for interactive documentation layouts.
+- Tables for compact comparisons.
+- Timelines for roadmap and release sequencing.
+
+Render diagrams visually in the documentation site.
+
+Do not leave the user with raw, unrendered Mermaid or code snippets where a visual diagram is expected.
+
+Every diagram needs a title, legend where necessary, useful labels and accessible text alternatives.
+
+Keep source files editable and version-controlled.
+
+---
+
+# PART K — VISUAL ASSETS, ICONS AND MICRO-INTERACTIONS
+
+## 18. Establish an original visual identity
+
+Use the existing CaseQuill design system.
+
+Create a consistent illustration language:
+
+- Clinical documentation workflow.
+- Student learning.
+- Structured note-taking.
+- Offline device synchronization.
+- Privacy and security.
+- Templates.
+- Learning progression.
+- App installation.
+- Support and troubleshooting.
+- System states.
+- Admin operations.
+
+Use original, relevant vector illustrations.
+
+Prefer lightweight local SVGs.
+
+Do not use unrelated stock images or misleading medical imagery.
+
+Do not hotlink third-party images.
+
+Use Lucide icons or the existing approved icon system consistently.
+
+Do not mix many different icon styles.
+
+Ensure illustrations are meaningful, attractive, lightweight and accessible.
+
+Avoid decorations that interfere with clinical information.
+
+## 19. Animation and interaction
+
+I want CaseQuill to feel modern, polished, engaging and memorable.
+
+Use purposeful interactions:
+
+- Smooth but restrained navigation.
+- Subtle hover and focus transitions.
+- Progressive disclosure.
+- Animated process demonstrations.
+- Visual step indicators.
+- Helpful completion feedback.
+- Gentle success confirmation.
+- Clear syncing activity.
+- Responsive loading transitions.
+- Interactive diagrams.
+- Expandable explanations.
+- Installation walkthroughs.
+- Interactive troubleshooting flows.
+
+Animations must be functional or instructional, not merely decorative.
+
+Maintain:
+
+- Smooth performance.
+- Accessible motion.
+- Reduced-motion support.
+- Keyboard accessibility.
+- Mobile efficiency.
+- No distracting animation during clinical capture.
+- No excessive background movement.
+
+Avoid heavy animation libraries unless justified.
+
+### Ethical engagement principles
+
+Make the experience enjoyable and encouraging without manipulative patterns.
+
+Use:
+
+- Clear progress.
+- Helpful feedback.
+- Learning milestones.
+- User-controlled reminders.
+- Useful recommendations.
+- Predictable navigation.
+- Visible accomplishments.
+- Positive reinforcement for learning and understanding.
+
+Do not use:
+
+- Fake urgency.
+- Fake scarcity.
+- Infinite-scroll pressure.
+- Guilt-based streaks.
+- Forced notifications.
+- Deceptive consent.
+- Artificial countdowns.
+- Hidden cancellation.
+- Dark patterns.
+- Incentives to enter unnecessary patient details.
+- Engagement mechanics that undermine clinical judgement.
+
+CaseQuill should help users work efficiently and learn confidently, not keep them using the product unnecessarily.
+
+---
+
+# PART L — COMPLETE FUNCTIONAL SPECIFICATION
+
+## 20. Document each feature properly
+
+For every feature, create a concise but complete functional specification.
+
+Include:
+
+1. Feature name.
+2. Product purpose.
+3. User problem.
+4. Intended roles.
+5. Access permissions.
+6. Entry points.
+7. User journey.
+8. UI components.
+9. Input fields.
+10. Validation rules.
+11. Business logic.
+12. API interactions.
+13. Database interactions, where applicable.
+14. Offline behaviour.
+15. Success states.
+16. Error states.
+17. Privacy implications.
+18. Security controls.
+19. Accessibility requirements.
+20. Analytics restrictions.
+21. Edge cases.
+22. Test cases.
+23. Dependencies.
+24. Release status.
+
+Do not leave business logic hidden inside visual descriptions.
+
+Document the actual behaviour.
+
+## 21. Feature catalogue
+
+Create a master feature register with:
+
+- Feature ID.
+- Feature name.
+- Description.
+- Module.
+- Supported roles.
+- Route/screen references.
+- Status.
+- Priority.
+- Dependencies.
+- Security sensitivity.
+- Clinical sensitivity.
+- Test coverage.
+- Documentation link.
+- Release phase.
+
+Use these status categories:
+
+- Active and Verified.
+- Active but Incomplete.
+- Needs External Integration.
+- Pending Clinical Approval.
+- Pending Legal Approval.
+- Future.
+- Deprecated.
+
+Do not expose internal release details in the public website without approval.
+
+---
+
+# PART M — ARCHITECTURE OPTIONS AND DECISION DOCUMENTATION
+
+## 22. Explain architecture in an understandable way
+
+I want to understand why CaseQuill uses its current architecture.
+
+Document the current selected architecture:
+
+- Monorepo.
+- Separate public website.
+- Private PWA.
+- Separate Admin application.
+- Trusted API backend.
+- Shared TypeScript packages.
+- Supabase database and authentication.
+- IndexedDB/Dexie local-first storage.
+- Controlled synchronization.
+- PWA delivery.
+- Optional future mobile wrapper.
+
+Create a clean visual architecture diagram.
+
+## 23. Compare relevant architecture options
+
+Prepare a balanced architecture comparison, without unnecessarily redesigning the system.
+
+Compare:
+
+### Application architecture
+
+- Single application.
+- Modular monolith.
+- Separate applications in a monorepo.
+- Microservices.
+
+### Backend architecture
+
+- Supabase-first.
+- Custom Node/Express backend.
+- Hybrid managed database plus custom API.
+
+### Mobile delivery
+
+- Responsive website.
+- PWA.
+- Capacitor.
+- React Native.
+- Native iOS/Android.
+
+### Synchronization
+
+- Server-first.
+- Local-first.
+- Hybrid local-first with server synchronization.
+
+### Administration
+
+- Shared admin routes.
+- Separate admin application.
+- Separate admin application with dedicated privileged API.
+
+### Hosting
+
+- Single hosting platform.
+- Split hosting.
+- Managed services with independent API and database.
+
+For each option show:
+
+- What it is.
+- Advantages.
+- Disadvantages.
+- Cost and complexity considerations.
+- Security implications.
+- Offline implications.
+- Scalability.
+- Maintenance effort.
+- Suitability for CaseQuill.
+- When it might become necessary.
+
+Use an understandable comparison matrix.
+
+Make the selected option visually obvious and explain why.
+
+Do not replace the existing chosen architecture just because another alternative exists.
+
+## 24. Architecture Decision Records
+
+Maintain proper ADRs for significant decisions.
+
+Each ADR must include:
+
+- Problem.
+- Context.
+- Options.
+- Comparison.
+- Decision.
+- Reasons.
+- Consequences.
+- Risks.
+- Status.
+- Approval history.
+
+Document current decisions and unresolved ones accurately.
+
+Do not fabricate founder approvals.
+
+---
+
+# PART N — ROADMAP AND DELIVERY PLANNING
+
+## 25. Create a visual product roadmap
+
+Create:
+
+- Executive roadmap.
+- Engineering roadmap.
+- Clinical content roadmap.
+- Security and infrastructure roadmap.
+- PWA roadmap.
+- Documentation roadmap.
+- Admin roadmap.
+
+Use a clear NOW / NEXT / LATER format.
+
+Include:
+
+- Feature or initiative.
+- Problem being solved.
+- Priority.
+- Dependencies.
+- Required roles.
+- External approvals.
+- Acceptance criteria.
+- Risks.
+- Current status.
+
+Do not invent calendar deadlines.
+
+Use milestones and dependency gates wherever dates are uncertain.
+
+Keep these separate:
+
+- Implemented.
+- Tested locally.
+- Verified on staging.
+- Verified on real devices.
+- Clinically approved.
+- Legally reviewed.
+- Approved for release.
+
+### Roadmap gates
+
+Show the remaining dependencies clearly:
+
+- Supabase staging verification.
+- Live authentication.
+- Live RLS testing.
+- Remote synchronization.
+- Real load testing.
+- Backup and restore.
+- iOS physical-device testing.
+- Android physical-device testing.
+- Accessibility sign-off.
+- Clinical template approval.
+- Legal review.
+- Brand/domain clearance.
+- Controlled beta.
+- Public launch.
+
+Do not present blocked work as completed.
+
+## 26. Release roadmap and changelog
+
+Provide a changelog structure:
+
+- Version.
+- Release date.
+- New features.
+- Improvements.
+- Fixes.
+- Security updates.
+- Known limitations.
+
+Every release must be traceable to an actual change.
+
+Do not invent future release dates or announce functionality that does not exist.
+
+---
+
+# PART O — INTERNAL DOCUMENTATION STRUCTURE
+
+## 27. Organize the repository documentation
+
+Create a meaningful, non-duplicated structure.
+
+Use the following as a starting point and adapt to the actual project.
+
+```text
+docs/
+├── README.md
+├── index.md
+│
+├── product/
+│   ├── overview.md
+│   ├── vision.md
+│   ├── personas.md
+│   ├── user-journeys.md
+│   ├── feature-catalogue.md
+│   ├── functional-requirements.md
+│   ├── route-inventory.md
+│   ├── roles-and-permissions.md
+│   └── roadmap.md
+│
+├── design/
+│   ├── design-system.md
+│   ├── responsive-design.md
+│   ├── ui-components.md
+│   ├── icons-and-illustrations.md
+│   ├── motion-guidelines.md
+│   └── accessibility.md
+│
+├── architecture/
+│   ├── system-overview.md
+│   ├── architecture-options.md
+│   ├── monorepo.md
+│   ├── application-structure.md
+│   ├── database.md
+│   ├── authentication.md
+│   ├── api.md
+│   ├── synchronization.md
+│   ├── pwa.md
+│   ├── admin-control-plane.md
+│   ├── environment-management.md
+│   ├── deployment.md
+│   └── diagrams/
+│
+├── clinical/
+│   ├── intended-purpose.md
+│   ├── clinical-safety.md
+│   ├── fact-states.md
+│   ├── template-authoring.md
+│   ├── clinical-review.md
+│   └── synthetic-data-guidelines.md
+│
+├── guides/
+│   ├── students/
+│   ├── interns/
+│   ├── administrators/
+│   ├── operations/
+│   ├── security/
+│   ├── clinical-reviewers/
+│   ├── support/
+│   ├── developers/
+│   └── qa/
+│
+├── api/
+│   ├── overview.md
+│   ├── authentication.md
+│   ├── endpoints.md
+│   ├── errors.md
+│   └── examples.md
+│
+├── security/
+│   ├── threat-model.md
+│   ├── access-control.md
+│   ├── secrets-management.md
+│   ├── logging.md
+│   ├── vulnerability-management.md
+│   └── incident-response.md
+│
+├── qa/
+│   ├── test-strategy.md
+│   ├── traceability.md
+│   ├── functional-tests.md
+│   ├── browser-matrix.md
+│   ├── pwa-tests.md
+│   ├── accessibility-tests.md
+│   └── release-validation.md
+│
+├── operations/
+│   ├── environment-setup.md
+│   ├── staging.md
+│   ├── release.md
+│   ├── rollback.md
+│   ├── backup-restore.md
+│   ├── monitoring.md
+│   ├── maintenance.md
+│   └── support.md
+│
+├── legal/
+│   ├── legal-review-register.md
+│   ├── privacy-data-inventory.md
+│   ├── consent-inventory.md
+│   └── approval-checklist.md
+│
+├── decisions/
+│   └── ADR-*.md
+│
+├── roadmap/
+│   ├── executive-roadmap.md
+│   ├── engineering-roadmap.md
+│   ├── clinical-roadmap.md
+│   └── release-roadmap.md
+│
+└── changelog/
+    └── CHANGELOG.md
+```
+
+Create only meaningful documents.
+
+Do not create dozens of empty files just to match this structure.
+
+Avoid duplicated sources of truth.
+
+Link related documents and keep cross-references current.
+
+---
+
+# PART P — PUBLIC DOCUMENTATION VERSUS INTERNAL DOCUMENTATION
+
+## 28. Enforce documentation access boundaries
+
+Separate public and internal knowledge.
+
+### Public documentation may include
+
+- Getting started.
+- User guides.
+- PWA installation.
+- Product FAQs.
+- Basic troubleshooting.
+- General privacy explanations.
+- Public feature descriptions.
+- Approved clinical safety explanations.
+- Public release notes.
+
+### Internal documentation only
+
+- Secrets-management instructions.
+- Detailed infrastructure architecture.
+- Threat models.
+- Incident response.
+- Vulnerability handling details.
+- Database operational instructions.
+- Internal environment configuration.
+- Private admin runbooks.
+- Legal review register.
+- Sensitive security findings.
+- Internal product decisions.
+
+Never expose internal documents through public `/docs`, search indexing or sitemap.
+
+Do not assume that an unlinked URL is private.
+
+Enforce actual access controls.
+
+---
+
+# PART Q — QUALITY, COMPLETENESS AND CONSISTENCY
+
+## 29. Page-by-page quality checks
+
+For every route, verify:
+
+- Correct title.
+- Correct navigation.
+- Correct breadcrumbs.
+- Clear purpose.
+- Correct user permissions.
+- Responsive design.
+- Correct metadata.
+- Appropriate loading state.
+- Appropriate empty state.
+- Appropriate error state.
+- Correct action behaviour.
+- Accessibility.
+- Functional links.
+- Related help.
+- Accurate documentation.
+
+Do not leave:
+
+- Broken buttons.
+- Dead links.
+- Empty placeholder pages.
+- Lorem ipsum.
+- Fake testimonials.
+- Fake statistics.
+- Fake reviewer names.
+- Fake clinical approvals.
+- Fake integrations.
+- Dummy credentials.
+- Misleading product claims.
+- Unlabelled future modules.
+- Screens with no exit or recovery path.
+
+Where a feature is not active, show a clear and honest availability state.
+
+## 30. Documentation quality checks
+
+For every document:
+
+- Is the intended reader clear?
+- Is the explanation beginner-friendly?
+- Is the information correct?
+- Does it match actual code?
+- Is there a visual explanation where helpful?
+- Are steps numbered and understandable?
+- Are technical terms explained?
+- Is the content duplicated elsewhere?
+- Are links working?
+- Is the document current?
+- Is its approval status visible?
+- Is access appropriate for its audience?
+
+Use a consistent editorial style.
+
+The goal is for someone unfamiliar with CaseQuill to understand its product, features and major workflows without needing the founder to explain every screen personally.
+
+## 31. Accessibility, performance and ethical UX
+
+Test:
+
+- Desktop, tablet and mobile.
+- Keyboard navigation.
+- Visible focus.
+- Screen readers where supported.
+- WCAG 2.2 AA.
+- Colour contrast.
+- Readable text.
+- Image alternatives.
+- Reduced motion.
+- Animation performance.
+- Loading performance.
+- Documentation search.
+- Interactive diagrams.
+
+The documentation hub must be usable on mobile.
+
+Do not sacrifice performance or accessibility to make visuals impressive.
+
+Do not introduce manipulative engagement patterns.
+
+---
+
+# PART R — TESTING
+
+## 32. Build a complete page and feature verification matrix
+
+Map:
+
+`Requirement → Feature → Route → Component → Permission → Test → Documentation`
+
+Every essential requirement must have traceability.
+
+Run the existing applicable tests after implementation.
+
+Use current project commands where available:
+
+- `pnpm format:check`
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test:unit`
+- `pnpm test:component`
+- `pnpm test:integration`
+- `pnpm test:security`
+- `pnpm test:e2e`
+- `pnpm test:a11y`
+- `pnpm build`
+
+Add page-level tests for:
+
+- All public routes.
+- All essential application routes.
+- Admin routes.
+- 404 and other error pages.
+- Privacy and terms pages.
+- Documentation pages.
+- Sitemap.
+- Robots.
+- Noindex rules.
+- Broken links.
+- Responsive layouts.
+- All important screen states.
+
+Never claim a route works simply because it builds.
+
+Do not weaken existing security or clinical tests.
+
+---
+
+# PART S — IMPLEMENTATION ORDER
+
+## 33. Execute in controlled stages
+
+**Stage 10A — Product and route audit**
+
+Inventory every existing and missing feature, page, route and state.
+
+Produce the master sitemap and route registry.
+
+**Stage 10B — Essential screen completion**
+
+Complete public website, private application, admin pages and global system states.
+
+**Stage 10C — Trust and legal pages**
+
+Prepare accurate Privacy Policy, Terms, Security, Safety, Accessibility, Data Handling and Contact pages.
+
+Keep legal approval visible as a separate status.
+
+**Stage 10D — Sitemap and search architecture**
+
+Implement sitemap, robots, metadata, canonical URLs and appropriate indexing rules.
+
+**Stage 10E — Visual Knowledge Hub**
+
+Build public user documentation and internal role-based documentation.
+
+**Stage 10F — Architecture and functional documentation**
+
+Complete product specifications, architecture diagrams, ADRs, permissions, API references and data flows.
+
+**Stage 10G — Roadmaps and release documentation**
+
+Complete NOW / NEXT / LATER roadmaps, dependencies, changelog and release gates.
+
+**Stage 10H — Visual polish and accessibility**
+
+Apply illustrations, icons, diagrams, animations and micro-interactions with accessibility and performance safeguards.
+
+**Stage 10I — Full regression and completeness audit**
+
+Check every route, action, state, permission, document and diagram.
+
+Fix defects rather than simply reporting them.
+
+---
+
+# PART T — FINAL DELIVERABLES
+
+## 34. Required outputs
+
+At the end of this stage, provide:
+
+1. Product completeness audit.
+2. Master product sitemap.
+3. Public website sitemap.
+4. Private app route map.
+5. Admin route map.
+6. Full screen and state inventory.
+7. Legal and trust page inventory.
+8. Functional feature catalogue.
+9. User journey diagrams.
+10. Role and permissions matrix.
+11. Visual Knowledge Hub.
+12. Role-specific documentation.
+13. Technical developer documentation.
+14. QA and operations documentation.
+15. Architecture comparison and recommendation.
+16. Architecture decision records.
+17. Visual system architecture.
+18. Data model and synchronization diagrams.
+19. PWA installation documentation.
+20. Security and privacy diagrams.
+21. Visual product roadmap.
+22. Changelog system.
+23. Sitemap and indexing verification.
+24. Accessibility and responsive test report.
+25. Broken-link and missing-content report.
+26. Updated `IMPLEMENTATION_STATUS.md`.
+27. Updated `DECISIONS.md`.
+28. Final product completeness report.
+
+## 35. Final acceptance criteria
+
+CaseQuill must not be labelled complete until:
+
+- All essential public routes are present.
+- All essential app routes are present.
+- All required admin routes are present or honestly documented as future.
+- 404 and relevant error states work.
+- Privacy and Terms pages exist with accurate approval status.
+- Sitemap and robots rules are correct.
+- Private application and admin areas are not publicly indexed.
+- Public documentation is accessible and searchable.
+- Internal documentation is access-controlled.
+- Each major role has relevant guides.
+- Major product workflows have visual diagrams.
+- The feature catalogue matches the actual implementation.
+- Architecture documentation matches the actual architecture.
+- Functional requirements map to tests.
+- Roadmap reflects real dependencies and decisions.
+- Visual elements are accessible and responsive.
+- No fake content or misleading product claims remain.
+- All known limitations are clearly disclosed.
+
+Use the statuses:
+
+- PASS.
+- FAIL.
+- BLOCKED.
+- NOT IMPLEMENTED.
+- FUTURE.
+- PENDING HUMAN APPROVAL.
+
+Do not mark future or unapproved features as completed.
+
+## 36. Begin now
+
+Inspect the current repository and produce the product completeness audit first.
+
+Then implement the missing essentials in controlled stages without breaking existing CaseQuill functionality.
+
+Prioritise completeness, usability, documentation quality, visual communication and accuracy.
+
+Do not ask me to approve every ordinary design decision. Use the established CaseQuill design system and professional defaults.
+
+Do not invent missing product requirements or medical content. Record genuine ambiguities in `DECISIONS.md`.
+
+Do not fabricate legal approvals, clinical sign-offs, statistics, reviews, integrations or test results.
+
+The output must be a genuinely complete, usable and understandable product—not just a visually attractive collection of mockup screens.
+
+**FINAL VISION: CaseQuill should feel like a professionally designed, thoughtfully engineered HealthTech product with an exceptional user experience, complete essential screens, clear trust information, a beautiful visual documentation hub, understandable architecture, transparent roadmap and well-organised operational knowledge.**

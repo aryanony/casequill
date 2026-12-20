@@ -1,0 +1,54 @@
+# CaseQuill Public Site (casequill.in) Robots & Crawler Policy
+# Public educational & trust pages are crawlable.
+# Private clinical app (/app/), Admin (/admin/), Auth (/auth/), API (/api/), and System states (/system/) are STRICTLY DISALLOWED.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+# Transparent Search & Answer Engine Crawlers (Public Educational Pages Only)
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /system/
+
+Sitemap: https://casequill.in/sitemap.xml

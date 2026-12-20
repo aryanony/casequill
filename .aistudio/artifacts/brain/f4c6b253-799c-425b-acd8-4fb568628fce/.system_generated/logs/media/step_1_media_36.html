@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deterministic Case Sheet — CaseQuill</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-teal': '#0F6B66',
+        'dark-teal': '#084E4A',
+        'teal-tint': '#E6F3F1',
+        'ink': '#172B36',
+        'ink-secondary': '#526571',
+        'warm-paper': '#FCFAF5',
+        'cool-surface': '#EEF3F4',
+        'border-subtle': '#DFE7E7',
+        'calm-green': '#23856D',
+        'soft-green': '#E7F4EC',
+        'amber-attention': '#A86B16',
+        'soft-amber': '#FFF4DF',
+        'clinical-error': '#B64A42',
+        'soft-error': '#FCEDEA',
+        'info-blue': '#356F9D',
+        'soft-info': '#EAF2F9',
+        'light-primary': '#0F6B66',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F3F1',
+        'light-on-primary-container': '#084E4A',
+        'light-secondary': '#23856D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F4EC',
+        'light-on-secondary-container': '#0E4B3B',
+        'light-tertiary': '#356F9D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EAF2F9',
+        'light-on-tertiary-container': '#1E4768',
+        'light-warning': '#A86B16',
+        'light-on-warning': '#0A0A0A',
+        'light-warning-container': '#FFF4DF',
+        'light-on-warning-container': '#6B4208',
+        'light-error': '#B64A42',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FCEDEA',
+        'light-on-error-container': '#7A2822',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#172B36',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#172B36',
+        'light-surface-paper': '#FCFAF5',
+        'light-on-surface-paper': '#172B36',
+        'light-surface-container-low': '#F7F9F8',
+        'light-surface-container': '#EEF3F4',
+        'light-surface-container-high': '#E6F3F1',
+        'light-on-surface-variant': '#526571',
+        'light-outline': '#7A8C96',
+        'light-outline-variant': '#DFE7E7',
+        'dark-primary': '#72C8C0',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#084E4A',
+        'dark-on-primary-container': '#D2F2EE',
+        'dark-secondary': '#7DD7BB',
+        'dark-on-secondary': '#00382B',
+        'dark-secondary-container': '#0E4B3B',
+        'dark-on-secondary-container': '#C8F5E6',
+        'dark-tertiary': '#8CC2ED',
+        'dark-on-tertiary': '#0D3452',
+        'dark-tertiary-container': '#1E4768',
+        'dark-on-tertiary-container': '#D6EBFA',
+        'dark-warning': '#F0B865',
+        'dark-on-warning': '#422700',
+        'dark-warning-container': '#5C3804',
+        'dark-on-warning-container': '#FFF4DF',
+        'dark-error': '#F29D96',
+        'dark-on-error': '#541814',
+        'dark-error-container': '#7A2822',
+        'dark-on-error-container': '#FCEDEA',
+        'dark-background': '#0B171D',
+        'dark-on-background': '#E2ECEF',
+        'dark-surface': '#112028',
+        'dark-on-surface': '#E2ECEF',
+        'dark-surface-paper': '#16262F',
+        'dark-on-surface-paper': '#E2ECEF',
+        'dark-surface-container-low': '#112028',
+        'dark-surface-container': '#182A33',
+        'dark-surface-container-high': '#203540',
+        'dark-on-surface-variant': '#A3B4BE',
+        'dark-outline': '#667A85',
+        'dark-outline-variant': '#263B46',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin-mobile': '16px',
+        'page-margin-desktop': '32px',
+        'touch-min': '44px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'presentation': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'presentation-lg': ['24px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface-paper text-light-on-surface-paper font-body antialiased">
+  <div class="min-h-[884px] max-w-[430px] mx-auto bg-light-surface-paper flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-light-surface border-b border-light-outline-variant px-page-margin-mobile py-gutter-sm sticky top-0 z-20 flex items-center justify-between gap-gutter-sm">
+      <button type="button" aria-label="Back to case" class="inline-flex items-center justify-center w-touch-min h-touch-min -ml-gutter-sm rounded-full text-light-on-surface hover:bg-light-surface-container">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <div class="flex-1 min-w-0">
+        <span class="font-mono text-mono-md text-light-primary block tabular-nums" data-design-text-token="mono-md">CQ-4829-M • Rev 3</span>
+        <h1 class="font-headline text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Case sheet</h1>
+      </div>
+      <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">Draft</span>
+    </header>
+
+    <main class="flex-1 px-page-margin-mobile py-gutter-lg pb-28 flex flex-col gap-gutter-md">
+
+      <!-- Document Info -->
+      <div class="flex items-center justify-between text-light-on-surface-variant">
+        <span class="font-body text-body-sm">Composed deterministically from your facts (no AI)</span>
+        <button type="button" class="font-label text-label-sm text-light-primary hover:underline">Print preview</button>
+      </div>
+
+      <!-- Formal Paper Case Sheet -->
+      <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+
+        <header class="border-b border-light-outline-variant pb-gutter-md flex items-start justify-between gap-gutter-sm">
+          <div>
+            <span class="font-label text-label-sm text-light-primary block">GENERAL MEDICINE • LONG CASE</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface mt-gutter-xs" data-design-text-token="headline-md">Exertional dyspnoea &amp; pedal oedema</h2>
+          </div>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">CQ-4829-M</span>
+        </header>
+
+        <!-- Section 1 -->
+        <section class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">1. Presenting complaints</h3>
+            <button type="button" class="font-label text-label-sm text-light-primary">Edit</button>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">1. Breathlessness on exertion — 14 days</p>
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">2. Swelling of both feet — 7 days</p>
+        </section>
+
+        <!-- Section 2 -->
+        <section class="flex flex-col gap-gutter-xs border-t border-light-outline-variant pt-gutter-md">
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">2. History of presenting illness</h3>
+            <button type="button" class="font-label text-label-sm text-light-primary">Edit</button>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+            Started as NYHA Class II dyspnoea 14 days ago, progressed to Class III over the past 4 days. Orthopnoea is present (uses 2 pillows). Chest pain is negative.
+          </p>
+        </section>
+
+        <!-- Section 3 -->
+        <section class="flex flex-col gap-gutter-xs border-t border-light-outline-variant pt-gutter-md">
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">3. General examination &amp; vitals</h3>
+            <button type="button" class="font-label text-label-sm text-light-primary">Edit</button>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface tabular-nums" data-design-text-token="body-md">
+            Pulse: 96 /min • BP: 118/76 mmHg • SpO2: 95% • Temp: Not entered
+          </p>
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+            Pallor: Present. Pedal oedema: Present (bilateral pitting up to mid-shin). Icterus: Negative. Cyanosis: Not examined.
+          </p>
+        </section>
+
+        <!-- Section 4 (Honest Missing Data) -->
+        <section class="flex flex-col gap-gutter-xs border-t border-light-outline-variant pt-gutter-md">
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">4. Investigations &amp; assessment</h3>
+            <button type="button" class="font-label text-label-sm text-light-primary">Edit</button>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Haemoglobin: 9.8 g/dL (entered by you).</p>
+          <p class="font-body text-body-sm text-light-on-warning-container bg-light-warning-container px-gutter-sm py-gutter-xs rounded-sm self-start">Your assessment: Not entered</p>
+        </section>
+
+      </article>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto bg-light-surface border-t border-light-outline-variant px-page-margin-mobile py-gutter-md grid grid-cols-2 gap-gutter-sm z-30">
+      <button type="button" class="min-h-touch-min px-gutter-md rounded bg-light-surface text-light-primary border border-light-outline-variant font-label text-label-md">Export / Print</button>
+      <button type="button" class="min-h-touch-min px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md">Mark ready</button>
+    </footer>
+
+  </div>
+
+
+</body></html>
