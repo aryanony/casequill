@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Minus, Plus, Search } from 'lucide-react';
 import {
   clampSliderValue,
@@ -227,7 +228,7 @@ export function SelectDropdown<T extends string = string>({
         />
       </button>
 
-      {open && placement && (
+      {open && placement && typeof document !== 'undefined' && createPortal(
         <div
           ref={menuRef}
           id={listboxId}
@@ -243,7 +244,7 @@ export function SelectDropdown<T extends string = string>({
             width: `${placement.width}px`,
             maxHeight: `${placement.maxHeight}px`,
           }}
-          className="cq-pop-enter cq-glass-surface z-[75] rounded-2xl flex flex-col overflow-hidden"
+          className="cq-pop-enter cq-glass-surface z-[90] rounded-2xl flex flex-col overflow-hidden"
         >
           {showSearch && (
             <div className="p-2 border-b border-[#DFE7E7]/75 dark:border-[#263B46]/80 shrink-0 bg-[#F7F9F8]/60 dark:bg-[#0B171D]/60">
@@ -326,7 +327,8 @@ export function SelectDropdown<T extends string = string>({
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -944,7 +946,7 @@ export function MultiSelectDropdown<T extends string = string>({
         />
       </button>
 
-      {open && placement && (
+      {open && placement && typeof document !== 'undefined' && createPortal(
         <div
           ref={menuRef}
           id={listboxId}
@@ -960,7 +962,7 @@ export function MultiSelectDropdown<T extends string = string>({
             width: placement.width,
             maxHeight: placement.maxHeight,
           }}
-          className="cq-pop-enter cq-glass-surface z-[80] flex flex-col rounded-2xl overflow-hidden"
+          className="cq-pop-enter cq-glass-surface z-[90] flex flex-col rounded-2xl overflow-hidden"
         >
           {searchable && (
             <div className="p-2 border-b border-[#DFE7E7]/75 dark:border-[#263B46]/80 bg-[#F7F9F8]/60 dark:bg-[#0B171D]/60">
@@ -1030,7 +1032,8 @@ export function MultiSelectDropdown<T extends string = string>({
               Done
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

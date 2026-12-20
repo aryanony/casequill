@@ -143,10 +143,20 @@ export async function signOutAndRevokeSession(
   return { error: error ? 'Could not complete sign-out cleanly.' : null };
 }
 
+export interface SignUpProfileMetadata {
+  fullName: string;
+  phone: string;
+  city: string;
+  college: string;
+  course: string;
+  sessionYear: string;
+}
+
 export async function signUpWithEmailPassword(
   email: string,
   password: string,
   redirectTo?: string,
+  profile?: SignUpProfileMetadata,
 ): Promise<{ error: string | null; requiresEmailVerification: boolean }> {
   const cfg = getStagingAuthConfig();
   if (cfg.reasonIfBlocked) return { error: cfg.reasonIfBlocked, requiresEmailVerification: false };
@@ -160,11 +170,26 @@ export async function signUpWithEmailPassword(
   const client = getSupabaseBrowserClient();
   if (!client) return { error: 'Supabase client unavailable.', requiresEmailVerification: false };
 
+  const cleanField = (val: string | undefined, max = 120): string =>
+    (val ?? '').trim().slice(0, max);
+
+  const sanitizedMeta = profile
+    ? {
+        full_name: cleanField(profile.fullName, 100),
+        phone: cleanField(profile.phone, 24),
+        city: cleanField(profile.city, 80),
+        college: cleanField(profile.college, 140),
+        course: cleanField(profile.course, 60),
+        session_year: cleanField(profile.sessionYear, 60),
+      }
+    : undefined;
+
   const { data, error } = await client.auth.signUp({
     email: trimmed,
     password,
     options: {
       emailRedirectTo: redirectTo ?? window.location.origin,
+      ...(sanitizedMeta ? { data: sanitizedMeta } : {}),
     },
   });
   if (error) {
