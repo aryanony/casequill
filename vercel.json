@@ -1,19 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run build",
+  "installCommand": "bun install",
+  "buildCommand": "bun run build && bun run build:api",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
+    "api/index.mjs": {
       "maxDuration": 30,
       "memory": 512
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.ts" },
-    { "source": "/healthz", "destination": "/api/index.ts" },
-    { "source": "/readyz", "destination": "/api/index.ts" },
+    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/healthz", "destination": "/api/index.mjs" },
+    { "source": "/readyz", "destination": "/api/index.mjs" },
     {
       "source": "/((?!api/|assets/|brand/|sw\\.js|manifest\\.webmanifest|favicon|apple-touch|pwa-|og-|icon\\.svg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
       "destination": "/index.html"

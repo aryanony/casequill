@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { caseQuillVercelApp } from '../../api/index.ts';
+import { caseQuillVercelApp } from '../../api/_vercel-entry.ts';
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -32,21 +32,21 @@ describe('Combined Vercel Deployment & Documentation Readiness', () => {
     });
   });
 
-  it('validates root vercel.json combined frontend + backend config with bun lockfile', () => {
+  it('validates root vercel.json combined frontend + backend config with bun install and bundled api/index.mjs', () => {
     const config = readJson('vercel.json');
     expect(config.framework).toBe('vite');
-    expect(config.installCommand).toBe('bun install --frozen-lockfile');
-    expect(config.buildCommand).toBe('bun run build');
+    expect(config.installCommand).toBe('bun install');
+    expect(config.buildCommand).toBe('bun run build && bun run build:api');
     expect(config.outputDirectory).toBe('dist');
 
     const functions = config.functions as Record<string, { maxDuration: number; memory: number }>;
-    expect(functions['api/index.ts']).toBeDefined();
-    expect(functions['api/index.ts'].maxDuration).toBeGreaterThanOrEqual(10);
+    expect(functions['api/index.mjs']).toBeDefined();
+    expect(functions['api/index.mjs'].maxDuration).toBeGreaterThanOrEqual(10);
 
     const rewrites = config.rewrites as Array<{ source: string; destination: string }>;
-    expect(rewrites.some((r) => r.source === '/api/(.*)' && r.destination === '/api/index.ts')).toBe(true);
-    expect(rewrites.some((r) => r.source === '/healthz' && r.destination === '/api/index.ts')).toBe(true);
-    expect(rewrites.some((r) => r.source === '/readyz' && r.destination === '/api/index.ts')).toBe(true);
+    expect(rewrites.some((r) => r.source === '/api/(.*)' && r.destination === '/api/index.mjs')).toBe(true);
+    expect(rewrites.some((r) => r.source === '/healthz' && r.destination === '/api/index.mjs')).toBe(true);
+    expect(rewrites.some((r) => r.source === '/readyz' && r.destination === '/api/index.mjs')).toBe(true);
 
     const spaCatchAll = rewrites.find((r) => r.destination === '/index.html');
     expect(spaCatchAll).toBeDefined();
@@ -67,13 +67,20 @@ describe('Combined Vercel Deployment & Documentation Readiness', () => {
     const apiHeaders = headers.find((h) => h.source === '/api/(.*)')?.headers ?? [];
     expect(apiHeaders.some((h) => h.key === 'Cache-Control' && h.value.includes('no-store'))).toBe(true);
     expect(apiHeaders.some((h) => h.key === 'X-Robots-Tag' && h.value.includes('noindex'))).toBe(true);
+
+    // Pre-bundled Vercel serverless output must contain zero unresolved tsconfig alias imports
+    const bundlePath = path.join(ROOT, 'api/index.mjs');
+    expect(fs.existsSync(bundlePath)).toBe(true);
+    const bundleCode = fs.readFileSync(bundlePath, 'utf8');
+    expect(bundleCode).not.toMatch(/from\s+["']@casequill\//);
   });
 
-  it('keeps staging split Vercel configs aligned with bun.lock (no npm ci)', () => {
+  it('keeps staging split Vercel configs aligned with bun install (no npm ci or frozen failure)', () => {
     for (const file of ['vercel.app.staging.json', 'vercel.site.staging.json']) {
       const raw = fs.readFileSync(path.join(ROOT, file), 'utf8');
       expect(raw).not.toContain('npm ci');
-      expect(raw).toContain('bun install --frozen-lockfile');
+      expect(raw).not.toContain('--frozen-lockfile');
+      expect(raw).toContain('"installCommand": "bun install"');
     }
   });
 
@@ -114,7 +121,8 @@ describe('Combined Vercel Deployment & Documentation Readiness', () => {
     expect(fs.existsSync(path.join(ROOT, 'public/brand/readme-hero.svg'))).toBe(true);
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     expect(readme).toContain('./public/brand/readme-hero.svg');
-    expect(readme).toContain('bun install --frozen-lockfile');
+    expect(readme).toContain('bun install');
+    expect(readme).toContain('api/index.mjs');
     expect(readme).toContain('VERCEL_SUPABASE_LAUNCH_GUIDE.md');
     expect(readme).toContain('Gate 0');
 

@@ -9,11 +9,11 @@ This guide covers the exact steps to go live once you push the repository to Git
 ## 1. Pre-Deployment Checklist (Code & Repo Ready)
 
 Already completed in this repository:
-- [x] Combined `vercel.json` configured with `bun install --frozen-lockfile`, `bun run build`, `dist/` output, and `/api/*`, `/healthz`, `/readyz` rewrites to `api/index.ts`.
-- [x] `api/index.ts` mounts `createCaseQuillApiApp` cleanly and **fails closed** (`503` on `/readyz`, `401` on protected `/api/v1/*`) if Supabase variables are absent.
+- [x] Combined `vercel.json` configured with `bun install`, `bun run build && bun run build:api`, `dist/` output, and `/api/*`, `/healthz`, `/readyz` rewrites to the pre-bundled Node ESM serverless function `api/index.mjs` (zero `tsconfig` path-alias issues at runtime).
+- [x] `api/_vercel-entry.ts` (bundled to `api/index.mjs`) reads both standard (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) and Vercel × Supabase Marketplace Integration connector env vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), and **fails closed** (`503` on `/readyz`, `401` on protected `/api/v1/*`) if absent.
 - [x] Security headers (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`) and `Cache-Control: no-store` on `/api/*` and `/sw.js`.
-- [x] `package.json` pins `"engines": { "node": ">=20.0.0" }` and uses `bun.lock`.
-- [x] Staging split configs (`vercel.app.staging.json`, `vercel.site.staging.json`) updated to use `bun install --frozen-lockfile`.
+- [x] `package.json` pins `"engines": { "node": ">=20.0.0" }` and includes `"build:api"` using `esbuild`.
+- [x] Staging split configs (`vercel.app.staging.json`, `vercel.site.staging.json`) updated to use `bun install`.
 - [x] Zero `@google/genai` or `GoogleGenAI` imports across `src/`, `apps/`, `packages/`.
 
 ---
@@ -25,11 +25,11 @@ Already completed in this repository:
 3. Verify Vercel detects settings from `vercel.json`:
    - **Framework Preset:** `Vite`
    - **Root Directory:** `./`
-   - **Install Command:** `bun install --frozen-lockfile`
-   - **Build Command:** `bun run build`
+   - **Install Command:** `bun install`
+   - **Build Command:** `bun run build && bun run build:api`
    - **Output Directory:** `dist`
-   - **Node.js Version:** `20.x` (or `22.x`)
-4. Do **not** skip Step 3 (Environment Variables) before promoting to production.
+   - **Node.js Version:** `20.x` or newer
+4. If using the **Vercel × Supabase Marketplace Integration**, it automatically injects server-side `SUPABASE_URL` / `SUPABASE_ANON_KEY` (already detected by `api/index.mjs`). Remember to also set browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Environment Variables so the frontend client connects cleanly.
 
 ---
 

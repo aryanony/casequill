@@ -71,7 +71,7 @@ flowchart LR
 
     subgraph VercelRuntime["Vercel Production / Preview"]
       SPA["Static SPA (dist/)<br/>Public Site · /docs · /pricing<br/>/roadmap · /sitemap · /app · /admin"]
-      API["Serverless Function (api/index.ts)<br/>Express /api/v1/* · /healthz · /readyz"]
+      API["Serverless Function (api/index.mjs)<br/>Express /api/v1/* · /healthz · /readyz"]
       SW["Static-Only Service Worker<br/>(sw.js — zero clinical cache)"]
     end
 
@@ -90,7 +90,7 @@ flowchart LR
 
 | Request Path | Target | Notes |
 | :--- | :--- | :--- |
-| `/api/*`, `/healthz`, `/readyz` | `api/index.ts` (Node Serverless) | `Cache-Control: no-store`, `maxDuration: 30s`, `512MB` |
+| `/api/*`, `/healthz`, `/readyz` | `api/index.mjs` (Node Serverless) | `Cache-Control: no-store`, `maxDuration: 30s`, `512MB` |
 | `/assets/*`, `/brand/*`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/sw.js`, `/manifest.webmanifest` | Static `dist/` output | Served directly with immutable/safe cache rules |
 | All other SPA routes (`/`, `/pricing`, `/roadmap`, `/sitemap`, `/docs`, `/app`, `/admin`) | `dist/index.html` | Strict CSP, HSTS, `X-Frame-Options`, `nosniff` headers |
 
@@ -100,7 +100,7 @@ flowchart LR
 
 ```bash
 # 1. Install pinned dependencies (Bun lockfile)
-bun install --frozen-lockfile
+bun install
 
 # 2. Optional: copy env template (app runs offline-first even without Supabase)
 cp .env.example .env.local
@@ -125,7 +125,7 @@ This repository is ready to connect directly from **Git → Vercel** with zero e
 2. Import the repository as a **single Vercel project**.
 3. Keep the auto-detected settings from `vercel.json`:
    - **Framework Preset:** `Vite`
-   - **Install Command:** `bun install --frozen-lockfile`
+   - **Install Command:** `bun install`
    - **Build Command:** `bun run build`
    - **Output Directory:** `dist`
    - **Node.js Version:** `20.x` or newer (`engines.node >= 20.0.0`)
@@ -154,7 +154,7 @@ Run these SQL files in order inside your **Supabase SQL Editor** (or via Supabas
 
 | Variable | Scope | Purpose |
 | :--- | :--- | :--- |
-| `SUPABASE_URL` | Server | Supabase project URL for `/api/index.ts` JWT verification & `/readyz` |
+| `SUPABASE_URL` | Server | Supabase project URL for `/api/index.mjs` JWT verification & `/readyz` |
 | `SUPABASE_ANON_KEY` | Server | Supabase anon key for user-scoped RLS queries |
 | `VITE_SUPABASE_URL` | Browser | Public Supabase project URL for client auth & sync |
 | `VITE_SUPABASE_ANON_KEY` | Browser | Public Supabase anon key (protected by RLS) |
@@ -208,7 +208,7 @@ curl -sf "$DEPLOY_URL/robots.txt"
 | `/referral`, `/affiliate`, `/ambassadors` | Growth Programmes | Yes | Public programme overviews & draft terms |
 | `/app` | Clinical Workspace | `noindex` | Offline-first case capture, ISBAR, Viva, A4 print & BYOK settings |
 | `/admin` | Admin Control Centre | `noindex` | RBAC/MFA console for pricing, growth, AI Gate 0 & operations |
-| `/api/v1/*` | Serverless API | `noindex` | Express contract router mounted at `api/index.ts` |
+| `/api/v1/*` | Serverless API | `noindex` | Express contract router mounted at `api/index.mjs` |
 
 ---
 
@@ -254,7 +254,7 @@ curl -sf "$DEPLOY_URL/robots.txt"
 ## 🧪 Quality & Verification Matrix
 
 ```bash
-bun run lint              # TypeScript check across app, site, admin, api, packages & api/index.ts
+bun run lint              # TypeScript check across app, site, admin, api, packages & api/index.mjs
 bun run build:check       # Full typecheck + Vite production build into dist/
 bun run test              # All 33 Vitest unit, integration, security & load suites
 bun run test:security     # API boundary, RLS & Gate 0 invariant tests
