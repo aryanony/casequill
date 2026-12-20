@@ -1,6 +1,6 @@
 # Combined Vercel + Supabase Launch Guide
 
-**Deployment Model:** Single Git Repository → Single Vercel Project (`dist/` static SPA + `api/index.ts` Node Serverless API) → Supabase Postgres & Auth (`ap-south-1` Mumbai recommended).
+**Deployment Model:** Single Git Repository → Single Vercel Project (`dist/` static SPA + `api/index.mjs` Node Serverless API) → Supabase Postgres & Auth (`ap-south-1` Mumbai recommended).
 
 This guide covers the exact steps to go live once you push the repository to Git and connect your Supabase environment variables.
 
@@ -69,7 +69,7 @@ Add these in **Vercel → Project Settings → Environment Variables**. Keep **s
 | `CASEQUILL_RELEASE_VERSION` | Server | e.g. `1.0.0-rc1` |
 
 > `VITE_API_BASE_URL` may be left **empty** when deploying frontend + backend combined on Vercel so browser calls resolve cleanly to same-origin `/api/v1/*`.
-> `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` are automatically supplied by Vercel and added to the CORS allowlist in `api/index.ts`.
+> `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` are automatically supplied by Vercel and added to the CORS allowlist in `api/index.mjs`.
 
 ### Feature & Compliance Gates (Recommended Defaults at Launch)
 

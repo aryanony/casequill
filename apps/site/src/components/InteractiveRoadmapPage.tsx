@@ -103,7 +103,7 @@ const ROADMAP_ITEMS: RoadmapTrackItem[] = [
     summary:
       'Single Git repository builds the responsive React/Vite frontend and serves /api/* via a fail-closed serverless entrypoint with strict security headers and bun lockfile parity.',
     deliverables: [
-      'Root vercel.json & /api/index.ts serving /healthz, /readyz & /api/v1/*',
+      'Root vercel.json & /api/index.mjs serving /healthz, /readyz & /api/v1/*',
       '320px–1920px responsive shell tested with zero horizontal overflow',
       'Static-only service worker excluding /api/*, /auth/*, and private headers',
       'Desktop & mobile install guide with iOS Safari 5-step flow',
