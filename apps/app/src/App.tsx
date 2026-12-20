@@ -33,6 +33,7 @@ import {
   Bell,
   BookOpen,
   Compass,
+  CreditCard,
   Download,
   FilePlus2,
   FileStack,
@@ -41,6 +42,7 @@ import {
   Home,
   Keyboard,
   LifeBuoy,
+  LogIn,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -167,6 +169,11 @@ const ReferralsDashboardView = lazy(() =>
     default: m.ReferralsDashboardView,
   })),
 );
+const PricingPageSection = lazy(() =>
+  import('../../site/src/components/PricingPageSection.tsx').then((m) => ({
+    default: m.PricingPageSection,
+  })),
+);
 const CommandPaletteModal = lazy(() =>
   import('./components/interactions/CommandPaletteModal.tsx').then((m) => ({
     default: m.CommandPaletteModal,
@@ -204,8 +211,14 @@ import {
   writeGrowthState,
 } from './lib/growth-store.ts';
 import { playInAppNotificationSound } from './lib/sound-engine.ts';
+import { SignInModal } from './components/SignInModal.tsx';
+import {
+  getSupabaseBrowserClient,
+  summarizeSession,
+  type AuthSessionSummary,
+} from './lib/supabase-client.ts';
 
-type PrimaryNavTab = 'today' | 'cases' | 'learn' | 'referrals' | 'account';
+type PrimaryNavTab = 'today' | 'cases' | 'learn' | 'plans' | 'referrals' | 'account';
 type AppSurface = 'clinical' | 'site' | 'docs' | 'states' | 'admin' | 'not_found';
 
 interface PendingCopyRequest {
@@ -289,6 +302,8 @@ export default function App() {
   }>({ open: false, mode: 'checkout', planTier: 'plus', interval: 'monthly' });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [signInModalOpen, setSignInModalOpen] = useState(false);
+  const [authSession, setAuthSession] = useState<AuthSessionSummary | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [departmentPickerOpen, setDepartmentPickerOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -1020,6 +1035,22 @@ export default function App() {
     showToast('Cleared all locally saved drafts and preferences from this browser', 'security');
   };
 
+  useEffect(() => {
+    const client = getSupabaseBrowserClient();
+    if (!client) return;
+    let active = true;
+    void client.auth.getSession().then(({ data }) => {
+      if (active) setAuthSession(summarizeSession(data.session));
+    });
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      if (active) setAuthSession(summarizeSession(session));
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
   const navItems: Array<{
     id: PrimaryNavTab;
     label: string;
@@ -1029,9 +1060,12 @@ export default function App() {
     { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
     { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
     { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
+    { id: 'plans', label: 'Plans & Pricing', mobileLabel: 'Plans', Icon: CreditCard },
     { id: 'referrals', label: 'Referrals & Wallet', mobileLabel: 'Refer', Icon: Gift },
     { id: 'account', label: 'Account', mobileLabel: 'Account', Icon: UserCheck },
   ];
+
+  const mobileNavItems = navItems.filter((item) => item.id !== 'plans');
 
   const runSafeUndo = useCallback(() => {
     if (!undoEntry) {
@@ -1390,6 +1424,18 @@ export default function App() {
           />
         </Suspense>
       )}
+      <SignInModal
+        open={signInModalOpen}
+        onClose={() => setSignInModalOpen(false)}
+        session={authSession}
+        onSessionChange={setAuthSession}
+        onOpenPlans={() => {
+          switchSurface('clinical');
+          setActiveCaseId(null);
+          setNavTab('plans');
+        }}
+        onNotify={(msg) => showToast(msg)}
+      />
     </>
   );
 
@@ -1429,6 +1475,7 @@ export default function App() {
               setActiveCaseId(null);
               setNavTab('referrals');
             }}
+            onOpenSignIn={() => setSignInModalOpen(true)}
             onOpenKnowledgeHub={(docPath) => switchSurface('docs', docPath ?? '/docs')}
             onOpenSystemStates={() => switchSurface('states')}
             onOpenAdmin={() => switchSurface('admin')}
@@ -1789,14 +1836,14 @@ export default function App() {
             <div className="flex-1 min-w-0 flex flex-col min-h-app-screen pb-20 md:pb-0">
               {/* Mobile Compact Header (< md) */}
               <header className="md:hidden sticky top-0 z-20 safe-pt cq-glass-bar border-b border-[#DFE7E7]/85 dark:border-[#263B46]/85">
-                <div className="h-14 px-4 flex items-center justify-between gap-2">
+                <div className="h-14 px-3 sm:px-4 flex items-center justify-between gap-2 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <CaseQuillBrandMark variant="mark" size="xs" decorative />
-                    <span className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
+                    <span className="font-headline text-[15px] sm:text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
                       CaseQuill
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setInboxOpen(true)}
@@ -1821,7 +1868,7 @@ export default function App() {
                       onClick={() => setCommandPaletteOpen(true)}
                       aria-label="Open Command Palette and quick search"
                       data-testid="mobile-command-palette-btn"
-                      className="min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#526571] dark:text-[#A3B4BE] inline-flex items-center justify-center"
+                      className="min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#526571] dark:text-[#A3B4BE] inline-flex items-center justify-center cursor-pointer"
                     >
                       <Search className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1830,28 +1877,42 @@ export default function App() {
                       onClick={() => setShortcutsModalOpen(true)}
                       aria-label="Open Gestures and Shortcuts Guide"
                       data-testid="mobile-shortcuts-btn"
-                      className="min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center"
+                      className="hidden sm:inline-flex min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#0F6B66] dark:text-[#72C8C0] items-center justify-center cursor-pointer"
                     >
                       <Keyboard className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSignInModalOpen(true)}
+                      aria-label={authSession ? 'Open signed in account' : 'Sign in to CaseQuill'}
+                      data-testid="mobile-signin-btn"
+                      className="min-h-[36px] min-w-[36px] rounded-lg border border-[#0F6B66]/40 dark:border-[#72C8C0]/40 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-[#084E4A] dark:text-[#D2F2EE] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      {authSession ? (
+                        <UserCheck className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <LogIn className="w-4 h-4" aria-hidden="true" />
+                      )}
                     </button>
                     {!pwa.isInstalled && (
                       <button
                         type="button"
                         onClick={() => setInstallGuideOpen(true)}
+                        aria-label="Install CaseQuill App"
                         data-testid="mobile-install-guide-trigger"
-                        className="min-h-[36px] px-2.5 rounded-lg border border-[#0F6B66]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1"
+                        className="min-h-[36px] px-2 rounded-lg border border-[#0F6B66]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Install</span>
+                        <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span className="hidden min-[380px]:inline">Install</span>
                       </button>
                     )}
                     {!isOnline ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6B4208] dark:text-[#F0B865]">
                         <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                        Offline
+                        <span className="hidden min-[380px]:inline">Offline</span>
                       </span>
                     ) : (
-                      <span className="text-xs font-medium text-[#526571] dark:text-[#A3B4BE]">
+                      <span className="hidden sm:inline text-xs font-medium text-[#526571] dark:text-[#A3B4BE]">
                         Local
                       </span>
                     )}
@@ -1941,13 +2002,33 @@ export default function App() {
 
                   <button
                     type="button"
+                    onClick={() => setSignInModalOpen(true)}
+                    data-testid="topbar-signin-btn"
+                    title={authSession ? `Signed in as ${authSession.emailMasked}` : 'Sign in with Google or Email Magic Link'}
+                    className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] hover:border-[#0F6B66] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {authSession ? (
+                      <>
+                        <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span className="hidden xl:inline max-w-[120px] truncate">{authSession.emailMasked}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Sign In</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => void handleCreateCase('long')}
                     data-testid="topbar-new-case-btn"
                     title={`New Long Case (${formatShortcutForPlatform(
                       getActiveComboForAction('new_case', interactionPrefs),
                       interactionCaps,
                     )} or Alt+N)`}
-                    className="cq-press cq-tab-active min-h-[36px] px-3 lg:px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="cq-press cq-tab-active min-h-[36px] px-3 lg:px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>New Case</span>
@@ -1973,16 +2054,18 @@ export default function App() {
                       localCases={localCases}
                       isOnline={isOnline}
                       pendingSyncCount={pendingSyncCount}
+                      authEmailMasked={authSession?.emailMasked ?? null}
+                      onOpenSignIn={() => setSignInModalOpen(true)}
                       planQuotaSummary={{
                         planLabel: pricingState.currentLimits.shortLabel,
                         maxActiveCases: pricingState.currentLimits.maxActiveCases,
-                        onOpenPricing: () => switchSurface('site', '/pricing'),
-                        onOpenUpgrade: () =>
+                        onOpenPricing: () => setNavTab('plans'),
+                        onOpenUpgrade: (planTier, interval) =>
                           setCheckoutModal({
                             open: true,
                             mode: 'checkout',
-                            planTier: 'plus',
-                            interval: 'monthly',
+                            planTier: planTier ?? 'plus',
+                            interval: interval ?? 'monthly',
                           }),
                       }}
                       onCreateCase={handleCreateCase}
@@ -2052,6 +2135,31 @@ export default function App() {
                       }
                     />
                   </Suspense>
+                ) : navTab === 'plans' ? (
+                  <Suspense fallback={<AppInitLoader label="Loading Pricing & Plans…" />}>
+                    <div
+                      data-testid="in-app-plans-view"
+                      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+                    >
+                      <PricingPageSection
+                        onSelectPlan={(planTier, interval) => {
+                          if (planTier === 'free') {
+                            void handleCreateCase('long');
+                          } else if (planTier !== 'institution_future') {
+                            setCheckoutModal({
+                              open: true,
+                              mode: 'checkout',
+                              planTier,
+                              interval,
+                            });
+                          }
+                        }}
+                        onTrySyntheticDemo={() =>
+                          openCaseWithHistory(PRIMARY_SYNTHETIC_CASE.id)
+                        }
+                      />
+                    </div>
+                  </Suspense>
                 ) : navTab === 'referrals' ? (
                   <Suspense fallback={<AppInitLoader label="Loading Referrals & Wallet…" />}>
                     <ReferralsDashboardView
@@ -2087,7 +2195,7 @@ export default function App() {
                       onReplaySplash={() => setSplashOpen(true)}
                       onOpenAdmin={() => switchSurface('admin')}
                       onOpenPublicSite={() => switchSurface('site', '/')}
-                      onOpenPricingPage={() => switchSurface('site', '/pricing')}
+                      onOpenPricingPage={() => setNavTab('plans')}
                       onOpenUpgrade={(planTier, interval, mode) =>
                         setCheckoutModal({
                           open: true,
@@ -2136,7 +2244,7 @@ export default function App() {
                 className="md:hidden fixed bottom-0 inset-x-0 z-30 cq-glass-bar border-t border-[#DFE7E7]/85 dark:border-[#263B46]/85 safe-pb"
               >
                 <div className="grid grid-cols-5 h-16">
-                  {navItems.map(({ id, mobileLabel, Icon }) => {
+                  {mobileNavItems.map(({ id, mobileLabel, Icon }) => {
                     const active = navTab === id;
                     return (
                       <button

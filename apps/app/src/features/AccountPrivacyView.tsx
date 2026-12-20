@@ -384,54 +384,67 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
         </p>
       </div>
 
-      {/* Staging Cloud Account & Sync Readiness (D-02 Gate Enforced) */}
+      {/* Staging Cloud Account & Sync Readiness (Always Visible Login UI) */}
       <section
         aria-label="Account and cloud sync"
         data-testid="staging-auth-card"
-        className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3"
+        className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3.5"
       >
-        <div className="flex items-start gap-3">
-          <CloudOff
-            className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <div className="space-y-1 flex-1 min-w-0">
-            <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
-              Cloud Account &amp; Multi-Device Sync
-            </h2>
-            {stagingConfig.reasonIfBlocked ? (
-              <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-                {stagingConfig.reasonIfBlocked}
-              </p>
-            ) : authSession ? (
-              <p className="text-xs sm:text-sm text-[#172B36] dark:text-[#E2ECEF]">
-                Signed in as <span className="font-mono-code font-semibold">{authSession.emailMasked}</span>.
-              </p>
-            ) : (
-              <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE]">
-                Staging authentication is enabled. Sign in with Google OAuth or an Email Magic Link
-                to synchronize private drafts across devices.
-              </p>
-            )}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3 flex-1 min-w-[220px]">
+            <CloudOff
+              className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="space-y-1 flex-1 min-w-0">
+              <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                Cloud Account &amp; Multi-Device Sync
+              </h2>
+              {authSession ? (
+                <p className="text-xs sm:text-sm text-[#172B36] dark:text-[#E2ECEF]">
+                  Signed in as{' '}
+                  <span className="font-mono-code font-semibold">{authSession.emailMasked}</span>.
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
+                  Sign in with Google OAuth or an Email Magic Link to sync private drafts across
+                  devices and unlock cloud backup plans.
+                </p>
+              )}
+            </div>
           </div>
+          {onOpenPricingPage && (
+            <button
+              type="button"
+              onClick={onOpenPricingPage}
+              data-testid="account-view-plans-btn"
+              className="cq-press min-h-[38px] px-3.5 rounded-xl border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              View All Plans
+            </button>
+          )}
         </div>
 
-        {!stagingConfig.reasonIfBlocked && authSession && (
+        {stagingConfig.reasonIfBlocked && !authSession && (
+          <p className="rounded-xl bg-[#FFF4DF] dark:bg-[#5C3804]/45 border border-[#C98A2B]/40 px-3.5 py-2.5 text-xs text-[#6B4208] dark:text-[#FFF4DF] leading-relaxed">
+            {stagingConfig.reasonIfBlocked}
+          </p>
+        )}
+
+        {authSession ? (
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <button
               type="button"
               disabled={authBusy}
               onClick={() => void handleSignOut()}
               data-testid="staging-sign-out-btn"
-              className="min-h-[44px] px-4 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-2"
+              className="min-h-[44px] px-4 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-2 cursor-pointer"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Sign out</span>
             </button>
           </div>
-        )}
-
-        {!stagingConfig.reasonIfBlocked && !authSession && (
+        ) : (
           <div className="flex flex-col gap-3 pt-1">
             <div>
               <button
@@ -439,9 +452,9 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 disabled={authBusy}
                 onClick={() => void handleGoogleSignIn()}
                 data-testid="staging-google-signin-btn"
-                className="min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold"
+                className="cq-press min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold cursor-pointer"
               >
-                Continue with Google (Staging)
+                Continue with Google
               </button>
             </div>
             <form onSubmit={(e) => void handleMagicLinkSubmit(e)} className="flex flex-col sm:flex-row gap-2">
@@ -460,7 +473,7 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 type="submit"
                 disabled={authBusy}
                 data-testid="staging-magic-link-btn"
-                className="min-h-[44px] px-4 rounded-[10px] border border-[#0F6B66] dark:border-[#72C8C0] text-sm font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-2"
+                className="cq-press min-h-[44px] px-4 rounded-[10px] border border-[#0F6B66] dark:border-[#72C8C0] text-sm font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
                 <span>Send Magic Link</span>
@@ -477,11 +490,16 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
       </section>
 
       {/* Display Theme Switcher */}
-      <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3">
-        <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
-          Surface Theme
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
+            Surface Theme
+          </h2>
+          <span className="text-[11px] font-medium text-[#526571] dark:text-[#A3B4BE]">
+            Applies instantly across every screen, case sheet, and desk
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(
             [
               {
@@ -489,21 +507,64 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 label: 'Ward Bright',
                 desc: 'Crisp high-legibility clinical surface',
                 Icon: Sun,
+                swatchClass:
+                  'bg-[#F7F9F8] border-[#CFE0DF]',
+                swatchContent: (
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 h-full">
+                    <div className="space-y-1 flex-1">
+                      <div className="h-1.5 w-3/4 rounded-full bg-[#0F6B66]" />
+                      <div className="h-1 w-full rounded-full bg-[#CBD9DB]" />
+                      <div className="h-1 w-1/2 rounded-full bg-[#DCE6E8]" />
+                    </div>
+                    <div className="w-5 h-5 rounded-md bg-[#E6F3F1] border border-[#0F6B66]/25 shrink-0" />
+                  </div>
+                ),
               },
               {
                 key: 'paper' as const,
                 label: 'Study Paper',
-                desc: 'Warm paper tone for reading & viva prep',
+                desc: 'Handmade khadi & Rx pad feel with serif ink for reading & viva prep',
                 Icon: BookOpen,
+                swatchClass:
+                  'cq-paper-swatch-preview border-[#C2AE8B]',
+                swatchContent: (
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 h-full">
+                    <div className="space-y-1 flex-1">
+                      <div className="h-1.5 w-4/5 rounded-sm bg-[#19594D]" />
+                      <div className="h-[1px] w-full bg-[#BFA984]" />
+                      <div className="h-1 w-2/3 rounded-sm bg-[#6E5D46]/60" />
+                      <div className="h-[1px] w-full bg-[#BFA984]/80" />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="text-base font-bold leading-none text-[#8F3D2E] shrink-0"
+                      style={{ fontFamily: "'Lora', Georgia, serif" }}
+                    >
+                      ℞
+                    </span>
+                  </div>
+                ),
               },
               {
                 key: 'dark' as const,
                 label: 'Night Ward Dark',
                 desc: 'Low-glare dark mode for night duties',
                 Icon: Moon,
+                swatchClass:
+                  'bg-[#0B171D] border-[#263B46]',
+                swatchContent: (
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 h-full">
+                    <div className="space-y-1 flex-1">
+                      <div className="h-1.5 w-3/4 rounded-full bg-[#72C8C0]" />
+                      <div className="h-1 w-full rounded-full bg-[#263B46]" />
+                      <div className="h-1 w-1/2 rounded-full bg-[#1C2F39]" />
+                    </div>
+                    <div className="w-5 h-5 rounded-md bg-[#112028] border border-[#72C8C0]/35 shrink-0" />
+                  </div>
+                ),
               },
             ] as const
-          ).map(({ key, label, desc, Icon }) => {
+          ).map(({ key, label, desc, Icon, swatchClass, swatchContent }) => {
             const active = theme === key;
             return (
               <button
@@ -512,21 +573,28 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 aria-pressed={active}
                 onClick={() => onChangeTheme(key)}
                 data-testid={`theme-btn-${key}`}
-                className={`cq-press min-h-[68px] p-3.5 rounded-xl border text-left transition-all flex items-start gap-3 ${
+                className={`cq-press min-h-[112px] p-3 rounded-xl border text-left transition-all flex flex-col gap-2.5 cursor-pointer ${
                   active
                     ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E4F6FA] dark:from-[#0C4646]/75 dark:to-[#0E3A4F]/70 border-[#0EA5A0] dark:border-[#2DD4BF] shadow-[0_4px_16px_-4px_rgba(14,165,160,0.38)]'
                     : 'bg-[#F7F9F8]/85 dark:bg-[#0B171D]/85 border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0EA5A0]/65 dark:hover:border-[#2DD4BF]/65'
                 }`}
               >
-                <Icon
-                  className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                    {label}
+                <div className={`w-full h-11 rounded-lg border overflow-hidden ${swatchClass}`}>
+                  {swatchContent}
+                </div>
+                <div className="flex items-start gap-2.5 w-full min-w-0">
+                  <Icon
+                    className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF] leading-snug">
+                      {label}
+                    </div>
+                    <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-snug">
+                      {desc}
+                    </div>
                   </div>
-                  <div className="text-xs text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-snug">{desc}</div>
                 </div>
               </button>
             );

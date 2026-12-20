@@ -66,10 +66,44 @@
   }
 
   .theme-paper {
-    --cq-bg: #fcfaf5;
-    --cq-surface: #fffdf9;
-    --cq-surface-subtle: #f4efe4;
-    --cq-border: #e5dfd1;
+    --cq-font-display: 'Lora', Georgia, 'Times New Roman', serif;
+    --cq-bg: #efe6d2;
+    --cq-surface: #fbf6ea;
+    --cq-surface-subtle: #e7dcc5;
+    --cq-border: #cbbba0;
+    --cq-ink: #231c14;
+    --cq-ink-muted: #5c4f3e;
+
+    --cq-brand: #19594d;
+    --cq-brand-strong: #104037;
+    --cq-brand-soft: #dce6dc;
+
+    --cq-success: #1d5736;
+    --cq-success-soft: #dce9df;
+    --cq-info: #264357;
+    --cq-info-soft: #e0e7ea;
+    --cq-warning: #6b4106;
+    --cq-warning-soft: #f5e6c5;
+    --cq-error: #7b271c;
+    --cq-error-soft: #f4ded8;
+    --cq-pending: #544738;
+    --cq-pending-soft: #e9e0cc;
+    --cq-sync: #19594d;
+    --cq-sync-soft: #dce6dc;
+    --cq-review: #6b4106;
+    --cq-review-soft: #f5e6c5;
+    --cq-conflict: #7b271c;
+    --cq-conflict-soft: #f4ded8;
+    --cq-security: #3d335c;
+    --cq-security-soft: #e8e3ec;
+    --cq-payment: #104037;
+    --cq-payment-soft: #dce6dc;
+    --cq-reminder: #543063;
+    --cq-reminder-soft: #ede2ee;
+    --cq-release: #204d66;
+    --cq-release-soft: #dfeaec;
+    --cq-disabled: #6d6151;
+    --cq-disabled-soft: #e7decb;
   }
 
   .dark {
@@ -126,7 +160,8 @@
 
   html.theme-paper,
   html.theme-paper body {
-    background-color: #fcfaf5;
+    background-color: #efe6d2;
+    color: #231c14;
   }
 
   html.dark,
@@ -371,6 +406,10 @@
   scrollbar-color: rgba(14, 165, 160, 0.65) rgba(223, 231, 231, 0.45);
 }
 
+.theme-paper * {
+  scrollbar-color: rgba(15, 107, 102, 0.58) rgba(235, 229, 214, 0.65);
+}
+
 .dark * {
   scrollbar-color: rgba(45, 212, 191, 0.65) rgba(11, 23, 29, 0.55);
 }
@@ -445,6 +484,7 @@ html::-webkit-scrollbar {
 .cq-scroller-x {
   scrollbar-width: thin;
   scrollbar-color: rgba(14, 165, 160, 0.78) rgba(223, 231, 231, 0.55);
+  -webkit-overflow-scrolling: touch;
 }
 
 .cq-scroller-x::-webkit-scrollbar {
@@ -475,9 +515,67 @@ html::-webkit-scrollbar {
   box-shadow: 0 0 10px rgba(45, 212, 191, 0.48);
 }
 
+.cq-scroller-glass {
+  -webkit-overflow-scrolling: touch;
+}
+
 .cq-scroller-glass::-webkit-scrollbar {
   width: 6px;
   height: 6px;
+}
+
+/* Themed fallback styling for any native <select> element */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--cq-surface);
+  color: var(--cq-ink);
+  border: 1px solid var(--cq-border);
+  border-radius: 10px;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230F6B66' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1rem;
+  cursor: pointer;
+  transition: border-color 140ms var(--cq-ease-standard), box-shadow 140ms var(--cq-ease-standard);
+}
+
+.dark select {
+  background-color: #112028;
+  color: #e2ecef;
+  border-color: #263b46;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2372C8C0' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select:hover:not(:disabled) {
+  border-color: rgba(14, 165, 160, 0.72);
+}
+
+.dark select:hover:not(:disabled) {
+  border-color: rgba(45, 212, 191, 0.72);
+}
+
+select:focus-visible {
+  outline: none;
+  border-color: #0ea5a0;
+  box-shadow: 0 0 0 3px rgba(14, 165, 160, 0.2);
+}
+
+.dark select:focus-visible {
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.24);
+}
+
+select option {
+  background-color: var(--cq-surface);
+  color: var(--cq-ink);
+  padding: 0.5rem 0.75rem;
+}
+
+.dark select option {
+  background-color: #112028;
+  color: #e2ecef;
 }
 
 /* Default styling for any native <input type="range"> across the app */
@@ -736,5 +834,470 @@ html.cq-reduced-motion .cq-splash-stage-3 {
   textarea,
   select {
     font-size: 16px;
+  }
+}
+
+/* ============================================================================
+ * Study Paper Theme — Authentic Handmade Khadi Paper & Doctor's Rx Pad
+ * Pure offline SVG cotton-fiber texture, fountain-pen ink hierarchy, warm
+ * archival stationery surfaces, and crisp WCAG AA/AAA readability everywhere.
+ * ============================================================================ */
+
+/* Miniature swatch preview rendered on the Surface Theme switcher card */
+.cq-paper-swatch-preview {
+  background-color: #efe6d2;
+  background-image:
+    radial-gradient(ellipse at top left, rgba(255, 251, 240, 0.72), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.48 0 0 0 0 0.37 0 0 0 0 0.22 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3Cpath d='M8 22h18M64 14h24M32 68h20M86 84h22M12 104h16' stroke='%238B7352' stroke-opacity='0.14' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-size: auto, 120px 120px;
+}
+
+/* Primary handmade Khadi cotton-rag paper canvas */
+html.theme-paper,
+html.theme-paper body {
+  background-color: #ede2cc !important;
+  color: #231c14 !important;
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(255, 250, 238, 0.62) 0%, transparent 48%),
+    radial-gradient(circle at 86% 92%, rgba(162, 130, 86, 0.14) 0%, transparent 52%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='khadi'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72 0.78' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.46 0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0.115 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23khadi)'/%3E%3Cg stroke='%237A6242' stroke-opacity='0.085' stroke-width='0.75'%3E%3Cpath d='M12 24h22M92 16h18M138 48h24M24 88h26M116 112h20M42 146h28M146 158h18'/%3E%3Cpath d='M62 6v14M162 28v16M8 122v18M88 134v14' stroke-opacity='0.055'/%3E%3C/g%3E%3Cg fill='%238C724E' fill-opacity='0.08'%3E%3Ccircle cx='34' cy='52' r='0.7'/%3E%3Ccircle cx='124' cy='38' r='0.6'/%3E%3Ccircle cx='78' cy='96' r='0.75'/%3E%3Ccircle cx='152' cy='128' r='0.65'/%3E%3Ccircle cx='28' cy='164' r='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+  background-size: auto, auto, 180px 180px;
+}
+
+/* Serif editorial Rx typography on headings & brand wordmark (high clarity) */
+html.theme-paper h1,
+html.theme-paper h2,
+html.theme-paper h3,
+html.theme-paper h4,
+html.theme-paper .font-headline {
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.01em;
+}
+
+/* Vintage rubber-stamp archival teal for case refs, timestamps & vitals */
+html.theme-paper .font-mono-code {
+  color: #1a4d43;
+}
+
+/* Accessible fountain-pen focus ring */
+html.theme-paper :focus-visible {
+  outline-color: #19594d;
+}
+
+/* Sidebar & top / bottom stationery chrome */
+html.theme-paper aside,
+html.theme-paper .cq-glass-bar,
+html.theme-paper header[class*='cq-glass-bar'],
+html.theme-paper nav[aria-label='Mobile bottom navigation'] {
+  background-color: rgba(235, 224, 199, 0.94) !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 250, 238, 0.42), rgba(226, 213, 185, 0.36)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.48 0 0 0 0 0.36 0 0 0 0 0.21 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23p)'/%3E%3C/svg%3E");
+  backdrop-filter: blur(8px) saturate(110%);
+  -webkit-backdrop-filter: blur(8px) saturate(110%);
+  border-color: #c7b493 !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 251, 240, 0.65),
+    0 6px 18px -12px rgba(72, 50, 24, 0.28);
+}
+
+/* Archival heavy cotton ivory stationery cards (replaces flat digital white) */
+/* NOTE: Only override high-opacity white surfaces so translucent badges (e.g. bg-white/18 on dark ink CTAs) stay transparent */
+html.theme-paper .bg-white,
+html.theme-paper [class*='bg-white/95'],
+html.theme-paper [class*='bg-white/90'],
+html.theme-paper [class*='bg-white/85'],
+html.theme-paper [class*='bg-white/80'],
+html.theme-paper [class*='bg-white/75'],
+html.theme-paper [class*='bg-white/70'],
+html.theme-paper [class*='bg-white/60'] {
+  background-color: #fbf6ea !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 252, 244, 0.55) 0%, rgba(244, 236, 216, 0.32) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.45 0 0 0 0 0.34 0 0 0 0 0.19 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+
+/* Preserve crisp translucent glass icon tiles inside dark apothecary buttons/cards */
+html.theme-paper [class*='bg-white/18'],
+html.theme-paper [class*='bg-white/20'],
+html.theme-paper [class*='bg-white/15'],
+html.theme-paper [class*='bg-white/10'] {
+  background-color: rgba(251, 246, 234, 0.18) !important;
+  background-image: none !important;
+  border-color: rgba(251, 246, 234, 0.32) !important;
+  color: #fbf6ea !important;
+}
+
+/* Elevated physical card shadow for rounded paper sheets & sections */
+html.theme-paper section[class*='bg-white'],
+html.theme-paper article[class*='bg-white'],
+html.theme-paper header[class*='bg-white'],
+html.theme-paper form[class*='bg-white'],
+html.theme-paper div[class*='rounded-2xl'][class*='bg-white'],
+html.theme-paper div[class*='rounded-3xl'][class*='bg-white'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 246, 0.92),
+    0 1px 3px rgba(72, 50, 24, 0.07),
+    0 10px 26px -18px rgba(72, 50, 24, 0.24);
+}
+
+/* Whisper-quiet Rx prescription watermark & double letterhead underline on main page headers */
+html.theme-paper main > div > header {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 3px double #b8a07c !important;
+}
+
+html.theme-paper main > div > header::after {
+  content: '℞';
+  position: absolute;
+  top: -8px;
+  right: 22px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 92px;
+  line-height: 1;
+  font-weight: 600;
+  color: #8f3d2e;
+  opacity: 0.055;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-width: 639px) {
+  html.theme-paper main > div > header::after {
+    font-size: 62px;
+    top: 2px;
+    right: 12px;
+  }
+}
+
+/* Secondary tinted buff-parchment surfaces (matches /85, /80 opacity modifiers too) */
+html.theme-paper .bg-\[\#F7F9F8\],
+html.theme-paper [class*='bg-[#F7F9F8]'] {
+  background-color: #ece1ca !important;
+}
+
+html.theme-paper .bg-\[\#EEF3F4\],
+html.theme-paper [class*='bg-[#EEF3F4]'],
+html.theme-paper .bg-\[\#F5F8F8\],
+html.theme-paper [class*='bg-[#F5F8F8]'],
+html.theme-paper .bg-\[\#F8FAFA\],
+html.theme-paper .bg-\[\#EDF2F3\],
+html.theme-paper [class*='bg-[#EDF2F3]'],
+html.theme-paper .bg-\[\#F4FAFA\],
+html.theme-paper [class*='bg-[#EEF5F5]'],
+html.theme-paper [class*='bg-[#E6EFF0]'],
+html.theme-paper [class*='bg-[#F1F5F9]'] {
+  background-color: #efe5d0 !important;
+}
+
+/* Soft sage-apothecary washed paper highlights (replaces digital cyan-mint) */
+html.theme-paper .bg-\[\#E6F3F1\],
+html.theme-paper [class*='bg-[#E6F3F1]'],
+html.theme-paper [class*='from-[#E6F3F1]'],
+html.theme-paper [class*='from-[#EFFAF8]'],
+html.theme-paper [class*='bg-[#F0FAF8]'],
+html.theme-paper [class*='bg-[#EFFAF8]'] {
+  background-color: #dce6db !important;
+  background-image: linear-gradient(135deg, #dce7dc 0%, #eae2cd 100%) !important;
+}
+
+/* Unify ALL primary cyan-blue gradients into authentic apothecary forest-teal fountain-pen ink */
+html.theme-paper .bg-\[\#0F6B66\],
+html.theme-paper .cq-tab-active,
+html.theme-paper [class*='from-[#0F6B66]'] {
+  background-color: #19594d !important;
+  background-image: linear-gradient(135deg, #216e5f 0%, #165145 100%) !important;
+  color: #fbf6ea !important;
+  border-color: #103d34 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 238, 0.28),
+    0 6px 16px -8px rgba(22, 81, 69, 0.48) !important;
+}
+
+html.theme-paper .bg-\[\#0F6B66\]:hover,
+html.theme-paper button[class*='from-[#0F6B66]']:hover,
+html.theme-paper a[class*='from-[#0F6B66]']:hover {
+  background-image: linear-gradient(135deg, #1b5c4f 0%, #114036 100%) !important;
+}
+
+/* Antique herbal sage ink for Absent/Negative clinical confirmation pills */
+html.theme-paper [class*='from-[#23856D]'] {
+  background-color: #266047 !important;
+  background-image: linear-gradient(135deg, #2d7053 0%, #1e4f39 100%) !important;
+  color: #fbf6ea !important;
+  border-color: #18402e !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 238, 0.22),
+    0 3px 10px -4px rgba(30, 79, 57, 0.4) !important;
+}
+
+/* Terracotta wax-seal crimson for destructive/danger gradients */
+html.theme-paper [class*='from-[#B64A42]'] {
+  background-color: #8f3d2e !important;
+  background-image: linear-gradient(135deg, #9e4332 0%, #7a2d20 100%) !important;
+  color: #fbf6ea !important;
+  border-color: #632218 !important;
+}
+
+/* Warm sepia fountain-pen charcoal for neutral active buttons (e.g. 'Not entered' chip — avoids modal backdrops) */
+html.theme-paper button.bg-\[\#172B36\],
+html.theme-paper span.bg-\[\#172B36\],
+html.theme-paper a.bg-\[\#172B36\] {
+  background-color: #2d241b !important;
+  background-image: linear-gradient(180deg, #3a2f23 0%, #261e16 100%) !important;
+  color: #fbf6ea !important;
+  border-color: #1c150f !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 238, 0.16),
+    0 2px 8px -3px rgba(38, 30, 22, 0.42) !important;
+}
+
+/* Soft parchment grab handle on mobile bottom sheets */
+html.theme-paper [class*='from-[#0EA5A0]/55'] {
+  background-image: linear-gradient(90deg, rgba(25, 89, 77, 0.4), rgba(143, 61, 46, 0.45), rgba(25, 89, 77, 0.4)) !important;
+  box-shadow: none !important;
+}
+
+/* Active toggle switch thumb & slider knob harmonized to warm ivory stationery */
+html.theme-paper button[role='switch'] > span {
+  background-image: linear-gradient(180deg, #fffdf6 0%, #ebe0c8 100%) !important;
+  border-color: #bfa984 !important;
+}
+
+html.theme-paper [class*='from-white'][class*='to-[#BAE6FD]'] {
+  background-image: linear-gradient(135deg, #fffdf6 0%, #dce7dc 100%) !important;
+  border-color: #19594d !important;
+}
+
+/* Subtle archival ink-tinted alert & status washes */
+html.theme-paper .bg-\[\#FFF4DF\],
+html.theme-paper [class*='bg-[#FFF4DF]'] {
+  background-color: #f5e5c2 !important;
+}
+
+html.theme-paper .border-\[\#C98A2B\],
+html.theme-paper [class*='border-[#C98A2B]'] {
+  border-color: #b57c22 !important;
+}
+
+html.theme-paper .bg-\[\#FCEDEA\],
+html.theme-paper [class*='bg-[#FCEDEA]'] {
+  background-color: #f4ddd7 !important;
+}
+
+html.theme-paper .border-\[\#B64A42\],
+html.theme-paper [class*='border-[#B64A42]'] {
+  border-color: #9e3f2f !important;
+}
+
+html.theme-paper .text-\[\#7A2822\],
+html.theme-paper .text-\[\#8C261F\] {
+  color: #762519 !important;
+}
+
+html.theme-paper .bg-\[\#EAF2F9\],
+html.theme-paper [class*='bg-[#EAF2F9]'] {
+  background-color: #e0e7e9 !important;
+}
+
+html.theme-paper .text-\[\#1E4768\] {
+  color: #214056 !important;
+}
+
+/* Warm kraft / aged-paper hairline borders */
+html.theme-paper .border-\[\#DFE7E7\],
+html.theme-paper [class*='border-[#DFE7E7]'],
+html.theme-paper .border-\[\#CBD6D8\],
+html.theme-paper [class*='border-[#CBD6D8]'],
+html.theme-paper .border-\[\#EDF2F3\],
+html.theme-paper [class*='border-[#EDF2F3]'],
+html.theme-paper .divide-\[\#DFE7E7\] > :not(:first-child) {
+  border-color: #cbbba0 !important;
+}
+
+html.theme-paper .border-\[\#0F6B66\],
+html.theme-paper [class*='border-[#0F6B66]'],
+html.theme-paper [class*='border-[#0EA5A0]'] {
+  border-color: #19594d !important;
+}
+
+/* Fountain-pen charcoal-sepia typography inks (WCAG AAA high visibility) */
+html.theme-paper .text-\[\#172B36\],
+html.theme-paper .text-\[\#0E212B\] {
+  color: #231c14 !important;
+}
+
+html.theme-paper .text-\[\#364954\] {
+  color: #382f24 !important;
+}
+
+html.theme-paper .text-\[\#526571\] {
+  color: #5c4f3e !important;
+}
+
+html.theme-paper .text-\[\#0F6B66\],
+html.theme-paper .text-\[\#084E4A\] {
+  color: #154f44 !important;
+}
+
+/* Form inputs & tactile ruled Doctor's Rx prescription pad textareas */
+html.theme-paper input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.theme-paper textarea {
+  background-color: #fffdf6 !important;
+  border-color: #c5b393 !important;
+  color: #231c14 !important;
+  box-shadow: inset 0 1px 2px rgba(72, 50, 24, 0.06);
+}
+
+html.theme-paper input::placeholder,
+html.theme-paper textarea::placeholder {
+  color: #7c6c56 !important;
+}
+
+html.theme-paper textarea {
+  line-height: 1.75;
+  padding-top: 0.6rem;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.75em - 1px),
+    rgba(162, 134, 92, 0.24) calc(1.75em - 1px),
+    rgba(162, 134, 92, 0.24) 1.75em
+  );
+  background-origin: content-box;
+  background-attachment: local;
+}
+
+/* Dropdown popovers, modals & thick ivory slip cards */
+html.theme-paper .cq-glass-surface {
+  background-color: #fcf7eb !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 253, 246, 0.72), rgba(244, 236, 217, 0.58)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.45 0 0 0 0 0.34 0 0 0 0 0.19 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23d)'/%3E%3C/svg%3E");
+  border: 1px solid #c2b08f !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 246, 0.92),
+    0 18px 36px -14px rgba(58, 40, 18, 0.28),
+    0 4px 12px -4px rgba(58, 40, 18, 0.14) !important;
+}
+
+/* Classic ink-fill progress bars & sliders (no electric cyan neon on Khadi paper) */
+html.theme-paper .cq-neon-bar {
+  background: linear-gradient(90deg, #164f44 0%, #246f60 68%, #8f3d2e 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.35) !important;
+}
+
+html.theme-paper .cq-badge-glow {
+  box-shadow: 0 2px 6px rgba(22, 81, 69, 0.28) !important;
+}
+
+html.theme-paper .cq-keycap {
+  background: linear-gradient(180deg, #fcf8ee 0%, #e8dcc4 100%) !important;
+  border-color: #bfa984 !important;
+  color: #362d22 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 246, 0.95),
+    0 2px 0 #b8a07a !important;
+}
+
+/* Interactive card hover — gentle physical slip lift */
+html.theme-paper .cq-card-interactive:hover,
+html.theme-paper .cq-card-hover:hover {
+  border-color: #8f7b5b !important;
+  box-shadow:
+    0 12px 24px -14px rgba(68, 48, 22, 0.26),
+    0 0 0 1px rgba(25, 89, 77, 0.16) !important;
+}
+
+/* Subtle warm antique scrollbars in Study Paper theme */
+html.theme-paper *::-webkit-scrollbar-track {
+  background: #e4d8bf;
+  border: 1px solid #d4c4a6;
+  box-shadow: inset 0 0 4px rgba(72, 50, 24, 0.08);
+}
+
+html.theme-paper *::-webkit-scrollbar-thumb,
+html.theme-paper .cq-scroller-x::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #25685b 0%, #174c41 100%);
+  border: 1.5px solid #e4d8bf;
+  box-shadow: none;
+}
+
+html.theme-paper *::-webkit-scrollbar-thumb:horizontal,
+html.theme-paper .cq-scroller-x::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #25685b 0%, #174c41 100%);
+}
+
+html.theme-paper *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #8f3d2e 0%, #6f2d21 100%);
+  box-shadow: none;
+}
+
+/* Styled native <select> fallback tinted antique apothecary teal */
+html.theme-paper select {
+  background-color: #fffdf6;
+  border-color: #c5b393;
+  color: #231c14;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2319594D' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html.theme-paper select:focus-visible {
+  border-color: #19594d;
+  box-shadow: 0 0 0 3px rgba(25, 89, 77, 0.18);
+}
+
+/* Native range input in Study Paper */
+html.theme-paper input[type='range']:not(.cq-range-native-overlay) {
+  background: linear-gradient(90deg, rgba(25, 89, 77, 0.28), rgba(143, 61, 46, 0.22));
+  border-color: #bfa984;
+}
+
+html.theme-paper input[type='range']:not(.cq-range-native-overlay)::-webkit-slider-thumb {
+  background: linear-gradient(135deg, #fbf6ea 0%, #dce7dc 100%);
+  border-color: #19594d;
+  box-shadow: 0 2px 6px rgba(58, 40, 18, 0.26);
+}
+
+/* Crisp warm forest-teal selection highlight inside dropdown options */
+html.theme-paper button[role='option'][aria-selected='true'],
+html.theme-paper [aria-selected='true']:not(.bg-\[\#0F6B66\]) {
+  color: #104037 !important;
+}
+
+/* Preserve readable light text on dark/filled action buttons inside paper mode */
+html.theme-paper button.bg-\[\#0F6B66\],
+html.theme-paper button.bg-\[\#0F6B66\][aria-selected='true'],
+html.theme-paper a.bg-\[\#0F6B66\],
+html.theme-paper .cq-tab-active,
+html.theme-paper [class*='from-[#0F6B66]'],
+html.theme-paper [class*='from-[#23856D]'],
+html.theme-paper [class*='from-[#B64A42]'] {
+  color: #fbf6ea !important;
+}
+
+html.theme-paper button.bg-\[\#0F6B66\] *,
+html.theme-paper a.bg-\[\#0F6B66\] *,
+html.theme-paper .cq-tab-active *,
+html.theme-paper button[class*='from-[#0F6B66]'] *,
+html.theme-paper a[class*='from-[#0F6B66]'] *,
+html.theme-paper button[class*='from-[#23856D]'] *,
+html.theme-paper button[class*='from-[#B64A42]'] * {
+  color: inherit;
+}
+
+/* QR code SVG stays crisp pure white for camera scanning reliability */
+html.theme-paper [data-testid='referral-qr-code'] {
+  background-color: #ffffff !important;
+  border-color: #bfa984 !important;
+}
+
+/* Keep print exports crisp & ink-saving on real printers */
+@media print {
+  html.theme-paper,
+  html.theme-paper body {
+    background-image: none !important;
+    background-color: #ffffff !important;
   }
 }

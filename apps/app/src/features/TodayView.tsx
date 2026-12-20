@@ -1,6 +1,8 @@
 import React from 'react';
 import { evaluateCompleteness } from '@casequill/domain';
-import type { CaseType, LocalCaseRecord } from '@casequill/schemas';
+import type { BillingInterval, CaseType, LocalCaseRecord } from '@casequill/schemas';
+import type { PlanTierId } from '@casequill/config';
+import { HomePricingPreviewSection } from '../../../site/src/components/PricingPageSection.tsx';
 import {
   getTemplateById,
   PRIMARY_SYNTHETIC_CASE,
@@ -15,10 +17,12 @@ import {
 } from '@casequill/ui';
 import {
   ArrowRight,
+  CheckCircle2,
   Compass,
   CopyPlus,
   FilePlus2,
   FileText,
+  LogIn,
   ShieldCheck,
   Stethoscope,
   Timer,
@@ -29,18 +33,20 @@ export interface TodayViewProps {
   localCases: LocalCaseRecord[];
   isOnline: boolean;
   pendingSyncCount?: number;
+  authEmailMasked?: string | null;
   planQuotaSummary?: {
     planLabel: string;
     maxActiveCases: number;
     onOpenPricing?: () => void;
-    onOpenUpgrade?: () => void;
+    onOpenUpgrade?: (planTier?: PlanTierId, interval?: BillingInterval) => void;
   };
+  onOpenSignIn?: () => void;
   onCreateCase: (type: CaseType) => void;
   onOpenDepartmentPicker?: () => void;
   onOpenCase: (caseId: string) => void;
   onOpenSyntheticSample: (sampleId?: string) => void;
   onCloneSyntheticSample: (sampleId?: string) => void;
-  onNavigateTab?: (tab: 'cases' | 'learn' | 'account') => void;
+  onNavigateTab?: (tab: 'cases' | 'learn' | 'plans' | 'account') => void;
   onOpenTour?: () => void;
 }
 
@@ -71,7 +77,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
   localCases,
   isOnline,
   pendingSyncCount = 0,
+  authEmailMasked,
   planQuotaSummary,
+  onOpenSignIn,
   onCreateCase,
   onOpenDepartmentPicker,
   onOpenCase,
@@ -86,7 +94,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
   const latestLocalCase = activeLocalCases[0] ?? null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(310px,1fr)] gap-7 items-start">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(310px,1fr)] gap-7 items-start">
       <div className="flex flex-col gap-6 min-w-0">
         {/* Header & Calm Beginner-Friendly Greeting */}
         <div className="flex flex-col gap-2.5">
@@ -502,11 +511,40 @@ export const TodayView: React.FC<TodayViewProps> = ({
               )}
             </div>
           )}
+          {onOpenSignIn && (
+            authEmailMasked ? (
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                data-testid="today-signed-in-btn"
+                className="cq-press min-h-[40px] w-full px-3 rounded-xl bg-[#E6F3F1] dark:bg-[#084E4A]/45 border border-[#0F6B66]/35 dark:border-[#72C8C0]/35 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] flex items-center justify-between gap-2 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{authEmailMasked}</span>
+                </span>
+                <span className="text-[11px] opacity-80 shrink-0">Account</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                data-testid="today-signin-cta"
+                className="cq-press min-h-[42px] w-full px-3 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Sign In for Cloud Sync</span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            )
+          )}
           {onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('account')}
-              className="cq-press min-h-[42px] w-full px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0F6B66] transition-colors text-left flex items-center justify-between"
+              className="cq-press min-h-[42px] w-full px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0F6B66] transition-colors text-left flex items-center justify-between cursor-pointer"
             >
               <span>Settings, Plans &amp; Backup</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -574,6 +612,27 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </section>
         )}
       </aside>
+      </div>
+
+      {/* Directly Visible Pricing Plans Preview (All active plans shown immediately on Home) */}
+      <HomePricingPreviewSection
+        onNavigatePricing={() => {
+          if (planQuotaSummary?.onOpenPricing) {
+            planQuotaSummary.onOpenPricing();
+          } else {
+            onNavigateTab?.('plans');
+          }
+        }}
+        onSelectPlan={(planId, interval) => {
+          if (planId === 'free') {
+            onCreateCase('long');
+          } else if (planQuotaSummary?.onOpenUpgrade) {
+            planQuotaSummary.onOpenUpgrade(planId, interval);
+          } else {
+            onNavigateTab?.('plans');
+          }
+        }}
+      />
     </div>
   );
 };

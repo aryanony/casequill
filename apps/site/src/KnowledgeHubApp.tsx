@@ -456,7 +456,7 @@ export const KnowledgeHubApp: React.FC<KnowledgeHubAppProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Visual Hero + Instant Search + Role Learning Paths */}
         <section className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">

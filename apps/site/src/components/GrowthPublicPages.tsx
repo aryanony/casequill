@@ -6,6 +6,7 @@ import {
   formatInrFromPaise,
 } from '@casequill/config';
 import type { AffiliateProfile, AffiliateTier, CampusAmbassadorProfile } from '@casequill/schemas';
+import { SelectDropdown } from '@casequill/ui';
 import {
   ArrowRight,
   Award,
@@ -442,8 +443,8 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
         className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <Calculator className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
             <div>
               <h2 className="font-headline text-lg font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Illustrative Commission Estimator
@@ -458,9 +459,9 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
           </span>
         </div>
 
-        <div className="grid md:grid-cols-4 gap-4 items-end">
-          <label className="space-y-1.5 text-xs font-semibold">
-            <span>Monthly Paid Subscribers: {calcSignups}</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <label className="space-y-1.5 text-xs font-semibold min-w-0">
+            <span className="block">Monthly Paid Subscribers: {calcSignups}</span>
             <input
               type="range"
               min={1}
@@ -472,35 +473,43 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
             />
           </label>
 
-          <label className="space-y-1.5 text-xs font-semibold">
-            <span>Plan Tier Price (INR/mo)</span>
-            <select
-              value={calcPlanPriceInr}
-              onChange={(e) => setCalcPlanPriceInr(Number(e.target.value))}
-              data-testid="calc-plan-select"
-              className="w-full min-h-[38px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-            >
-              <option value={49}>Starter Monthly (₹49)</option>
-              <option value={149}>Plus Monthly (₹149)</option>
-              <option value={299}>Pro Monthly (₹299)</option>
-              <option value={1499}>Plus Annual (₹1,499)</option>
-            </select>
-          </label>
+          <div className="space-y-1.5 text-xs font-semibold min-w-0">
+            <span className="block">Plan Tier Price (INR/mo)</span>
+            <SelectDropdown
+              value={String(calcPlanPriceInr)}
+              onChange={(val) => setCalcPlanPriceInr(Number(val))}
+              ariaLabel="Plan Tier Price"
+              size="sm"
+              minWidthClass="min-w-0"
+              className="w-full"
+              testId="calc-plan-select"
+              options={[
+                { value: '49', label: 'Starter Monthly (₹49)' },
+                { value: '149', label: 'Plus Monthly (₹149)' },
+                { value: '299', label: 'Pro Monthly (₹299)' },
+                { value: '1499', label: 'Plus Annual (₹1,499)' },
+              ]}
+            />
+          </div>
 
-          <label className="space-y-1.5 text-xs font-semibold">
-            <span>Partner Tier</span>
-            <select
+          <div className="space-y-1.5 text-xs font-semibold min-w-0">
+            <span className="block">Partner Tier</span>
+            <SelectDropdown<AffiliateTier>
               value={calcTier}
-              onChange={(e) => setCalcTier(e.target.value as AffiliateTier)}
-              data-testid="calc-tier-select"
-              className="w-full min-h-[38px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-            >
-              <option value="campus_ambassador">Campus Ambassador (15%)</option>
-              <option value="standard_affiliate">Standard Affiliate (20%)</option>
-              <option value="approved_creator_partner">Creator Partner (25%)</option>
-              <option value="institutional_partner">Institutional Partner (25%)</option>
-            </select>
-          </label>
+              onChange={(val) => setCalcTier(val)}
+              ariaLabel="Partner Tier"
+              size="sm"
+              minWidthClass="min-w-0"
+              className="w-full"
+              testId="calc-tier-select"
+              options={[
+                { value: 'campus_ambassador', label: 'Campus Ambassador (15%)' },
+                { value: 'standard_affiliate', label: 'Standard Affiliate (20%)' },
+                { value: 'approved_creator_partner', label: 'Creator Partner (25%)' },
+                { value: 'institutional_partner', label: 'Institutional Partner (25%)' },
+              ]}
+            />
+          </div>
 
           <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer min-h-[38px]">
             <input
@@ -681,22 +690,26 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
                 />
               </label>
 
-              <label className="space-y-1 text-xs font-semibold">
-                <span>Primary Channel Type</span>
-                <select
+              <div className="space-y-1 text-xs font-semibold min-w-0">
+                <span className="block">Primary Channel Type</span>
+                <SelectDropdown<AffiliateProfile['channelType']>
                   value={channelType}
-                  onChange={(e) => setChannelType(e.target.value as AffiliateProfile['channelType'])}
-                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-                >
-                  <option value="youtube">YouTube / Video Channel</option>
-                  <option value="instagram">Instagram / Shorts Educator</option>
-                  <option value="telegram_discord">Telegram / Discord Study Channel</option>
-                  <option value="medical_blog">Medical Blog / Resource</option>
-                  <option value="newsletter">Academic Newsletter</option>
-                  <option value="education_partner">Coaching / Education Partner</option>
-                  <option value="student_org">College Medical Society</option>
-                </select>
-              </label>
+                  onChange={(val) => setChannelType(val)}
+                  ariaLabel="Primary Channel Type"
+                  size="sm"
+                  minWidthClass="min-w-0"
+                  className="w-full"
+                  options={[
+                    { value: 'youtube', label: 'YouTube / Video Channel' },
+                    { value: 'instagram', label: 'Instagram / Shorts Educator' },
+                    { value: 'telegram_discord', label: 'Telegram / Discord Study Channel' },
+                    { value: 'medical_blog', label: 'Medical Blog / Resource' },
+                    { value: 'newsletter', label: 'Academic Newsletter' },
+                    { value: 'education_partner', label: 'Coaching / Education Partner' },
+                    { value: 'student_org', label: 'College Medical Society' },
+                  ]}
+                />
+              </div>
 
               <label className="space-y-1 text-xs font-semibold">
                 <span>Channel URL *</span>
@@ -722,19 +735,23 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
                 />
               </label>
 
-              <label className="space-y-1 text-xs font-semibold">
-                <span>Requested Tier</span>
-                <select
+              <div className="space-y-1 text-xs font-semibold min-w-0">
+                <span className="block">Requested Tier</span>
+                <SelectDropdown<AffiliateTier>
                   value={calcTier}
-                  onChange={(e) => setCalcTier(e.target.value as AffiliateTier)}
-                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-                >
-                  <option value="standard_affiliate">Standard Affiliate (20%)</option>
-                  <option value="approved_creator_partner">Approved Creator Partner (25%)</option>
-                  <option value="institutional_partner">Institutional Partner (25%)</option>
-                  <option value="campus_ambassador">Campus Ambassador (15%)</option>
-                </select>
-              </label>
+                  onChange={(val) => setCalcTier(val)}
+                  ariaLabel="Requested Tier"
+                  size="sm"
+                  minWidthClass="min-w-0"
+                  className="w-full"
+                  options={[
+                    { value: 'standard_affiliate', label: 'Standard Affiliate (20%)' },
+                    { value: 'approved_creator_partner', label: 'Approved Creator Partner (25%)' },
+                    { value: 'institutional_partner', label: 'Institutional Partner (25%)' },
+                    { value: 'campus_ambassador', label: 'Campus Ambassador (15%)' },
+                  ]}
+                />
+              </div>
             </div>
 
             <label className="flex items-start gap-2.5 text-xs text-[#364954] dark:text-[#CBD7DD] cursor-pointer">
@@ -1026,22 +1043,24 @@ export const CampusAmbassadorPublicPage: React.FC<GrowthPublicPageNavProps> = ({
                 />
               </label>
 
-              <label className="space-y-1 text-xs font-semibold">
-                <span>Current Academic Cohort</span>
-                <select
+              <div className="space-y-1 text-xs font-semibold min-w-0">
+                <span className="block">Current Academic Cohort</span>
+                <SelectDropdown<CampusAmbassadorProfile['academicCohort']>
                   value={academicCohort}
-                  onChange={(e) =>
-                    setAcademicCohort(e.target.value as CampusAmbassadorProfile['academicCohort'])
-                  }
-                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-                >
-                  <option value="mbbs_year_1_2">1st / 2nd MBBS</option>
-                  <option value="mbbs_year_3_final">3rd / Final MBBS</option>
-                  <option value="intern_crri">CRRI / House Surgeon Intern</option>
-                  <option value="pg_student">PG Resident / Tutor</option>
-                  <option value="club_lead">Medical Society / Club Lead</option>
-                </select>
-              </label>
+                  onChange={(val) => setAcademicCohort(val)}
+                  ariaLabel="Current Academic Cohort"
+                  size="sm"
+                  minWidthClass="min-w-0"
+                  className="w-full"
+                  options={[
+                    { value: 'mbbs_year_1_2', label: '1st / 2nd MBBS' },
+                    { value: 'mbbs_year_3_final', label: '3rd / Final MBBS' },
+                    { value: 'intern_crri', label: 'CRRI / House Surgeon Intern' },
+                    { value: 'pg_student', label: 'PG Resident / Tutor' },
+                    { value: 'club_lead', label: 'Medical Society / Club Lead' },
+                  ]}
+                />
+              </div>
             </div>
 
             <label className="flex items-start gap-2.5 text-xs text-[#364954] dark:text-[#CBD7DD] cursor-pointer">

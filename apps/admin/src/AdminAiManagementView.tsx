@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { ToggleSwitch } from '@casequill/ui';
+import { SelectDropdown, ToggleSwitch } from '@casequill/ui';
 import type { AdminEnv, AdminRole } from './admin-store.ts';
 
 interface AdminAiProviderState {
@@ -576,21 +576,19 @@ export const AdminAiManagementView: React.FC<AdminAiManagementViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="space-y-1">
-                  <label className="font-semibold text-[#526571] dark:text-[#A3B4BE]">
+                <div className="space-y-1 min-w-0">
+                  <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">
                     Default Model
-                  </label>
-                  <select
+                  </span>
+                  <SelectDropdown
                     value={p.defaultModel}
-                    onChange={(e) => handleModelChange(p.providerId, e.target.value)}
-                    className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-[#F8FAFA] dark:bg-[#182A33] text-[#172B36] dark:text-[#E2ECEF]"
-                  >
-                    {p.allowedModels.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => handleModelChange(p.providerId, val)}
+                    ariaLabel={`Default model for ${p.displayName}`}
+                    size="sm"
+                    minWidthClass="min-w-0"
+                    className="w-full"
+                    options={p.allowedModels.map((m) => ({ value: m, label: m }))}
+                  />
                 </div>
                 <div className="space-y-1">
                   <div className="font-semibold text-[#526571] dark:text-[#A3B4BE]">

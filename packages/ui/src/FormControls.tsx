@@ -74,16 +74,22 @@ export function SelectDropdown<T extends string = string>({
     const btn = triggerRef.current;
     if (!btn || typeof window === 'undefined') return;
     const rect = btn.getBoundingClientRect();
+    const hasDescriptions = visibleOptions.some((o) => Boolean(o.description));
+    const estimatedRowHeight = hasDescriptions ? 64 : 44;
     const estimatedRows = Math.min(visibleOptions.length || 1, 6);
-    const desiredHeight = estimatedRows * 42 + (showSearch ? 52 : 16);
+    const desiredHeight = estimatedRows * estimatedRowHeight + (showSearch ? 56 : 18);
+    const isMobile = window.innerWidth < 768;
+    const usableViewportHeight = isMobile
+      ? Math.max(280, window.innerHeight - 72)
+      : window.innerHeight;
     setPlacement(
       computeDropdownPlacement({
         triggerRect: rect,
         viewportWidth: window.innerWidth,
-        viewportHeight: window.innerHeight,
+        viewportHeight: usableViewportHeight,
         desiredMenuHeight: desiredHeight,
         desiredMenuWidth: Math.max(rect.width, 220),
-        marginPx: 12,
+        marginPx: isMobile ? 14 : 12,
       }),
     );
   };
@@ -191,7 +197,7 @@ export function SelectDropdown<T extends string = string>({
       : 'min-h-[44px] px-3.5 text-xs sm:text-sm rounded-xl';
 
   return (
-    <div className={`relative inline-block ${minWidthClass} ${className}`}>
+    <div className={`relative inline-block max-w-full ${minWidthClass} ${className}`}>
       <button
         ref={triggerRef}
         id={id}
@@ -210,7 +216,7 @@ export function SelectDropdown<T extends string = string>({
         } text-[#172B36] dark:text-[#E2ECEF] font-semibold flex items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
       >
         <span className="sr-only">{ariaLabel}: </span>
-        <span className="truncate text-left">
+        <span className="truncate text-left flex-1 min-w-0">
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
@@ -279,35 +285,41 @@ export function SelectDropdown<T extends string = string>({
                     aria-selected={selected}
                     onMouseEnter={() => setHighlightedIdx(idx)}
                     onClick={() => commitOption(option)}
-                    className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 text-xs transition-all cursor-pointer ${
+                    className={`w-full min-h-[42px] px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2.5 text-xs sm:text-[13px] transition-all cursor-pointer border ${
                       selected
-                        ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E3F6FA] dark:from-[#0C4646]/80 dark:to-[#0E3A4F]/75 text-[#084E4A] dark:text-[#D2F2EE] font-semibold border border-[#0EA5A0]/35 dark:border-[#2DD4BF]/35 shadow-[0_2px_10px_-4px_rgba(14,165,160,0.35)]'
+                        ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E3F6FA] dark:from-[#0C4646]/85 dark:to-[#0E3A4F]/80 text-[#084E4A] dark:text-[#D2F2EE] font-semibold border-[#0EA5A0]/40 dark:border-[#2DD4BF]/40 shadow-[0_2px_10px_-4px_rgba(14,165,160,0.35)]'
                         : active
-                          ? 'bg-[#EEF5F5]/90 dark:bg-[#182A33]/90 text-[#172B36] dark:text-[#E2ECEF]'
-                          : 'text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#EEF5F5]/80 dark:hover:bg-[#182A33]/80'
+                          ? 'bg-[#EEF5F5]/95 dark:bg-[#182A33]/95 border-[#DFE7E7]/80 dark:border-[#263B46]/80 text-[#172B36] dark:text-[#E2ECEF]'
+                          : 'border-transparent text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#EEF5F5]/85 dark:hover:bg-[#182A33]/85'
                     }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {selected && (
-                        <span
-                          aria-hidden="true"
-                          className="w-1 h-4 rounded-full bg-gradient-to-b from-[#0F6B66] to-[#38BDF8] dark:from-[#2DD4BF] dark:to-[#818CF8] shrink-0"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="truncate">{option.label}</div>
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1 w-1.5 h-3.5 rounded-full shrink-0 transition-all ${
+                          selected
+                            ? 'bg-gradient-to-b from-[#0F6B66] to-[#38BDF8] dark:from-[#2DD4BF] dark:to-[#818CF8]'
+                            : active
+                              ? 'bg-[#0EA5A0]/40 dark:bg-[#2DD4BF]/40'
+                              : 'bg-transparent'
+                        }`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="leading-snug break-words">{option.label}</div>
                         {option.description && (
-                          <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] truncate mt-0.5 font-normal">
+                          <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] leading-snug break-words mt-0.5 font-normal">
                             {option.description}
                           </div>
                         )}
                       </div>
                     </div>
                     {selected && (
-                      <Check
-                        className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#5EEAD4] shrink-0"
+                      <span
                         aria-hidden="true"
-                      />
+                        className="w-5 h-5 rounded-full bg-[#0F6B66] dark:bg-[#2DD4BF] text-white dark:text-[#032220] inline-flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(14,165,160,0.35)]"
+                      >
+                        <Check className="w-3 h-3" strokeWidth={2.75} />
+                      </span>
                     )}
                   </button>
                 );
@@ -902,7 +914,7 @@ export function MultiSelectDropdown<T extends string = string>({
   };
 
   return (
-    <div className={`relative inline-block ${minWidthClass} ${className}`}>
+    <div className={`relative inline-block max-w-full ${minWidthClass} ${className}`}>
       <button
         ref={triggerRef}
         id={id}
@@ -982,7 +994,7 @@ export function MultiSelectDropdown<T extends string = string>({
                       : 'text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#EEF5F5]/80 dark:hover:bg-[#182A33]/80'
                   }`}
                 >
-                  <span className="truncate">{opt.label}</span>
+                  <span className="leading-snug break-words flex-1 min-w-0">{opt.label}</span>
                   <span
                     aria-hidden="true"
                     className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${

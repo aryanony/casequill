@@ -16,7 +16,7 @@ import type {
   PricingCatalogueBundle,
   TaxDisplayMode,
 } from '@casequill/schemas';
-import { ToggleSwitch } from '@casequill/ui';
+import { SelectDropdown, ToggleSwitch } from '@casequill/ui';
 import {
   AlertTriangle,
   ArrowDown,
@@ -709,24 +709,28 @@ export const AdminMonetisationView: React.FC<AdminMonetisationViewProps> = ({
                       className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
                     />
                   </label>
-                  <label className="space-y-1">
-                    <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Visibility State</span>
-                    <select
+                  <div className="space-y-1 min-w-0">
+                    <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Visibility State</span>
+                    <SelectDropdown<PlanVisibility>
                       value={selectedPlan.visibility}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         updatePlan(selectedPlan.id, (p) => ({
                           ...p,
-                          visibility: e.target.value as PlanVisibility,
+                          visibility: val,
                         }))
                       }
-                      className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-                    >
-                      <option value="published">published</option>
-                      <option value="preview">preview</option>
-                      <option value="draft">draft</option>
-                      <option value="archived">archived</option>
-                    </select>
-                  </label>
+                      ariaLabel="Visibility State"
+                      size="sm"
+                      minWidthClass="min-w-0"
+                      className="w-full"
+                      options={[
+                        { value: 'published', label: 'Published', description: 'Live on public pricing page' },
+                        { value: 'preview', label: 'Preview', description: 'Visible in preview builds only' },
+                        { value: 'draft', label: 'Draft', description: 'Hidden while editing' },
+                        { value: 'archived', label: 'Archived', description: 'Retired from new signups' },
+                      ]}
+                    />
+                  </div>
 
                   <label className="space-y-1 sm:col-span-2">
                     <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Plan Tagline</span>
@@ -834,26 +838,30 @@ export const AdminMonetisationView: React.FC<AdminMonetisationViewProps> = ({
                         className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] font-mono-code tabular-nums"
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">GST Display Mode</span>
-                      <select
+                    <div className="space-y-1 min-w-0">
+                      <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">GST Display Mode</span>
+                      <SelectDropdown<TaxDisplayMode>
                         value={selectedPlan.pricing.taxDisplayMode}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updatePlan(selectedPlan.id, (p) => ({
                             ...p,
                             pricing: {
                               ...p.pricing,
-                              taxDisplayMode: e.target.value as TaxDisplayMode,
+                              taxDisplayMode: val,
                             },
                           }))
                         }
-                        className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-                      >
-                        <option value="exclusive_gst">exclusive_gst (+GST at checkout)</option>
-                        <option value="inclusive_gst">inclusive_gst (GST included)</option>
-                        <option value="tax_exempt">tax_exempt (0%)</option>
-                      </select>
-                    </label>
+                        ariaLabel="GST Display Mode"
+                        size="sm"
+                        minWidthClass="min-w-0"
+                        className="w-full"
+                        options={[
+                          { value: 'exclusive_gst', label: 'Exclusive GST', description: '+GST added at checkout' },
+                          { value: 'inclusive_gst', label: 'Inclusive GST', description: 'GST included in listed price' },
+                          { value: 'tax_exempt', label: 'Tax Exempt (0%)', description: 'No tax applied' },
+                        ]}
+                      />
+                    </div>
                     <label className="space-y-1">
                       <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">GST Rate (%)</span>
                       <input
@@ -1383,17 +1391,21 @@ export const AdminMonetisationView: React.FC<AdminMonetisationViewProps> = ({
                   className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] font-mono-code uppercase"
                 />
               </label>
-              <label className="space-y-1">
-                <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Type</span>
-                <select
+              <div className="space-y-1 min-w-0">
+                <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Type</span>
+                <SelectDropdown<'percent' | 'flat_inr'>
                   value={newCouponType}
-                  onChange={(e) => setNewCouponType(e.target.value as 'percent' | 'flat_inr')}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028]"
-                >
-                  <option value="percent">% Discount</option>
-                  <option value="flat_inr">Flat ₹ Off</option>
-                </select>
-              </label>
+                  onChange={(val) => setNewCouponType(val)}
+                  ariaLabel="Coupon discount type"
+                  size="sm"
+                  minWidthClass="min-w-0"
+                  className="w-full"
+                  options={[
+                    { value: 'percent', label: '% Discount' },
+                    { value: 'flat_inr', label: 'Flat ₹ Off' },
+                  ]}
+                />
+              </div>
               <label className="space-y-1">
                 <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Value</span>
                 <input
@@ -1404,18 +1416,22 @@ export const AdminMonetisationView: React.FC<AdminMonetisationViewProps> = ({
                   className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] font-mono-code tabular-nums"
                 />
               </label>
-              <label className="space-y-1">
-                <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Interval</span>
-                <select
+              <div className="space-y-1 min-w-0">
+                <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Interval</span>
+                <SelectDropdown<'both' | 'monthly' | 'yearly'>
                   value={newCouponInterval}
-                  onChange={(e) => setNewCouponInterval(e.target.value as 'both' | 'monthly' | 'yearly')}
-                  className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028]"
-                >
-                  <option value="both">Monthly &amp; Yearly</option>
-                  <option value="yearly">Yearly only</option>
-                  <option value="monthly">Monthly only</option>
-                </select>
-              </label>
+                  onChange={(val) => setNewCouponInterval(val)}
+                  ariaLabel="Coupon billing interval"
+                  size="sm"
+                  minWidthClass="min-w-0"
+                  className="w-full"
+                  options={[
+                    { value: 'both', label: 'Monthly & Yearly' },
+                    { value: 'yearly', label: 'Yearly only' },
+                    { value: 'monthly', label: 'Monthly only' },
+                  ]}
+                />
+              </div>
               <label className="space-y-1">
                 <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Description</span>
                 <input

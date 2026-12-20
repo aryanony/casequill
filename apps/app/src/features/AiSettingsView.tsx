@@ -13,7 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getStagingAuthConfig } from '../lib/supabase-client.ts';
-import type { NotificationCategory } from '@casequill/ui';
+import { SelectDropdown, type NotificationCategory } from '@casequill/ui';
 
 type ProviderId =
   | 'google_gemini_default'
@@ -382,22 +382,20 @@ export const AiSettingsView: React.FC<AiSettingsViewProps> = ({ accessToken, onN
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="byok-model" className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+          <div className="space-y-1.5 min-w-0">
+            <label htmlFor="byok-model" className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF] block">
               4. Supported Model
             </label>
-            <select
+            <SelectDropdown
               id="byok-model"
               value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-white dark:bg-[#112028] text-xs text-[#172B36] dark:text-[#E2ECEF]"
-            >
-              {guide.models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedModel(val)}
+              ariaLabel="Supported model"
+              size="md"
+              minWidthClass="min-w-0"
+              className="w-full"
+              options={guide.models.map((m) => ({ value: m, label: m }))}
+            />
           </div>
         </div>
 
@@ -494,42 +492,54 @@ export const AiSettingsView: React.FC<AiSettingsViewProps> = ({ accessToken, onN
           Non-Clinical Formatting Preferences (Editable &amp; Resettable)
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <label className="space-y-1">
-            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Detail Level</span>
-            <select
+          <div className="space-y-1 min-w-0">
+            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Detail Level</span>
+            <SelectDropdown<typeof detailLevel>
               value={detailLevel}
-              onChange={(e) => setDetailLevel(e.target.value as typeof detailLevel)}
-              className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF]"
-            >
-              <option value="concise">Concise</option>
-              <option value="balanced">Balanced</option>
-              <option value="detailed">Detailed</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Output Format</span>
-            <select
+              onChange={(val) => setDetailLevel(val)}
+              ariaLabel="Detail Level"
+              size="sm"
+              minWidthClass="min-w-0"
+              className="w-full"
+              options={[
+                { value: 'concise', label: 'Concise' },
+                { value: 'balanced', label: 'Balanced' },
+                { value: 'detailed', label: 'Detailed' },
+              ]}
+            />
+          </div>
+          <div className="space-y-1 min-w-0">
+            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Output Format</span>
+            <SelectDropdown<typeof formattingStyle>
               value={formattingStyle}
-              onChange={(e) => setFormattingStyle(e.target.value as typeof formattingStyle)}
-              className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF]"
-            >
-              <option value="structured_soap">Structured Headings</option>
-              <option value="bulleted">Bullet Summary</option>
-              <option value="checklist">Checklist</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Tone</span>
-            <select
+              onChange={(val) => setFormattingStyle(val)}
+              ariaLabel="Output Format"
+              size="sm"
+              minWidthClass="min-w-0"
+              className="w-full"
+              options={[
+                { value: 'structured_soap', label: 'Structured Headings' },
+                { value: 'bulleted', label: 'Bullet Summary' },
+                { value: 'checklist', label: 'Checklist' },
+              ]}
+            />
+          </div>
+          <div className="space-y-1 min-w-0">
+            <span className="font-semibold text-[#526571] dark:text-[#A3B4BE] block">Tone</span>
+            <SelectDropdown<typeof tone>
               value={tone}
-              onChange={(e) => setTone(e.target.value as typeof tone)}
-              className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF]"
-            >
-              <option value="academic_clinical">Academic</option>
-              <option value="direct_ward">Brief Ward Style</option>
-              <option value="exam_viva">Exam Viva Prep</option>
-            </select>
-          </label>
+              onChange={(val) => setTone(val)}
+              ariaLabel="Tone"
+              size="sm"
+              minWidthClass="min-w-0"
+              className="w-full"
+              options={[
+                { value: 'academic_clinical', label: 'Academic' },
+                { value: 'direct_ward', label: 'Brief Ward Style' },
+                { value: 'exam_viva', label: 'Exam Viva Prep' },
+              ]}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="inline-flex items-center gap-2 text-xs text-[#526571] dark:text-[#A3B4BE] cursor-pointer min-h-[36px]">

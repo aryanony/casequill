@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatInrFromPaise } from '@casequill/config';
+import { SelectDropdown } from '@casequill/ui';
 import {
   Award,
   CheckCircle2,
@@ -104,13 +105,13 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
   return (
     <div
       data-testid="inapp-referrals-dashboard"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6"
+      className="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 overflow-x-clip"
     >
       {/* Header */}
-      <header className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-2 max-w-2xl">
+      <header className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5 min-w-0">
+        <div className="space-y-2 max-w-2xl min-w-0">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
-            <Gift className="w-4 h-4" aria-hidden="true" />
+            <Gift className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Student Referral &amp; Wallet Hub</span>
           </div>
           <h1 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
@@ -121,20 +122,20 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 shrink-0">
+        <div className="flex flex-wrap gap-2.5 w-full lg:w-auto lg:shrink-0 min-w-0">
           <button
             type="button"
             onClick={onOpenUpgradeCheckout}
             data-testid="referrals-apply-wallet-upgrade-btn"
-            className="cq-press min-h-[42px] px-4 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="cq-press min-h-[42px] px-4 py-2 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-bold inline-flex items-center justify-center gap-1.5 text-center leading-tight w-full sm:w-auto cursor-pointer"
           >
-            <Wallet className="w-4 h-4" aria-hidden="true" />
+            <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Upgrade / Redeem Wallet ({formatInrFromPaise(metrics.wallet.availableBalanceInrPaise)})</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenPublicGrowthRoute('/growth-terms')}
-            className="min-h-[42px] px-3.5 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] cursor-pointer"
+            className="cq-press min-h-[42px] px-3.5 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center justify-center w-full sm:w-auto cursor-pointer"
           >
             Programme Terms
           </button>
@@ -210,8 +211,8 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
       )}
 
       {/* Wallet & Funnel Metrics */}
-      <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-        <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-1">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums min-w-0">
+        <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-1 min-w-0">
           <div className="flex items-center justify-between text-xs text-[#526571] dark:text-[#A3B4BE]">
             <span>Available Wallet Credit</span>
             <Wallet className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
@@ -319,8 +320,8 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
       </section>
 
       {/* Referral Ledger + Partner Hub Links */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+        <section className="lg:col-span-7 min-w-0 rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
           <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
             Wallet Ledger &amp; Referral History (Zero PII / Zero PHI)
           </h2>
@@ -329,8 +330,8 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
               No wallet entries recorded yet. When an invited friend upgrades cleanly and passes the {growth.config.refundReviewHoldDays}-day refund check, your reward ledger entry appears here with full audit timestamps.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse tabular-nums">
+            <div className="overflow-x-auto cq-scroller-x -mx-1 px-1">
+              <table className="w-full min-w-[440px] text-left text-xs border-collapse tabular-nums">
                 <thead>
                   <tr className="border-b border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE]">
                     <th className="py-2 pr-3">Date</th>
@@ -357,9 +358,9 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
           )}
         </section>
 
-        <section className="lg:col-span-5 space-y-4">
+        <section className="lg:col-span-5 min-w-0 space-y-4">
           {/* Partner Paths */}
-          <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3">
+          <div className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3 min-w-0">
             <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
               Creator &amp; Medical College Programmes
             </h2>
@@ -367,35 +368,35 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenPublicGrowthRoute('/affiliate')}
-                className="w-full p-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] hover:border-[#0F6B66] text-left flex items-center justify-between gap-3 cursor-pointer"
+                className="w-full p-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] hover:border-[#0F6B66] text-left flex items-center justify-between gap-3 cursor-pointer min-w-0"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Megaphone className="w-4 h-4 text-[#0F6B66] shrink-0" aria-hidden="true" />
-                  <div>
-                    <div className="text-xs font-bold">Affiliate Partner Programme</div>
-                    <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold break-words">Affiliate Partner Programme</div>
+                    <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] break-words">
                       15%–25% commission + personal tracking coupon
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#0F6B66]">Open</span>
+                <span className="text-xs font-semibold text-[#0F6B66] shrink-0">Open</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onOpenPublicGrowthRoute('/campus-ambassador')}
-                className="w-full p-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] hover:border-[#0F6B66] text-left flex items-center justify-between gap-3 cursor-pointer"
+                className="w-full p-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] hover:border-[#0F6B66] text-left flex items-center justify-between gap-3 cursor-pointer min-w-0"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <GraduationCap className="w-4 h-4 text-[#0F6B66] shrink-0" aria-hidden="true" />
-                  <div>
-                    <div className="text-xs font-bold">Campus Ambassador Programme</div>
-                    <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold break-words">Campus Ambassador Programme</div>
+                    <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] break-words">
                       Lead ward demos &amp; earn a verified certificate
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#0F6B66]">Open</span>
+                <span className="text-xs font-semibold text-[#0F6B66] shrink-0">Open</span>
               </button>
             </div>
           </div>
@@ -403,25 +404,45 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
           {/* Dispute & Support Form */}
           <form
             onSubmit={handleSubmitDispute}
-            className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3"
+            className="rounded-2xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 space-y-3 min-w-0"
           >
             <div className="flex items-center gap-2">
-              <HelpCircle className="w-4 h-4 text-[#0F6B66]" aria-hidden="true" />
+              <HelpCircle className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
               <h2 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
                 Report Missing Attribution / Reward Question
               </h2>
             </div>
-            <select
+            <SelectDropdown<GrowthDisputeItem['category']>
               value={disputeCategory}
-              onChange={(e) => setDisputeCategory(e.target.value as GrowthDisputeItem['category'])}
-              aria-label="Growth dispute category"
-              className="w-full min-h-[38px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs"
-            >
-              <option value="missing_referral">Friend signed up without code capture</option>
-              <option value="pending_wallet_credit">Reward still pending beyond 14 days</option>
-              <option value="commission_query">Affiliate commission reconciliation</option>
-              <option value="ambassador_certificate">Campus Ambassador certificate query</option>
-            </select>
+              onChange={(val) => setDisputeCategory(val)}
+              ariaLabel="Growth dispute category"
+              size="md"
+              minWidthClass="min-w-0"
+              className="w-full"
+              testId="growth-dispute-category-select"
+              options={[
+                {
+                  value: 'missing_referral',
+                  label: 'Friend signed up without code capture',
+                  description: 'Link or QR code did not attach during signup',
+                },
+                {
+                  value: 'pending_wallet_credit',
+                  label: 'Reward still pending beyond 14 days',
+                  description: 'Qualified upgrade cleared refund hold window',
+                },
+                {
+                  value: 'commission_query',
+                  label: 'Affiliate commission reconciliation',
+                  description: 'Verify coupon attribution or payout ledger',
+                },
+                {
+                  value: 'ambassador_certificate',
+                  label: 'Campus Ambassador certificate query',
+                  description: 'Check workshop verification or issuance status',
+                },
+              ]}
+            />
             <textarea
               rows={2}
               required
@@ -431,11 +452,11 @@ export const ReferralsDashboardView: React.FC<ReferralsDashboardViewProps> = ({
                 setDisputeSaved(false);
               }}
               placeholder="Summarize cleanly (zero patient details or personal phone numbers)..."
-              className="w-full p-2.5 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs"
+              className="w-full p-2.5 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs sm:text-sm focus:outline-none focus:border-[#0EA5A0] dark:focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#0EA5A0]/20"
             />
             <button
               type="submit"
-              className="min-h-[38px] px-4 rounded-xl border border-[#0F6B66] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
+              className="cq-press min-h-[40px] px-4 rounded-xl border border-[#0F6B66] dark:border-[#72C8C0] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A] w-full sm:w-auto cursor-pointer transition-colors"
             >
               Submit Non-PHI Growth Inquiry
             </button>

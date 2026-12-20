@@ -22,6 +22,15 @@ export function useTheme() {
     } else if (theme === 'paper') {
       root.classList.add('theme-paper');
     }
+    root.dataset.theme = theme;
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]:not([media])')
+      ?? document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        theme === 'dark' ? '#0B171D' : theme === 'paper' ? '#E8DEC7' : '#0F6B66',
+      );
+    }
     window.localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 

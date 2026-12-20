@@ -13,7 +13,7 @@ import type {
   GrowthExperiment,
   PlanTier,
 } from '@casequill/schemas';
-import { ToggleSwitch } from '@casequill/ui';
+import { SelectDropdown, ToggleSwitch } from '@casequill/ui';
 import {
   Award,
   BarChart3,
@@ -518,23 +518,27 @@ export const AdminGrowthView: React.FC<AdminGrowthViewProps> = ({
               />
             </label>
 
-            <label className="space-y-1">
-              <span>Friend Preview Plan Tier</span>
-              <select
+            <div className="space-y-1 min-w-0">
+              <span className="block">Friend Preview Plan Tier</span>
+              <SelectDropdown<PlanTier>
                 value={draftConfig.friendPreviewPlanTier}
-                onChange={(e) =>
+                onChange={(val) =>
                   setDraftConfig((p) => ({
                     ...p,
-                    friendPreviewPlanTier: e.target.value as PlanTier,
+                    friendPreviewPlanTier: val,
                   }))
                 }
-                className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-              >
-                <option value="starter">Starter</option>
-                <option value="plus">Plus (Recommended)</option>
-                <option value="pro">Pro</option>
-              </select>
-            </label>
+                ariaLabel="Friend Preview Plan Tier"
+                size="sm"
+                minWidthClass="min-w-0"
+                className="w-full"
+                options={[
+                  { value: 'starter', label: 'Starter' },
+                  { value: 'plus', label: 'Plus (Recommended)' },
+                  { value: 'pro', label: 'Pro' },
+                ]}
+              />
+            </div>
 
             <label className="space-y-1">
               <span>Referrer Wallet Reward (INR ₹)</span>
@@ -622,25 +626,39 @@ export const AdminGrowthView: React.FC<AdminGrowthViewProps> = ({
               />
             </label>
 
-            <label className="space-y-1">
-              <span>Coupon vs Referral Overlap Policy</span>
-              <select
+            <div className="space-y-1 min-w-0">
+              <span className="block">Coupon vs Referral Overlap Policy</span>
+              <SelectDropdown<AttributionConflictPolicy>
                 value={draftConfig.attributionConflictPolicy}
-                onChange={(e) =>
+                onChange={(val) =>
                   setDraftConfig((p) => ({
                     ...p,
-                    attributionConflictPolicy: e.target.value as AttributionConflictPolicy,
+                    attributionConflictPolicy: val,
                   }))
                 }
-                className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D]"
-              >
-                <option value="referral_for_preview_affiliate_for_sale">
-                  Referral Preview · Affiliate Coupon on Sale
-                </option>
-                <option value="first_touch_preserved">First-Touch Preserved</option>
-                <option value="explicit_last_touch_pre_signup">Explicit Last-Touch Pre-Signup</option>
-              </select>
-            </label>
+                ariaLabel="Coupon vs Referral Overlap Policy"
+                size="sm"
+                minWidthClass="min-w-0"
+                className="w-full"
+                options={[
+                  {
+                    value: 'referral_for_preview_affiliate_for_sale',
+                    label: 'Referral Preview · Affiliate Coupon on Sale',
+                    description: 'Prevents double payout when coupon is used',
+                  },
+                  {
+                    value: 'first_touch_preserved',
+                    label: 'First-Touch Preserved',
+                    description: 'Original invite link retains attribution',
+                  },
+                  {
+                    value: 'explicit_last_touch_pre_signup',
+                    label: 'Explicit Last-Touch Pre-Signup',
+                    description: 'Latest explicit link before signup wins',
+                  },
+                ]}
+              />
+            </div>
           </div>
 
           <div className="flex justify-end">

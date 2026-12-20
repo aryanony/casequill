@@ -749,7 +749,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             ))}
           </nav>
 
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
+          <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
             {/* Audit Reason & Production Confirmation Bar */}
             <section
               aria-label="Change governance bar"

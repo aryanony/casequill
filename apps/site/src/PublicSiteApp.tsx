@@ -33,6 +33,7 @@ import {
   Globe,
   HelpCircle,
   Lock,
+  LogIn,
   Map,
   Search,
   Shield,
@@ -76,6 +77,7 @@ export interface PublicSiteAppProps {
   initialPath?: string;
   onLaunchClinicalApp: (selectedPlan?: { planTier: PlanTier; interval: BillingInterval }) => void;
   onLaunchReferralsHub?: () => void;
+  onOpenSignIn?: () => void;
   onOpenKnowledgeHub: (docPath?: string) => void;
   onOpenSystemStates: () => void;
   onOpenAdmin: () => void;
@@ -366,6 +368,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
   initialPath = '/',
   onLaunchClinicalApp,
   onLaunchReferralsHub,
+  onOpenSignIn,
   onOpenKnowledgeHub,
   onOpenSystemStates,
   onOpenAdmin,
@@ -1447,20 +1450,59 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
               type="button"
               onClick={() => setSearchOpen((s) => !s)}
               aria-label="Search public pages and guides"
-              className="cq-press min-h-[38px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+              className="cq-press min-h-[38px] px-2.5 sm:px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
             </button>
+            {onOpenSignIn && (
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                data-testid="public-site-signin-btn"
+                className="cq-press min-h-[38px] px-2.5 sm:px-3.5 rounded-xl border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-[#084E4A] dark:text-[#D2F2EE] text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Sign In</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onLaunchClinicalApp()}
-              className="cq-press min-h-[38px] px-3.5 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold whitespace-nowrap shrink-0"
+              className="cq-press min-h-[38px] px-3 sm:px-3.5 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Open App
             </button>
           </div>
         </div>
+
+        {/* Mobile/Tablet Quick Navigation Strip so Pricing is one tap away */}
+        <nav
+          aria-label="Mobile public website navigation"
+          className="lg:hidden border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+        >
+          {[
+            ['/', 'Home'],
+            ['/pricing', 'Pricing & Plans'],
+            ['/how-it-works', 'How It Works'],
+            ['/templates', 'Templates'],
+            ['/synthetic-demo', 'Demo'],
+            ['/clinical-safety', 'Safety'],
+          ].map(([p, label]) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => navigateSite(p as SitePagePath)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                activePath === p
+                  ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
+                  : 'text-[#526571] dark:text-[#A3B4BE] bg-[#F7F9F8] dark:bg-[#0B171D]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
         {/* Instant Public Search Bar */}
         {searchOpen && (
@@ -1559,7 +1601,7 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
       </div>
 
       {/* Breadcrumbs + Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#526571] dark:text-[#A3B4BE]">
           {currentRoute.breadcrumbs.map((crumb, i) => (
             <React.Fragment key={crumb}>

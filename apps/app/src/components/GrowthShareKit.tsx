@@ -100,7 +100,7 @@ export const DeterministicQrSvg: React.FC<{ value: string; size?: number }> = ({
       width={size}
       height={size}
       viewBox={`0 0 ${total} ${total}`}
-      className="rounded-xl bg-white p-1.5 border border-[#DFE7E7]"
+      className="rounded-xl bg-white p-1.5 border border-[#DFE7E7] max-w-full h-auto shrink-0"
     >
       <rect x={0} y={0} width={total} height={total} fill="#FFFFFF" />
       {cells.map((row, r) =>
@@ -221,22 +221,22 @@ export const GrowthShareKit: React.FC<GrowthShareKitProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 w-full max-w-full">
       {/* Personal Code & Referral Link Bar */}
-      <div className="grid gap-3 md:grid-cols-[220px_1fr]">
-        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-3.5 flex flex-col justify-between gap-2">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
+        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-3.5 flex flex-col justify-between gap-2 min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
             Your Invite Code
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-code text-base font-bold text-[#0F6B66] dark:text-[#72C8C0] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="font-mono-code text-base font-bold text-[#0F6B66] dark:text-[#72C8C0] tabular-nums break-all">
               {referralCode}
             </span>
             <button
               type="button"
               onClick={() => void handleCopy(referralCode, 'code')}
               aria-label="Copy referral code"
-              className="min-h-[34px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1"
+              className="cq-press min-h-[34px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1 shrink-0 cursor-pointer"
             >
               {copiedKey === 'code' ? <Check className="w-3.5 h-3.5 text-[#0F6B66]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedKey === 'code' ? 'Copied' : 'Copy'}</span>
@@ -244,19 +244,19 @@ export const GrowthShareKit: React.FC<GrowthShareKitProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-3.5 flex flex-col justify-between gap-2 min-w-0">
+        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-3.5 flex flex-col justify-between gap-2 min-w-0 overflow-hidden">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
             Personal Invite Link (Zero Personal Data)
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <code className="font-mono-code text-xs text-[#172B36] dark:text-[#E2ECEF] truncate flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+            <code className="font-mono-code text-xs text-[#172B36] dark:text-[#E2ECEF] break-all sm:truncate flex-1 min-w-0">
               {shareUrls.referralUrl}
             </code>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => void handleCopy(shareUrls.referralUrl, 'link')}
-                className="min-h-[36px] px-3 rounded-lg bg-[#0F6B66] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="cq-press min-h-[36px] px-3 rounded-lg bg-[#0F6B66] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none cursor-pointer"
               >
                 {copiedKey === 'link' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedKey === 'link' ? 'Link Copied' : 'Copy Link'}</span>
@@ -265,7 +265,7 @@ export const GrowthShareKit: React.FC<GrowthShareKitProps> = ({
                 type="button"
                 onClick={() => setShowQrModal((v) => !v)}
                 aria-expanded={showQrModal}
-                className="min-h-[36px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1.5"
+                className="cq-press min-h-[36px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none cursor-pointer"
               >
                 <QrCode className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" />
                 <span>{showQrModal ? 'Hide QR' : 'QR Code'}</span>
@@ -277,9 +277,9 @@ export const GrowthShareKit: React.FC<GrowthShareKitProps> = ({
 
       {/* Expandable QR Panel */}
       {showQrModal && (
-        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] p-4 flex flex-wrap items-center gap-5">
+        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] p-4 flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
           <DeterministicQrSvg value={shareUrls.referralUrl} size={148} />
-          <div className="space-y-2 flex-1 min-w-[220px]">
+          <div className="space-y-2 flex-1 min-w-0">
             <h4 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
               Hostel &amp; Study Room QR Code
             </h4>
@@ -410,26 +410,26 @@ export const GrowthShareKit: React.FC<GrowthShareKitProps> = ({
 
       {/* Downloadable Story & Poster Kits */}
       {!compact && (
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0 w-full">
           {AFFILIATE_PROMO_ASSETS.slice(0, 2).map((asset) => (
             <div
               key={asset.id}
-              className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] p-3.5 flex items-center justify-between gap-3"
+              className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 w-full overflow-hidden hover:border-[#0EA5A0]/60 dark:hover:border-[#2DD4BF]/50 transition-colors"
             >
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-xs sm:text-[13px] font-bold text-[#172B36] dark:text-[#E2ECEF] leading-snug break-words">
                   {asset.title}
                 </div>
-                <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] break-words">
                   {asset.dimensionsOrFormat}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => handleDownloadAsset(asset)}
-                className="min-h-[34px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1.5 shrink-0 hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]"
+                className="cq-press min-h-[38px] px-3.5 rounded-xl border border-[#0F6B66]/35 dark:border-[#72C8C0]/35 bg-[#F4FAFA] dark:bg-[#0D232A] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-1.5 w-full sm:w-auto shrink-0 hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A] hover:border-[#0F6B66] dark:hover:border-[#72C8C0] cursor-pointer transition-colors"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Download</span>
               </button>
             </div>
