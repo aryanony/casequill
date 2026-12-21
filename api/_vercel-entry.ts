@@ -28,6 +28,8 @@ import {
   checkSupabaseReadiness,
   createSupabaseTokenVerifier,
 } from '../apps/api/src/supabase-adapter.ts';
+import { createClinicalAiRouter } from '../server/clinical-ai-service.ts';
+import express from 'express';
 
 function resolveEnvironment(): 'local' | 'staging' | 'production' {
   const explicit = process.env.CASEQUILL_ENV?.trim().toLowerCase();
@@ -71,7 +73,7 @@ const supabaseAnonKey = (
 ).trim();
 const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
-const { app } = createCaseQuillApiApp({
+const { app: coreApp } = createCaseQuillApiApp({
   verifyToken: supabaseConfigured
     ? createSupabaseTokenVerifier({ url: supabaseUrl, anonKey: supabaseAnonKey })
     : () => null,
@@ -90,6 +92,12 @@ const { app } = createCaseQuillApiApp({
     console.log(JSON.stringify(entry));
   },
 });
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '512kb' }));
+app.use('/api/clinical', createClinicalAiRouter());
+app.use(coreApp);
 
 export const caseQuillVercelApp = app;
 

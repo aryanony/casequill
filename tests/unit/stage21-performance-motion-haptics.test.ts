@@ -124,8 +124,14 @@ describe('Stage 21 — Ultra-Performance, Debounced Autosave, Network Cache, Mot
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
-    expect(pkg.dependencies?.['@google/genai']).toBeUndefined();
-    expect(pkg.devDependencies?.['@google/genai']).toBeUndefined();
+    // Server-side @google/genai is permitted for the Clinical Mentor API; ensure client bundle never imports it
+    expect(pkg.dependencies?.['@google/genai']).toBeTruthy();
+    const clientMentorFile = fs.readFileSync(
+      path.join(ROOT, 'apps/app/src/features/ClinicalMentor/clinical-mentor-client.ts'),
+      'utf8',
+    );
+    expect(clientMentorFile).not.toContain('@google/genai');
+    expect(clientMentorFile).not.toContain('GEMINI_API_KEY');
 
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     expect(html).toContain('rel="preload"');

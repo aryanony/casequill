@@ -50,6 +50,7 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Sparkles,
   UserCheck,
   WifiOff,
   X,
@@ -106,6 +107,11 @@ const KnowledgeHubApp = lazy(() =>
 );
 const PublicSiteApp = lazy(() =>
   import('../../site/src/PublicSiteApp.tsx').then((m) => ({ default: m.PublicSiteApp })),
+);
+const ClinicalMentorView = lazy(() =>
+  import('./features/ClinicalMentor/ClinicalMentorView.tsx').then((m) => ({
+    default: m.ClinicalMentorView,
+  })),
 );
 const SystemStatesShowcaseApp = lazy(() =>
   import('./components/SystemStatesLibrary.tsx').then((m) => ({
@@ -217,7 +223,7 @@ import {
   type AuthSessionSummary,
 } from './lib/supabase-client.ts';
 
-type PrimaryNavTab = 'today' | 'cases' | 'learn' | 'plans' | 'referrals' | 'account';
+type PrimaryNavTab = 'today' | 'mentor' | 'cases' | 'learn' | 'plans' | 'referrals' | 'account';
 type AppSurface = 'clinical' | 'site' | 'docs' | 'states' | 'admin' | 'not_found';
 
 interface PendingCopyRequest {
@@ -1057,6 +1063,7 @@ export default function App() {
     Icon: React.FC<{ className?: string }>;
   }> = [
     { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
+    { id: 'mentor', label: 'AI Mentor', mobileLabel: 'Mentor', Icon: Sparkles },
     { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
     { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
     { id: 'plans', label: 'Plans', mobileLabel: 'Plans', Icon: CreditCard },
@@ -1064,7 +1071,7 @@ export default function App() {
     { id: 'account', label: 'Settings', mobileLabel: 'Settings', Icon: UserCheck },
   ];
 
-  const mobileNavItems = navItems.filter((item) => item.id !== 'plans');
+  const mobileNavItems = navItems.filter((item) => item.id !== 'plans' && item.id !== 'referrals');
 
   const runSafeUndo = useCallback(() => {
     if (!undoEntry) {
@@ -1860,7 +1867,7 @@ export default function App() {
                       </div>
                     )}
                     <p className="px-3 pt-1 text-[10px] text-[#7B8D98] dark:text-[#6E8591]">
-                      Offline-first · Zero AI
+                      Offline-first · AI Mentor
                     </p>
                   </>
                 )}
@@ -2075,6 +2082,7 @@ export default function App() {
                       pendingSyncCount={pendingSyncCount}
                       authEmailMasked={authSession?.emailMasked ?? null}
                       onOpenSignIn={() => setSignInModalOpen(true)}
+                      onOpenMentor={() => setNavTab('mentor')}
                       planQuotaSummary={{
                         planLabel: pricingState.currentLimits.shortLabel,
                         maxActiveCases: pricingState.currentLimits.maxActiveCases,
@@ -2177,6 +2185,10 @@ export default function App() {
                         }
                       />
                     </div>
+                  </Suspense>
+                ) : navTab === 'mentor' ? (
+                  <Suspense fallback={<AppInitLoader label="Loading AI Clinical Mentor…" />}>
+                    <ClinicalMentorView onNotify={(msg) => showToast(msg)} />
                   </Suspense>
                 ) : navTab === 'referrals' ? (
                   <Suspense fallback={<AppInitLoader label="Loading Referrals & Wallet…" />}>

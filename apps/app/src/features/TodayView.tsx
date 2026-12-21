@@ -24,6 +24,7 @@ import {
   FileText,
   LogIn,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   Timer,
   WifiOff,
@@ -47,6 +48,7 @@ export interface TodayViewProps {
   onOpenSyntheticSample: (sampleId?: string) => void;
   onCloneSyntheticSample: (sampleId?: string) => void;
   onNavigateTab?: (tab: 'cases' | 'learn' | 'plans' | 'account') => void;
+  onOpenMentor?: () => void;
   onOpenTour?: () => void;
 }
 
@@ -82,6 +84,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onOpenSyntheticSample,
   onCloneSyntheticSample,
   onNavigateTab,
+  onOpenMentor,
   onOpenTour,
 }) => {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -130,6 +133,34 @@ export const TodayView: React.FC<TodayViewProps> = ({
               </Button>
             )}
           </div>
+
+          {/* AI Clinical History & Diagnostic Mentor Launcher */}
+          {onOpenMentor && (
+            <button
+              type="button"
+              onClick={onOpenMentor}
+              data-testid="today-open-ai-mentor-btn"
+              className="cq-press cq-card-interactive w-full rounded-2xl bg-gradient-to-r from-[#0F6B66] via-[#0D6072] to-[#1D4E89] text-white px-4 py-3.5 text-left flex items-center justify-between gap-3 border border-[#0EA5A0]/40 shadow-sm cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4.5 h-4.5 text-[#C6F6EE]" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-headline text-sm sm:text-[15px] font-bold leading-tight flex items-center gap-2 flex-wrap">
+                    <span>AI Clinical History &amp; Diagnostic Mentor</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/18 text-[#E0FBF6]">
+                      13 Depts
+                    </span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-[#D6F4EF] truncate">
+                    Guided sequential history → live narrowing differentials → 6-section report &amp; viva
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 shrink-0 text-[#C6F6EE]" aria-hidden="true" />
+            </button>
+          )}
 
           {/* Primary 1-Tap Case Starters */}
           <section

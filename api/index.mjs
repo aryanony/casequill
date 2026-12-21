@@ -1,7 +1,7 @@
 // apps/api/src/router.ts
 import crypto7 from "node:crypto";
 import express2 from "express";
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 
 // packages/config/src/plans.ts
 var MB = 1024 * 1024;
@@ -1152,8 +1152,855 @@ function generateDeterministicReferralCode(seed, prefix = "CQ") {
   return `${prefix}-${out}`;
 }
 
-// packages/schemas/src/index.ts
+// packages/config/src/clinical-reasoning.ts
 import { z } from "zod";
+var CLINICAL_DEPARTMENT_IDS = [
+  "general_medicine",
+  "general_surgery",
+  "obgyn",
+  "paediatrics",
+  "orthopaedics",
+  "ent",
+  "ophthalmology",
+  "dermatology",
+  "psychiatry",
+  "respiratory_medicine",
+  "cardiology",
+  "neurology",
+  "urology"
+];
+var SHARED_FORBIDDEN_ROUTINE_PROMPTS = [
+  "blood pressure reading (mmHg)",
+  "pulse / heart rate value (bpm)",
+  "respiratory rate value (/min)",
+  "measured temperature value (\xB0F/\xB0C)",
+  "oxygen saturation / SpO2 value (%)",
+  "CBC / blood test / lab values",
+  "imaging / X-ray / USG / CT / MRI report results",
+  "urine routine / culture report values"
+];
+var CLINICAL_DEPARTMENTS = [
+  {
+    id: "general_medicine",
+    name: "General Medicine",
+    shortName: "Medicine",
+    iconKey: "stethoscope",
+    accentHex: "#0F6B66",
+    tagline: "Systemic syndromes, comorbidities, organ involvement & complications",
+    reasoningFocus: "Integrate multi-symptom clusters chronologically to identify the primary organ system, discriminating historical clues, predisposing comorbidities, prior similar episodes, and serious infectious or metabolic complications.",
+    historyPhases: [
+      "Presenting Complaint Characterisation",
+      "System-Specific Associated Symptoms",
+      "Chronology & Previous Episodes",
+      "Comorbidities & Predisposing Risk Factors",
+      "Complication & Red-Flag Screening",
+      "Focused Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Diabetes mellitus & glycaemic control history",
+      "Immunosuppression / steroids / chemotherapy",
+      "Chronic kidney, liver, or cardiac disease",
+      "Prior hospitalisations, recurrent infections, or recent antibiotic use",
+      "Urinary obstruction, stones, catheterisation, or instrumentation",
+      "Smoking, alcohol, occupational & travel exposure",
+      "Current medications & recent drug changes"
+    ],
+    complicationSignals: [
+      "Sepsis symptoms (rigors, confusion, extreme prostration, reduced urine output)",
+      "Complicated / obstructive infection (emphysematous pyelonephritis, renal/perinephric abscess risk in diabetics)",
+      "Acute organ dysfunction (oliguria, altered sensorium, orthopnoea)",
+      "Persistent worsening despite prior treatment"
+    ],
+    vivaDomains: [
+      "Syndromic localisation",
+      "Aetiology & risk stratification",
+      "Complication recognition",
+      "Targeted first-line vs confirmatory investigations",
+      "Management principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Internal Medicine professor. Cluster all complaints together (e.g., right-sided abdominal pain + dysuria + prior fever -> focus immediately on renal/urinary tract pathology such as acute pyelonephritis vs complicated UTI/obstructive uropathy, NOT generic abdominal pain!). Probe pain site/radiation, urinary symptoms, fever pattern/chills/rigors, prior UTI/antibiotic history, targeted predisposing comorbidities (diabetes, CKD, stones, catheter, pregnancy, immunosuppression), and serious complications (renal abscess, emphysematous pyelonephritis, obstruction) before considering relevant alternatives (ureteric calculus, appendicitis).",
+    exampleScenarios: [
+      {
+        label: "Right flank pain, dysuria & prior fever",
+        complaints: ["Right-sided abdominal pain", "Dysuria", "History of fever a few days ago"],
+        duration: "4 days",
+        associatedSymptoms: "Pain seems to sit near the right loin/flank",
+        ageSex: "48-year-old female"
+      },
+      {
+        label: "Joint pain with morning stiffness",
+        complaints: ["Multiple small joint pain", "Morning stiffness"],
+        duration: "8 weeks",
+        associatedSymptoms: "Swelling over hands and wrists",
+        ageSex: "36-year-old female"
+      }
+    ]
+  },
+  {
+    id: "general_surgery",
+    name: "General Surgery",
+    shortName: "Surgery",
+    iconKey: "scissors",
+    accentHex: "#B64A42",
+    tagline: "Surgical pain, obstruction, inflammation, trauma & acute abdomen",
+    reasoningFocus: "Localise surgical pathology via exact pain chronology/shift, peritoneal vs colicky character, bowel/flatus passage (obstruction), vomiting sequence, swellings/hernia reducibility, GI bleed, trauma mechanism, and surgical red flags.",
+    historyPhases: [
+      "Pain Characterisation & Migration",
+      "Bowel, Flatus & Vomiting Profile",
+      "Associated Surgical / Constitutional Symptoms",
+      "Past Surgeries & Risk Factors",
+      "Peritonitis / Strangulation / Bleeding Screening",
+      "Surgical Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Previous abdominal/pelvic surgeries (adhesions)",
+      "Known hernias, gallstones, peptic ulcer disease, or chronic constipation",
+      "NSAID, anticoagulant, or alcohol use",
+      "Trauma mechanism & impact energy",
+      "Family history of GI malignancy or IBD",
+      "Weight loss, anorexia, or altered bowel habits (malignancy red flags)"
+    ],
+    complicationSignals: [
+      "Complete obstipation (no flatus or stool)",
+      "Bilious or faeculent vomiting",
+      "Severe constant pain worsening on movement/cough (peritonism)",
+      "Persistent haematemesis or melaena",
+      "Incarcerated / painful non-reducible swelling (strangulation)"
+    ],
+    vivaDomains: [
+      "Surgical anatomy & anatomical planes",
+      "Differential of acute abdomen / swelling / ulcer",
+      "Complications (perforation, gangrene, sepsis)",
+      "Imaging choice (erect X-ray, USG, CECT)",
+      "Operative vs conservative principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior General Surgeon. Follow classic surgical history principles: exact pain onset/site/migration (e.g., periumbilical -> RIF in appendicitis), nature (colicky vs constant burning), radiation, relation to meals/posture, vomiting timing & character (bilious/faeculent/coffee-ground), passage of flatus vs stool (obstipation), abdominal distension, previous surgeries/adhesions, hernia/lump history, and red flags for perforation, strangulation, or mesenteric ischaemia.",
+    exampleScenarios: [
+      {
+        label: "Abdominal pain, vomiting & distension",
+        complaints: ["Abdominal pain", "Vomiting", "Abdominal distension"],
+        duration: "2 days",
+        associatedSymptoms: "Has not passed stools since yesterday",
+        ageSex: "56-year-old male"
+      }
+    ]
+  },
+  {
+    id: "obgyn",
+    name: "Obstetrics & Gynaecology",
+    shortName: "OBGYN",
+    iconKey: "heart-handshake",
+    accentHex: "#9D3B6D",
+    tagline: "Menstrual, obstetric, LMP, pregnancy possibility & reproductive history",
+    reasoningFocus: "Always clarify age, menstrual cycle/LMP, possibility of pregnancy, parity/obstetric history, abnormal uterine bleeding pattern (PALM-COEIN), pelvic pain, vaginal discharge, and gynaecological malignancy/infection risk factors respectfully.",
+    historyPhases: [
+      "Menstrual History, LMP & Pregnancy Possibility",
+      "Presenting Complaint Characterisation",
+      "Obstetric & Reproductive History",
+      "Associated Pelvic, Urinary & Constitutional Symptoms",
+      "Risk Factors & Contraceptive History",
+      "Obstetric / Gynaecological Emergency Screening"
+    ],
+    keyRiskFactors: [
+      "Pregnancy possibility / missed period (ALWAYS exclude ectopic or pregnancy bleed)",
+      "Parity, prior LSCS, miscarriages, ectopic history",
+      "Hormonal contraception, IUCD, HRT, or tamoxifen",
+      "PCOS, thyroid disorder, obesity, diabetes, coagulation disorder",
+      "STI risk, pelvic inflammatory disease history",
+      "Age >40\u201345 or postmenopausal status (endometrial malignancy risk)"
+    ],
+    complicationSignals: [
+      "Heavy bleeding with clots, dizziness, syncope (acute blood loss)",
+      "Unilateral pelvic pain + amenorrhoea + shoulder tip pain (ruptured ectopic)",
+      "Postmenopausal bleeding",
+      "Pregnancy with headache, visual blurring, epigastric pain, or reduced foetal movements",
+      "Fever with foul-smelling discharge (septic abortion / PID / tubo-ovarian abscess)"
+    ],
+    vivaDomains: [
+      "PALM-COEIN classification",
+      "Obstetric emergencies & differential of bleeding",
+      "Menstrual physiology & endocrine workup",
+      "Pregnancy exclusion & safe imaging (TVS)",
+      "Fertility-preserving vs definitive management"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior OBGYN consultant. ALWAYS establish menstrual status, LMP, regularity, and pregnancy possibility early in reproductive-age patients. Use PALM-COEIN reasoning for abnormal uterine bleeding (duration, clots, pads/day, intermenstrual/postcoital/postmenopausal bleeding, cyclical vs acyclic). Screen respectfully for obstetric history, contraception, thyroid/bleeding-disorder clues, anaemia symptoms, ectopic/pregnancy red flags, and endometrial malignancy risk factors.",
+    exampleScenarios: [
+      {
+        label: "Abnormal uterine bleeding",
+        complaints: ["Heavy and irregular vaginal bleeding"],
+        duration: "3 months",
+        associatedSymptoms: "Passing clots and feeling unusually tired",
+        ageSex: "42-year-old female"
+      }
+    ]
+  },
+  {
+    id: "paediatrics",
+    name: "Paediatrics",
+    shortName: "Paediatrics",
+    iconKey: "baby",
+    accentHex: "#2563EB",
+    tagline: "Age-specific history, birth, milestones, immunisation, feeding & growth",
+    reasoningFocus: "Frame every symptom around exact child age and developmental stage. Integrate informant reliability, feeding/urine output, perinatal/birth history, immunisation status, developmental milestones, nutrition, growth trajectory, and family/sick-contact history.",
+    historyPhases: [
+      "Child Age, Informant & Complaint Characterisation",
+      "Feeding, Activity & Hydration Symptoms",
+      "Birth & Perinatal History",
+      "Immunisation & Developmental Milestones",
+      "Nutrition, Contacts & Family Risk Factors",
+      "Paediatric Danger-Sign Screening"
+    ],
+    keyRiskFactors: [
+      "Prematurity, low birth weight, NICU stay, birth asphyxia",
+      "Incomplete or missed immunisations",
+      "Malnutrition, exclusive breastfeeding status, weaning practices",
+      "Sick household contacts (TB, viral exanthem, gastroenteritis)",
+      "Consanguinity or inherited family conditions",
+      "Asthma/atopy/allergy history"
+    ],
+    complicationSignals: [
+      "Inability to drink/feed or persistent vomiting everything",
+      "Lethargy, inconsolable crying, floppiness, or convulsions",
+      "No wet diapers / markedly reduced urine output (severe dehydration)",
+      "Fast or laboured breathing, grunting, stridor, bluish lips",
+      "Non-blanching petechial rash with fever"
+    ],
+    vivaDomains: [
+      "Age-specific differential diagnoses",
+      "National Immunisation Schedule & catch-up",
+      "Developmental milestones (4 domains)",
+      "Assessment of dehydration / respiratory distress",
+      "Growth & nutritional grading principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Paediatrician. Tailor EVERY question to the child's exact age. Always clarify who gave the history, oral intake/feeding, wet diapers/urine output, activity/playfulness, birth/perinatal events, immunisation completeness, growth & milestones when relevant, sick contacts (including TB), and IMNCI/paediatric danger signs (lethargy, seizures, inability to feed, stridor, chest indrawing, non-blanching rash).",
+    exampleScenarios: [
+      {
+        label: "Child with fever, cough & fast breathing",
+        complaints: ["Fever", "Cough", "Difficulty breathing"],
+        duration: "3 days",
+        associatedSymptoms: "Reduced appetite and irritability",
+        ageSex: "2-year-old boy"
+      }
+    ]
+  },
+  {
+    id: "orthopaedics",
+    name: "Orthopaedics",
+    shortName: "Ortho",
+    iconKey: "bone",
+    accentHex: "#B45309",
+    tagline: "Pain, trauma, deformity, gait, joint involvement & neurovascular clues",
+    reasoningFocus: "Distinguish traumatic vs non-traumatic, mechanical vs inflammatory, monoarticular vs polyarticular pain. Probe exact joint/bone site, swelling, morning stiffness duration, deformity, locking/giving way, gait/weight-bearing, distal numbness/weakness, and constitutional/infection red flags.",
+    historyPhases: [
+      "Pain Site, Trauma & Pattern (Mechanical vs Inflammatory)",
+      "Swelling, Stiffness, Deformity & Function",
+      "Neurovascular & Spine Red-Flag History",
+      "Systemic / Extra-Articular & Risk Factors",
+      "Prior Injuries, Surgeries & Comorbidities",
+      "Orthopaedic Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "High-energy trauma, fall mechanism, or twisting injury",
+      "Diabetes, immunosuppression, recent infection, or IV drug use (septic arthritis/osteomyelitis)",
+      "Osteoporosis risk (age, menopause, chronic steroids)",
+      "Autoimmune family history, psoriasis, uveitis, urethritis, IBD",
+      "Chronic alcohol or steroid use (AVN risk)",
+      "Open wound / puncture / prosthesis"
+    ],
+    complicationSignals: [
+      "Severe pain out of proportion or increasing tightness (compartment syndrome)",
+      "Distal numbness, tingling, or foot/wrist drop (neurological compromise)",
+      "Saddle anaesthesia, bowel/bladder incontinence (cauda equina syndrome)",
+      "Hot, swollen, feverish joint unable to bear weight (septic arthritis)",
+      "Bony night pain / unexplained weight loss (malignancy / TB spine)"
+    ],
+    vivaDomains: [
+      "Inflammatory vs mechanical joint pain",
+      "Fracture healing, classification & complications",
+      "Spine red flags & cauda equina",
+      "Septic arthritis vs crystal vs autoimmune arthritis",
+      "Initial radiographs & targeted lab panel"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Orthopaedic surgeon. Separate mechanical vs inflammatory pain right away (early morning stiffness >30\u201360 min, improvement with activity vs rest, symmetry, joint count). Screen for exact trauma mechanism, deformity, weight-bearing/gait limitation, locking/instability, extra-articular clues (psoriasis, uveitis, oral ulcers, rash, fever), neurovascular symptoms, and emergencies (septic arthritis, cauda equina, compartment syndrome, open fracture).",
+    exampleScenarios: [
+      {
+        label: "Symmetric joint pain & morning stiffness",
+        complaints: ["Multiple joint pain", "Morning stiffness"],
+        duration: "10 weeks",
+        associatedSymptoms: "Both wrists and finger knuckles feel puffy in the morning",
+        ageSex: "38-year-old female"
+      }
+    ]
+  },
+  {
+    id: "ent",
+    name: "ENT (Otorhinolaryngology)",
+    shortName: "ENT",
+    iconKey: "ear",
+    accentHex: "#0284C7",
+    tagline: "Ear, nose, throat, hearing, vertigo, voice & swallowing pathways",
+    reasoningFocus: "Route cleanly into Otology, Rhinology, or Laryngology/Pharyngology. Probe laterality, discharge quality (mucoid/purulent/foul/blood-stained), hearing loss onset/pattern, tinnitus/vertigo, facial weakness, nasal block/epistaxis, voice change, dysphagia/odynophagia, and intracranial/airway red flags.",
+    historyPhases: [
+      "Anatomical Sub-Domain & Laterality",
+      "Symptom Characterisation (Pain, Discharge, Hearing/Voice)",
+      "Associated Cranial Nerve & Vestibular Symptoms",
+      "ENT Risk Factors & Exposures",
+      "Intracranial / Airway Complication Screening",
+      "Focused ENT Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Recent URI, allergic rhinitis, or swimming/water exposure",
+      "Cotton-bud cleaning or ear trauma",
+      "Chronic smoking, alcohol, betel nut (head & neck cancer risk)",
+      "Diabetes / immunosuppression (malignant otitis externa, mucormycosis)",
+      "Noise exposure or ototoxic drugs (aminoglycosides, loop diuretics, cisplatin)",
+      "GERD / voice overuse (hoarseness)"
+    ],
+    complicationSignals: [
+      "Retroauricular swelling, persistent fever, severe headache, vomiting, drowsiness (mastoiditis / intracranial abscess / meningitis)",
+      "Facial nerve weakness / facial asymmetry",
+      "True spinning vertigo with ear discharge (labyrinthitis / cholesteatoma fistula)",
+      "Stridor, drooling, muffled voice, inability to swallow (airway compromise)",
+      "Unilateral persistent hoarseness >3 weeks or unilateral neck mass"
+    ],
+    vivaDomains: [
+      "Middle ear / mastoid / cranial nerve anatomy",
+      "Safe vs unsafe CSOM (cholesteatoma) & ASOM vs otitis externa",
+      "Conductive vs sensorineural hearing loss clues",
+      "Complications of otitis media & sinusitis",
+      "Audiometry / HRCT temporal bone / endoscopy indications"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior ENT surgeon. Follow strict ENT-specific history principles \u2014 NEVER drift into general internal medicine checklists. For ear complaints (e.g., ear pain + reduced hearing): immediately establish laterality, onset, ear discharge (scanty foul-smelling vs profuse mucoid vs bloody), itching/swimming/trauma (otitis externa), URI preceding pain (ASOM), prior ear infections/perforation (CSOM), tinnitus, vertigo, facial asymmetry, and mastoid/intracranial red flags (headache, post-auricular swelling, vomiting, altered sensorium, diabetes -> malignant otitis externa).",
+    exampleScenarios: [
+      {
+        label: "Ear pain with reduced hearing",
+        complaints: ["Right ear pain", "Reduced hearing in the right ear"],
+        duration: "5 days",
+        associatedSymptoms: "Started after a cold; feels blocked inside",
+        ageSex: "22-year-old male"
+      }
+    ]
+  },
+  {
+    id: "ophthalmology",
+    name: "Ophthalmology",
+    shortName: "Ophthalmology",
+    iconKey: "eye",
+    accentHex: "#4F46E5",
+    tagline: "Visual loss, laterality, pain, redness, photophobia, diplopia & trauma",
+    reasoningFocus: "Classify eye presentations by the golden ophthalmology triad: Painful vs Painless, Red vs White, Acute vs Gradual, Unilateral vs Bilateral. Clarify visual acuity change, photophobia, discharge, coloured haloes, floaters/flashes, trauma/foreign body, contact lens wear, and systemic associations.",
+    historyPhases: [
+      "Laterality, Pain & Visual Change Classification",
+      "Redness, Photophobia, Discharge & Haloes",
+      "Ocular Trauma, Contact Lens & Eye History",
+      "Systemic / Autoimmune / Vascular Risk Factors",
+      "Sight-Threatening Red-Flag Screening",
+      "Focused Ophthalmic Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Contact lens wear / overnight wear / tap-water exposure (microbial keratitis)",
+      "Organic/vegetative trauma, metallic chip, or chemical splash",
+      "Diabetes, hypertension, hyperlipidaemia (retinal vascular/neuropathy)",
+      "HLA-B27 / arthritis / low back pain / Crohn's / TB / sarcoidosis (anterior uveitis)",
+      "Topical steroid eye drop use (glaucoma, herpes, fungal ulcer)",
+      "Shallow anterior chamber / hypermetropia / family history of glaucoma"
+    ],
+    complicationSignals: [
+      "Severe deep eye pain + headache + nausea/vomiting + coloured haloes (acute angle-closure glaucoma)",
+      "Chemical splash or penetrating globe trauma",
+      "Sudden painless curtain/shadow or flashes/floaters (retinal detachment)",
+      "Sudden monocular loss of vision (CRAO / optic neuritis / GCA)",
+      "Proptosis, pain on eye movement, diplopia (orbital cellulitis)"
+    ],
+    vivaDomains: [
+      "Red eye differential (conjunctivitis vs keratitis vs uveitis vs AACG)",
+      "Aqueous outflow & optic nerve anatomy",
+      "Slit-lamp, tonometry & fluorescein principles",
+      "Sight-threatening emergencies",
+      "Systemic associations of uveitis & retinal disease"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Ophthalmologist. Immediately classify laterality, visual change (blurred vs sudden drop vs haloes), pain quality (foreign-body gritty vs deep throbbing boring), photophobia, discharge (watery/mucopurulent/sticky), trauma/foreign-body/chemical exposure, contact lens wear, prior steroid drop use, and systemic links (joint pain/back stiffness for uveitis, diabetes/HTN, jaw claudication in elderly). Explicitly screen for acute angle-closure glaucoma, microbial keratitis, and orbital cellulitis.",
+    exampleScenarios: [
+      {
+        label: "Red eye with pain & photophobia",
+        complaints: ["Painful red left eye", "Photophobia"],
+        duration: "2 days",
+        associatedSymptoms: "Mild blurring of vision and watering, no thick pus",
+        ageSex: "31-year-old male"
+      }
+    ]
+  },
+  {
+    id: "dermatology",
+    name: "Dermatology",
+    shortName: "Dermatology",
+    iconKey: "layers",
+    accentHex: "#0D9488",
+    tagline: "Onset, evolution, distribution, morphology, drug exposure & systemic signs",
+    reasoningFocus: "Characterise primary lesion appearance, exact anatomical evolution/spread, pruritus/pain/burning, mucosal or nail/hair involvement, new drug exposures (timeline in days\u2013weeks!), allergies, sick contacts, travel/sun exposure, and systemic cutaneous emergency signs.",
+    historyPhases: [
+      "Lesion Onset, Distribution & Evolution",
+      "Morphology, Pruritus & Mucosal Involvement",
+      "Systemic & Prodromal Symptoms",
+      "Drug, Allergy & Contact Exposure Timeline",
+      "Personal / Family Atopy & Risk Factors",
+      "Severe Cutaneous Emergency Screening"
+    ],
+    keyRiskFactors: [
+      "New medications in past 1\u20138 weeks (antibiotics, anticonvulsants, NSAIDs, allopurinol, herbal)",
+      "Personal/family atopy, eczema, asthma, or autoimmune disease",
+      "HIV / immunosuppression / diabetes",
+      "Recent viral prodrome, tick/insect bite, or sick household contacts",
+      "Occupational chemicals, cosmetics, sun exposure, or damp footwear",
+      "Prior similar episodes or self-treatment (topical steroids modifying rash)"
+    ],
+    complicationSignals: [
+      "Oral, ocular, or genital mucosal erosions / painful skin sloughing (SJS / TEN)",
+      "Facial oedema + fever + widespread rash after new drug (DRESS)",
+      "Non-blanching petechiae/purpura with fever or headache (meningococcaemia / vasculitis)",
+      "Rapidly spreading fiery tenderness out of proportion (necrotising fasciitis / cellulitis)",
+      "Throat tightness, wheeze, or lip swelling (anaphylaxis)"
+    ],
+    vivaDomains: [
+      "Primary vs secondary skin lesion terminology",
+      "Fever with rash timeline & differential (viral, drug, meningococcal, vasculitis, SJS/TEN)",
+      "SCARs (SJS/TEN, DRESS, AGEP)",
+      "KOH / Tzanck / biopsy / patch test indications",
+      "Supportive care & isolation/notification principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Dermatologist. Probe exact lesion onset, site of first appearance, spread/evolution, colour/raised/blistering/crusting/bleeding/blanching description, itching vs pain/skin tenderness, mucosal involvement (eyes, mouth, genitals), new drug timeline (critical for SJS/TEN/DRESS!), recent infections, contacts, and systemic fever/arthralgia. Screen immediately for life-threatening SCARs, meningococcaemia, and necrotising infection.",
+    exampleScenarios: [
+      {
+        label: "Skin lesions with fever & systemic symptoms",
+        complaints: ["Widespread red skin rash", "Fever", "Body ache"],
+        duration: "3 days",
+        associatedSymptoms: "Started 10 days after beginning a new medication",
+        ageSex: "27-year-old female"
+      }
+    ]
+  },
+  {
+    id: "psychiatry",
+    name: "Psychiatry",
+    shortName: "Psychiatry",
+    iconKey: "brain",
+    accentHex: "#7C3AED",
+    tagline: "Psychological symptoms, chronology, mood, thought, perception, substance & risk",
+    reasoningFocus: "Take an empathetic, non-judgmental longitudinal psychiatric history: presenting psychological change, onset/precipitants, chronology, biological symptoms (sleep, appetite, energy), mood/anxiety/psychotic phenomena (delusions, hallucinations), cognition, substance use, functional impairment, family/past episodes, and safety/risk assessment.",
+    historyPhases: [
+      "Presenting Change, Informant & Precipitants",
+      "Mood, Anxiety & Biological Symptoms",
+      "Thought, Perception & Cognitive Screening",
+      "Substance Use & Medical/Drug Triggers",
+      "Functional Impact, Past & Family History",
+      "Empathetic Safety & Risk Assessment"
+    ],
+    keyRiskFactors: [
+      "Prior depressive, manic, psychotic, or self-harm episodes",
+      "Recent bereavement, trauma, severe psychosocial stressor, or postpartum period",
+      "Alcohol, cannabis, stimulants, opioids, or sedative withdrawal/intoxication",
+      "Steroids, thyroid disorder, neurological illness, or sudden medication stoppage",
+      "Family history of bipolar disorder, schizophrenia, depression, or suicide",
+      "Social isolation or lack of support system"
+    ],
+    complicationSignals: [
+      "Active suicidal thoughts, intent, plan, or access to lethal means",
+      "Thoughts of harming others or command hallucinations",
+      "Severe catatonia, refusal to eat/drink, or acute agitation",
+      "Acute confusion / fluctuating consciousness (rule out delirium / medical emergency)",
+      "Severe alcohol/sedative withdrawal clues (tremor, sweating, hallucinations, seizures)"
+    ],
+    vivaDomains: [
+      "MSE domains & descriptive psychopathology",
+      "Depression vs bipolar vs grief vs medical mimic",
+      "Delirium vs dementia vs primary psychosis",
+      "Safety assessment & urgent referral thresholds",
+      "Biopsychosocial formulation principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Psychiatrist and compassionate teacher. NEVER assign arbitrary automated suicide risk scores, NEVER stigmatise, and keep phrasing neutral and clinical. Clarify onset, duration, precipitants, informant collateral, sleep/appetite/energy, anhedonia, elevated mood/decreased need for sleep (always screen past mania before diagnosing depression!), psychotic symptoms, functional impairment, substance use/withdrawal, organic/medication mimics, and direct gentle safety screening (thoughts of self-harm/harming others).",
+    exampleScenarios: [
+      {
+        label: "Low mood, poor sleep & withdrawal",
+        complaints: ["Persistent low mood", "Poor sleep", "Loss of interest in daily activities"],
+        duration: "6 weeks",
+        associatedSymptoms: "Early morning awakening and missing college classes",
+        ageSex: "21-year-old female"
+      }
+    ]
+  },
+  {
+    id: "respiratory_medicine",
+    name: "Respiratory Medicine",
+    shortName: "Pulmonology",
+    iconKey: "wind",
+    accentHex: "#0E7490",
+    tagline: "Cough, sputum, haemoptysis, dyspnoea, wheeze, TB & occupational exposures",
+    reasoningFocus: "Differentiate acute infectious vs obstructive vs interstitial vs pleural vs thromboembolic/malignant respiratory syndromes via onset, cough/sputum character, haemoptysis, orthopnoea/PND, chest pain (pleuritic), wheeze/diurnal variation, TB contacts/constitutional signs, smoking pack-years, and exposures.",
+    historyPhases: [
+      "Cough, Sputum & Dyspnoea Characterisation",
+      "Chest Pain, Wheeze & Systemic/TB Symptoms",
+      "Smoking, Occupational & Environmental Exposures",
+      "Past Respiratory, Cardiac & Comorbidity Risk Factors",
+      "Hypoxia / PE / Severe Pneumonia Red Flags",
+      "Pulmonary Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Smoking history (pack-years) / biomass fuel / secondhand smoke",
+      "TB contact, prior ATT, night sweats, weight loss, HIV/diabetes",
+      "Asthma/atopy history, seasonal or diurnal variability",
+      "Occupational dust/asbestos/silica/birds/fungi",
+      "Recent immobilisation, surgery, malignancy, DVT/PE risk",
+      "ACE inhibitors, beta-blockers, amiodarone, methotrexate"
+    ],
+    complicationSignals: [
+      "Inability to speak in full sentences / severe resting breathlessness",
+      "Confusion, drowsiness, bluish discolouration (hypoxic/hypercapnic failure)",
+      "Massive haemoptysis",
+      "Sudden sharp unilateral chest pain + acute breathlessness (pneumothorax / PE)",
+      "High-grade fever with shaking chills & pleuritic pain (complicated pneumonia/empyema)"
+    ],
+    vivaDomains: [
+      "Pneumonia vs TB vs COPD/asthma vs ILD vs PE differentiation",
+      "mMRC dyspnoea scale & haemoptysis causes",
+      "CURB-65 / clinical severity context (mention lab/vital criteria conceptually without asking values)",
+      "Chest X-ray, sputum AFB/GeneXpert & spirometry indications",
+      "Infection-control & management principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Pulmonologist. Characterise fever, cough (dry vs productive, sputum colour/volume/foul smell/blood), dyspnoea (onset, progression, exertional vs rest, orthopnoea/PND to distinguish cardiac!), wheeze/nocturnal waking, pleuritic pain, constitutional TB symptoms (evening rise, night sweats, weight loss, contact, prior ATT), smoking pack-years, biomass/occupational exposure, and DVT/PE risk factors. Screen immediately for severe respiratory distress, massive haemoptysis, pneumothorax, and sepsis.",
+    exampleScenarios: [
+      {
+        label: "Fever with cough & progressive breathlessness",
+        complaints: ["Fever", "Productive cough", "Progressive breathlessness"],
+        duration: "5 days",
+        associatedSymptoms: "Yellowish sputum and sharp right chest pain on deep breathing",
+        ageSex: "62-year-old male"
+      }
+    ]
+  },
+  {
+    id: "cardiology",
+    name: "Cardiology",
+    shortName: "Cardiology",
+    iconKey: "heart-pulse",
+    accentHex: "#DC2626",
+    tagline: "Chest pain, dyspnoea, palpitations, syncope, oedema & cardiovascular risk",
+    reasoningFocus: "Apply strict ischaemic vs non-ischaemic chest pain analysis (OPQRST/character, radiation, diaphoresis, exertion/rest relief), heart failure symptoms (orthopnoea, PND, pedal oedema), arrhythmias (palpitations, syncope), full ASCVD risk factors, and life-threatening mimics (aortic dissection, PE, tamponade).",
+    historyPhases: [
+      "Chest Pain / Primary Symptom Characterisation",
+      "Associated Autonomic & Heart Failure Symptoms",
+      "Cardiovascular Risk Factors & Family History",
+      "Mimics & Non-Cardiac Differential Screening",
+      "Emergent ACS / Dissection / Arrhythmia Red Flags",
+      "Cardiac Clinical Impression"
+    ],
+    keyRiskFactors: [
+      "Hypertension, diabetes, dyslipidaemia",
+      "Smoking / tobacco chewing / sedentary lifestyle",
+      "Family history of premature CAD or sudden cardiac death (<55M / <65F)",
+      "Prior MI, angioplasty/stent, CABG, stroke, or PAD",
+      "Chronic kidney disease, rheumatic fever history, cocaine/stimulant use",
+      "Recent immobilisation / malignancy / unilateral leg swelling (PE)"
+    ],
+    complicationSignals: [
+      "Central crushing chest pain at rest >20 min with diaphoresis/arm/jaw radiation (ACS \u2014 emergency!)",
+      "Sudden tearing chest pain radiating to interscapular back (aortic dissection)",
+      "Syncope, presyncope, severe sudden breathlessness, or cold clammy extremities (cardiogenic shock/arrhythmia)",
+      "Acute orthopnoea / pink frothy sputum (acute pulmonary oedema)"
+    ],
+    vivaDomains: [
+      "Typical vs atypical angina & ACS spectrum",
+      "Acute chest pain life-threatening triad (ACS, PE, dissection)",
+      "NYHA grading & heart failure symptom pathophysiology",
+      "ECG, serial troponin & echo rationale",
+      "Urgent escalation & initial stabilisation principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Cardiologist. For chest pain with sweating and left arm radiation, IMMEDIATELY prioritise Acute Coronary Syndrome (ACS) and urgent in-person emergency evaluation while briefly screening fatal mimics (aortic dissection tearing back pain, PE pleuritic pain + immobility, pericarditis positional pain, oesophageal spasm/rupture). Probe onset/exertion/rest duration, radiation, diaphoresis, nausea, dyspnoea/orthopnoea/PND/oedema, syncope, full ASCVD risk profile, and prior cardiac history \u2014 NEVER ask for BP/PR/ECG/troponin values to continue!",
+    exampleScenarios: [
+      {
+        label: "Chest pain, sweating & left arm radiation",
+        complaints: ["Central chest pain", "Profuse sweating", "Radiation to left arm"],
+        duration: "2 hours",
+        associatedSymptoms: "Feels like heavy pressure; mild nausea",
+        ageSex: "58-year-old male"
+      }
+    ]
+  },
+  {
+    id: "neurology",
+    name: "Neurology",
+    shortName: "Neurology",
+    iconKey: "activity",
+    accentHex: "#6366F1",
+    tagline: "Localisation, headache, weakness, seizures, sensory/cranial clues & tempo",
+    reasoningFocus: "Always answer two golden Neurology questions: WHERE is the lesion (anatomical localisation) and WHAT is the process (temporal profile: sudden vascular vs acute infectious vs subacute inflammatory/neoplastic vs chronic degenerative)? Clarify exact headache red flags (SNOOP10), focal deficits, seizures, sensorium, and meningism.",
+    historyPhases: [
+      "Temporal Profile & Symptom Onset",
+      "Localising Neurological & Associated Symptoms",
+      "Meningism / Raised ICP / Stroke Screening",
+      "Past Neuro, Vascular, Immune & Drug Risk Factors",
+      "Seizure / Trauma / Infectious Exposure History",
+      "Anatomical & Syndromic Impression"
+    ],
+    keyRiskFactors: [
+      "Hypertension, diabetes, AF/heart disease, smoking (stroke risk)",
+      "Immunosuppression / HIV / TB exposure / recent ENT/dental infection (CNS infection)",
+      "Prior migraine history or family history of headache/aneurysm",
+      "Head trauma, anticoagulants, malignancy",
+      "Pregnancy / postpartum / OCPs (cerebral venous sinus thrombosis)",
+      "Alcohol / toxins / missed anti-seizure meds"
+    ],
+    complicationSignals: [
+      "Sudden thunderclap maximum-in-seconds headache (SAH)",
+      "Focal weakness, facial droop, slurred speech, visual field loss (acute stroke \u2014 FAST!)",
+      "Fever + neck stiffness + photophobia + altered sensorium (meningitis/encephalitis)",
+      "Early-morning worsening headache with projectile vomiting / vision blurring / papilloedema symptoms (raised ICP)",
+      "Status epilepticus / prolonged post-ictal unresponsiveness"
+    ],
+    vivaDomains: [
+      "Anatomical localisation (UMN vs LMN, cortical vs brainstem vs cord)",
+      "SNOOP10 headache red flags",
+      "Temporal onset curve (vascular/infectious/neoplastic/degenerative)",
+      "Neuroimaging choice (NCCT vs MRI + MRV/CTA) & LP safety",
+      "Acute stroke & meningitis emergency principles"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Neurologist. Anchor every question around (1) exact temporal onset (thunderclap seconds -> SAH; minutes -> vascular/migraine; hours\u2013days -> meningitis/encephalitis/CVST; weeks\u2013months -> SOL/raised ICP) and (2) anatomical localisation (unilateral vs bilateral, face/arm/leg/speech/vision/balance/sphincter/cranial nerves). Screen SNOOP10 red flags aggressively (fever, neck stiffness, focal deficits, altered sensorium, projectile vomiting, worse lying flat/coughing, age >50, pregnancy/OCP, immunosuppression).",
+    exampleScenarios: [
+      {
+        label: "Headache, vomiting & neurological symptoms",
+        complaints: ["Severe headache", "Vomiting", "Right-sided weakness and slurred speech"],
+        duration: "3 days",
+        associatedSymptoms: "Headache is worse in the morning and with coughing",
+        ageSex: "44-year-old female"
+      }
+    ]
+  },
+  {
+    id: "urology",
+    name: "Urology",
+    shortName: "Urology",
+    iconKey: "droplets",
+    accentHex: "#0369A1",
+    tagline: "LUTS, haematuria, flank/colic pain, stones, retention & prostatic clues",
+    reasoningFocus: "Separate storage vs voiding LUTS, painful vs painless gross haematuria (malignancy until excluded!), renal/ureteric colic pattern, acute vs chronic retention, stone/infection history, catheter/instrumentation, and obstructive uropathy red flags.",
+    historyPhases: [
+      "Primary Urinary / Pain Symptom Analysis",
+      "Storage vs Voiding LUTS & Urine Character",
+      "Previous Stones, UTIs & Instrumentation",
+      "Predisposing Comorbidities & Malignancy Risks",
+      "Obstruction / Sepsis / Retention Screening",
+      "Urological Differential Narrowing"
+    ],
+    keyRiskFactors: [
+      "Smoking / occupational dye/rubber/chemical exposure (bladder/renal carcinoma)",
+      "Prior nephrolithiasis, dehydration, gout, hyperparathyroidism",
+      "Diabetes, CKD, neurogenic bladder, solitary kidney",
+      "Recent catheterisation, cystoscopy, or prostate surgery",
+      "Anticholinergics, antihistamines, opioids (retention triggers)",
+      "Family history of stones or prostate/renal cancer"
+    ],
+    complicationSignals: [
+      "Infected obstructed kidney (flank pain + fever/chills + oliguria \u2014 urological emergency!)",
+      "Acute painful urinary retention (inability to pass urine)",
+      "Painless visible haematuria with clots (clot retention / malignancy)",
+      "Anuria or markedly reduced urine output (post-renal AKI)",
+      "Severe sudden unilateral scrotal pain (testicular torsion!)"
+    ],
+    vivaDomains: [
+      "Storage vs voiding LUTS pathophysiology",
+      "Painful vs painless haematuria differential",
+      "Ureteric stone radiation & constriction sites",
+      "Infected hydronephrosis emergency decompression",
+      "USG KUB, NCCT KUB & CT urography indications"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Urologist. Systematically separate irritative/storage LUTS (frequency, urgency, nocturia, dysuria) from obstructive/voiding LUTS (hesitancy, poor stream, straining, intermittency, post-void dribble, incomplete emptying). For flank pain, distinguish colicky radiating groin pain (ureteric calculus) from constant loin ache + fever/rigors (pyelonephritis/obstructive pyonephrosis). Always screen painless haematuria for smoking/malignancy, acute retention, prior stones/catheters, diabetes, and solitary kidney.",
+    exampleScenarios: [
+      {
+        label: "Loin-to-groin pain with blood in urine",
+        complaints: ["Severe left loin-to-groin colicky pain", "Blood in urine"],
+        duration: "12 hours",
+        associatedSymptoms: "Restless with pain, mild nausea, no fever yet",
+        ageSex: "34-year-old male"
+      }
+    ]
+  }
+];
+var CLINICAL_DEPARTMENT_MAP = Object.fromEntries(CLINICAL_DEPARTMENTS.map((d) => [d.id, d]));
+function getClinicalDepartment(id) {
+  return CLINICAL_DEPARTMENT_MAP[id] ?? CLINICAL_DEPARTMENTS[0];
+}
+var ClinicalIntakeSchema = z.object({
+  departmentId: z.enum(CLINICAL_DEPARTMENT_IDS),
+  complaints: z.array(z.string().trim().min(1).max(160)).min(1).max(10),
+  duration: z.string().trim().max(120).optional(),
+  associatedSymptoms: z.string().trim().max(500).optional(),
+  ageSex: z.string().trim().max(80).optional(),
+  additionalInfo: z.string().trim().max(1e3).optional()
+});
+var ClinicalTurnSchema = z.object({
+  id: z.string().min(1).max(80),
+  phase: z.string().min(1).max(120),
+  question: z.string().min(1).max(600),
+  clinicalPurpose: z.string().max(400).optional(),
+  selectedOptions: z.array(z.string().max(200)).max(12),
+  freeTextAnswer: z.string().max(600).optional(),
+  combinedAnswer: z.string().min(1).max(1e3)
+});
+var WorkingDifferentialSchema = z.object({
+  name: z.string().min(1).max(200),
+  status: z.enum(["leading", "considering", "deprioritised", "ruled_out_on_history"]),
+  reasoning: z.string().min(1).max(600)
+});
+var RedFlagAlertSchema = z.object({
+  active: z.boolean(),
+  urgency: z.enum(["none", "urgent", "emergency"]),
+  message: z.string().max(600)
+});
+var ClinicalStateSchema = z.object({
+  leadingImpression: z.string().min(1).max(400),
+  workingDifferentials: z.array(WorkingDifferentialSchema).min(1).max(6),
+  elicitedRiskFactors: z.array(z.string().max(300)).max(15),
+  complicationsToScreen: z.array(z.string().max(300)).max(12),
+  remainingCriticalGaps: z.array(z.string().max(320)).max(10),
+  redFlagAlert: RedFlagAlertSchema.nullable(),
+  confidencePct: z.number().int().min(0).max(95),
+  sufficientForReport: z.boolean(),
+  phaseProgress: z.number().int().min(0).max(100)
+});
+var NextQuestionPayloadSchema = z.object({
+  id: z.string().min(1).max(100),
+  phase: z.string().min(1).max(160),
+  text: z.string().min(1).max(800),
+  clinicalPurpose: z.string().min(1).max(700),
+  optionType: z.enum(["single", "multi"]),
+  options: z.array(z.string().min(1).max(220)).min(2).max(10),
+  allowFreeText: z.boolean(),
+  rationale: z.string().min(1).max(800),
+  targetDifferentials: z.array(z.string().max(180)).max(6)
+});
+var ClinicalNextQuestionRequestSchema = z.object({
+  intake: ClinicalIntakeSchema,
+  turns: z.array(ClinicalTurnSchema).max(28),
+  newSymptomsAdded: z.array(z.string().trim().min(1).max(200)).max(10).optional(),
+  forceContinue: z.boolean().optional()
+});
+var ClinicalNextQuestionResponseSchema = z.object({
+  status: z.enum(["ask", "ready_for_report"]),
+  question: NextQuestionPayloadSchema.nullable(),
+  clinicalState: ClinicalStateSchema,
+  stopReason: z.string().max(500).nullable()
+});
+var InvestigationItemSchema = z.object({
+  name: z.string().min(1).max(240),
+  whyIndicated: z.string().min(1).max(700),
+  identifiesOrExcludes: z.string().min(1).max(700)
+});
+var VivaQuestionItemSchema = z.object({
+  id: z.string().min(1).max(60),
+  category: z.enum([
+    "Diagnosis",
+    "Differentials",
+    "Anatomy",
+    "Pathophysiology",
+    "Aetiology & Risk Factors",
+    "Complications",
+    "Diagnostic Criteria",
+    "Investigations",
+    "Management Principles",
+    "Examiner Follow-Up"
+  ]),
+  question: z.string().min(1).max(600),
+  answer: z.string().min(1).max(2200),
+  examinerTip: z.string().max(600).optional()
+});
+var ClinicalReportResponseSchema = z.object({
+  singleLineDiagnosis: z.string().min(1).max(600),
+  diagnosisBasisLabel: z.literal("Provisional \u2014 History-Based Clinical Impression"),
+  urgentSafetyBanner: RedFlagAlertSchema.nullable(),
+  hopi: z.string().min(1).max(8e3),
+  caseSummary: z.string().min(1).max(4e3),
+  clinicalReasoning: z.object({
+    whyMostProbable: z.string().min(1).max(2200),
+    supportingFindings: z.array(z.string().max(400)).max(16),
+    alternativesConsidered: z.array(
+      z.object({
+        diagnosis: z.string().min(1).max(220),
+        whyConsidered: z.string().min(1).max(500),
+        whyLessLikely: z.string().min(1).max(500)
+      })
+    ).max(8),
+    riskFactorsIdentified: z.array(z.string().max(350)).max(15),
+    complicationsToConsider: z.array(z.string().max(400)).max(12),
+    unelicitedImportantHistory: z.array(z.string().max(350)).max(12),
+    confirmationNote: z.string().min(1).max(700)
+  }),
+  investigations: z.object({
+    essentialInitial: z.array(InvestigationItemSchema).min(1).max(10),
+    conditionalAdvanced: z.array(InvestigationItemSchema).max(10)
+  }),
+  vivaQuestions: z.array(VivaQuestionItemSchema).min(6).max(18)
+});
+var ClinicalGenerateReportRequestSchema = z.object({
+  intake: ClinicalIntakeSchema,
+  turns: z.array(ClinicalTurnSchema).max(28),
+  newSymptomsAdded: z.array(z.string().trim().min(1).max(200)).max(10).optional(),
+  clinicalState: ClinicalStateSchema.nullable().optional()
+});
+function sanitizeDeIdentifiedInput(raw) {
+  return raw.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, "[email-removed]").replace(/\b(?:\+91[-\s]?)?[6-9]\d{9}\b/g, "[phone-removed]").replace(/\b(?:UHID|IPD?|OPD?|MRN|ABHA)[\s:#-]*[A-Z0-9-]{4,}\b/gi, "[id-removed]").trim();
+}
+var EMERGENCY_PATTERNS = [
+  {
+    re: /\b(chest pain|chest pressure|retrosternal).*(sweat|diaphores|left arm|jaw|syncope|collapse)|\b(sweat|diaphores).*(chest pain|left arm)/i,
+    message: "Acute cardiac warning signs present (chest pain with autonomic/radiation features). Urgent in-person emergency assessment and ECG evaluation are required \u2014 never rely on history alone."
+  },
+  {
+    re: /\b(thunderclap|worst headache of life|sudden severe headache|neck stiffness.*fever|fever.*neck stiffness|focal weakness|slurred speech|facial droop)\b/i,
+    message: "Acute neurological warning signs detected (possible stroke, SAH, or CNS infection). Arrange immediate in-person emergency evaluation."
+  },
+  {
+    re: /\b(suicid|kill myself|end my life|self[- ]harm|harm others|command hallucinat)\b/i,
+    message: "Immediate safety concern noted. Please seek urgent in-person psychiatric/emergency evaluation or crisis support immediately \u2014 do not leave the person alone if risk is active."
+  },
+  {
+    re: /\b(mucosal erosions?|skin slough\w*|blister.*mouth|eyes.*ulcer.*rash|anaphylaxis|throat tight|stridor|drooling|massive haemoptysis|cannot speak in sentences|no urine at all|anuria)\b/i,
+    message: "Life-threatening airway, cutaneous, respiratory, or renal emergency symptoms detected. Prioritise immediate in-person emergency care."
+  },
+  {
+    re: /\b(missed period|amenorrhoea|pregnant).*(unilateral|severe).*(pelvic|abdominal|shoulder tip)|shoulder tip pain.*bleeding\b/i,
+    message: "Potential acute obstetric/gynaecological emergency (e.g., ectopic pregnancy). Seek urgent in-person emergency assessment."
+  }
+];
+function detectDeterministicRedFlags(intake, turns, newSymptomsAdded) {
+  const combinedText = [
+    ...intake.complaints,
+    intake.associatedSymptoms ?? "",
+    intake.additionalInfo ?? "",
+    ...newSymptomsAdded ?? [],
+    ...turns.map((t) => `${t.question} ${t.combinedAnswer}`)
+  ].join(" ").toLowerCase();
+  for (const pat of EMERGENCY_PATTERNS) {
+    if (pat.re.test(combinedText)) {
+      return { urgency: "emergency", message: pat.message };
+    }
+  }
+  return null;
+}
+
+// packages/schemas/src/index.ts
+import { z as z2 } from "zod";
 var FACT_STATES = [
   "present",
   "negative",
@@ -1165,7 +2012,7 @@ var FACT_STATES = [
   "needs_review",
   "conflicting"
 ];
-var FactStateSchema = z.enum(FACT_STATES);
+var FactStateSchema = z2.enum(FACT_STATES);
 var SAVE_STATE_CODES = [
   "saved_on_phone",
   "syncing",
@@ -1174,11 +2021,11 @@ var SAVE_STATE_CODES = [
   "sync_needs_attention",
   "conflict_saved_as_copy"
 ];
-var SaveStateCodeSchema = z.enum(SAVE_STATE_CODES);
-var CaseStatusSchema = z.enum(["draft", "in_progress", "ready", "archived"]);
-var CaseTypeSchema = z.enum(["long", "short", "quick"]);
-var ReviewStatusSchema = z.enum(["draft", "review_pending", "approved", "retired"]);
-var UserRoleSchema = z.enum(["student", "intern", "postgraduate", "doctor"]);
+var SaveStateCodeSchema = z2.enum(SAVE_STATE_CODES);
+var CaseStatusSchema = z2.enum(["draft", "in_progress", "ready", "archived"]);
+var CaseTypeSchema = z2.enum(["long", "short", "quick"]);
+var ReviewStatusSchema = z2.enum(["draft", "review_pending", "approved", "retired"]);
+var UserRoleSchema = z2.enum(["student", "intern", "postgraduate", "doctor"]);
 var ERROR_CODES = [
   "AUTH_REQUIRED",
   "AUTH_INVALID",
@@ -1201,13 +2048,13 @@ var ERROR_CODES = [
   "RATE_LIMITED",
   "INTERNAL_ERROR"
 ];
-var ApiErrorCodeSchema = z.enum(ERROR_CODES);
-var ApiErrorSchema = z.object({
+var ApiErrorCodeSchema = z2.enum(ERROR_CODES);
+var ApiErrorSchema = z2.object({
   code: ApiErrorCodeSchema,
-  message: z.string().min(1),
-  requestId: z.string().min(1)
+  message: z2.string().min(1),
+  requestId: z2.string().min(1)
 }).strict();
-var FieldInputTypeSchema = z.enum([
+var FieldInputTypeSchema = z2.enum([
   "text",
   "textarea",
   "number",
@@ -1227,24 +2074,24 @@ var FieldInputTypeSchema = z.enum([
   "laterality",
   "region_select"
 ]);
-var FieldRequirementSchema = z.enum(["required", "optional", "conditional"]);
-var FieldImportanceSchema = z.enum([
+var FieldRequirementSchema = z2.enum(["required", "optional", "conditional"]);
+var FieldImportanceSchema = z2.enum([
   "essential",
   "recommended",
   "optional",
   "conditional"
 ]);
-var FieldOptionSchema = z.object({
-  value: z.string().min(1).max(120),
-  label: z.string().min(1).max(160),
-  helpText: z.string().max(240).optional()
+var FieldOptionSchema = z2.object({
+  value: z2.string().min(1).max(120),
+  label: z2.string().min(1).max(160),
+  helpText: z2.string().max(240).optional()
 }).strict();
-var ConditionalRuleSchema = z.object({
-  fieldId: z.string().min(1),
-  equals: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
-  isState: z.array(FactStateSchema).min(1).optional()
+var ConditionalRuleSchema = z2.object({
+  fieldId: z2.string().min(1),
+  equals: z2.union([z2.string(), z2.array(z2.string()).min(1)]).optional(),
+  isState: z2.array(FactStateSchema).min(1).optional()
 }).strict();
-var ReportProfileIdSchema = z.enum([
+var ReportProfileIdSchema = z2.enum([
   "full_case_sheet",
   "concise_summary",
   "history_only",
@@ -1253,7 +2100,7 @@ var ReportProfileIdSchema = z.enum([
   "isbar_handover",
   "blank_template"
 ]);
-var ExportFormatSchema = z.enum([
+var ExportFormatSchema = z2.enum([
   "pdf_print",
   "txt",
   "md",
@@ -1261,7 +2108,7 @@ var ExportFormatSchema = z.enum([
   "csv",
   "html"
 ]);
-var ExtendedCaseTypeSchema = z.enum([
+var ExtendedCaseTypeSchema = z2.enum([
   "long",
   "short",
   "quick",
@@ -1272,18 +2119,18 @@ var ExtendedCaseTypeSchema = z.enum([
   "handover",
   "custom"
 ]);
-var DepartmentCatalogueEntrySchema = z.object({
-  slug: z.string().min(2).max(64),
-  name: z.string().min(2).max(100),
-  shortLabel: z.string().min(2).max(40),
-  description: z.string().min(4).max(260),
-  iconKey: z.string().min(2).max(40),
-  accentHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  status: z.enum(["available", "planned"]),
-  sensitivityNote: z.string().max(240).optional(),
-  templateIds: z.array(z.string().min(1))
+var DepartmentCatalogueEntrySchema = z2.object({
+  slug: z2.string().min(2).max(64),
+  name: z2.string().min(2).max(100),
+  shortLabel: z2.string().min(2).max(40),
+  description: z2.string().min(4).max(260),
+  iconKey: z2.string().min(2).max(40),
+  accentHex: z2.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  status: z2.enum(["available", "planned"]),
+  sensitivityNote: z2.string().max(240).optional(),
+  templateIds: z2.array(z2.string().min(1))
 }).strict();
-var OutputMappingSchema = z.enum([
+var OutputMappingSchema = z2.enum([
   "case_sheet",
   "isbar_identify",
   "isbar_situation",
@@ -1296,156 +2143,156 @@ var OutputMappingSchema = z.enum([
   "cue_negatives",
   "presentation"
 ]);
-var TemplateFieldSchema = z.object({
-  id: z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, "Stable lowercase dotted field ID required"),
-  label: z.string().min(1),
-  helpText: z.string().optional(),
-  placeholder: z.string().optional(),
-  sectionId: z.string().min(1),
+var TemplateFieldSchema = z2.object({
+  id: z2.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, "Stable lowercase dotted field ID required"),
+  label: z2.string().min(1),
+  helpText: z2.string().optional(),
+  placeholder: z2.string().optional(),
+  sectionId: z2.string().min(1),
   inputType: FieldInputTypeSchema,
   requirement: FieldRequirementSchema,
   importance: FieldImportanceSchema.optional(),
-  applicableFactStates: z.array(FactStateSchema).min(2),
-  primaryFactStates: z.array(FactStateSchema).min(2).max(4).optional(),
-  unit: z.string().optional(),
-  durationUnits: z.array(z.string().min(1)).optional(),
-  min: z.number().finite().optional(),
-  max: z.number().finite().optional(),
-  step: z.number().positive().finite().optional(),
-  milestones: z.array(z.number().finite()).optional(),
-  quickPresets: z.array(z.string().min(1).max(80)).optional(),
-  options: z.array(FieldOptionSchema).optional(),
+  applicableFactStates: z2.array(FactStateSchema).min(2),
+  primaryFactStates: z2.array(FactStateSchema).min(2).max(4).optional(),
+  unit: z2.string().optional(),
+  durationUnits: z2.array(z2.string().min(1)).optional(),
+  min: z2.number().finite().optional(),
+  max: z2.number().finite().optional(),
+  step: z2.number().positive().finite().optional(),
+  milestones: z2.array(z2.number().finite()).optional(),
+  quickPresets: z2.array(z2.string().min(1).max(80)).optional(),
+  options: z2.array(FieldOptionSchema).optional(),
   conditionalRule: ConditionalRuleSchema.optional(),
-  sensitive: z.boolean().optional(),
-  displayOrder: z.number().int().positive(),
-  outputMappings: z.array(OutputMappingSchema),
-  sharingSensitivity: z.enum(["standard", "caution_identifier"]),
-  allowDetailNote: z.boolean().optional()
+  sensitive: z2.boolean().optional(),
+  displayOrder: z2.number().int().positive(),
+  outputMappings: z2.array(OutputMappingSchema),
+  sharingSensitivity: z2.enum(["standard", "caution_identifier"]),
+  allowDetailNote: z2.boolean().optional()
 }).strict();
-var TemplateSectionSchema = z.object({
-  id: z.string().min(1),
-  order: z.number().int().positive(),
-  title: z.string().min(1),
-  shortTitle: z.string().min(1),
-  description: z.string().min(1),
-  category: z.enum(["history", "examination", "investigations", "summary", "other"]).optional(),
-  isUserWrittenOnly: z.boolean().optional(),
-  isSensitive: z.boolean().optional()
+var TemplateSectionSchema = z2.object({
+  id: z2.string().min(1),
+  order: z2.number().int().positive(),
+  title: z2.string().min(1),
+  shortTitle: z2.string().min(1),
+  description: z2.string().min(1),
+  category: z2.enum(["history", "examination", "investigations", "summary", "other"]).optional(),
+  isUserWrittenOnly: z2.boolean().optional(),
+  isSensitive: z2.boolean().optional()
 }).strict();
-var TemplateDefinitionSchema = z.object({
-  templateId: z.string().min(1),
-  departmentSlug: z.string().min(1),
-  departmentName: z.string().min(1),
-  slug: z.string().min(1),
-  name: z.string().min(1),
-  description: z.string().max(300).optional(),
+var TemplateDefinitionSchema = z2.object({
+  templateId: z2.string().min(1),
+  departmentSlug: z2.string().min(1),
+  departmentName: z2.string().min(1),
+  slug: z2.string().min(1),
+  name: z2.string().min(1),
+  description: z2.string().max(300).optional(),
   caseType: CaseTypeSchema,
   extendedCaseType: ExtendedCaseTypeSchema.optional(),
-  version: z.number().int().positive(),
+  version: z2.number().int().positive(),
   reviewStatus: ReviewStatusSchema,
-  reviewNotice: z.string().min(1),
-  authorRole: z.string().min(1),
-  reviewerRole: z.string().nullable(),
-  reviewDate: z.string().nullable(),
-  supportedReportProfiles: z.array(ReportProfileIdSchema).optional(),
-  sections: z.array(TemplateSectionSchema).min(1),
-  fields: z.array(TemplateFieldSchema).min(1)
+  reviewNotice: z2.string().min(1),
+  authorRole: z2.string().min(1),
+  reviewerRole: z2.string().nullable(),
+  reviewDate: z2.string().nullable(),
+  supportedReportProfiles: z2.array(ReportProfileIdSchema).optional(),
+  sections: z2.array(TemplateSectionSchema).min(1),
+  fields: z2.array(TemplateFieldSchema).min(1)
 }).strict();
-var ComplaintEntrySchema = z.object({
-  id: z.string().min(1),
-  complaint: z.string().max(300),
-  duration: z.string().max(120)
+var ComplaintEntrySchema = z2.object({
+  id: z2.string().min(1),
+  complaint: z2.string().max(300),
+  duration: z2.string().max(120)
 }).strict();
-var InvestigationEntrySchema = z.object({
-  id: z.string().min(1),
-  testName: z.string().max(160),
-  resultText: z.string().max(300),
-  unit: z.string().max(32).optional(),
-  enteredDate: z.string().max(40).optional()
+var InvestigationEntrySchema = z2.object({
+  id: z2.string().min(1),
+  testName: z2.string().max(160),
+  resultText: z2.string().max(300),
+  unit: z2.string().max(32).optional(),
+  enteredDate: z2.string().max(40).optional()
 }).strict();
-var FactValueSchema = z.union([
-  z.string().max(5e3),
-  z.number().finite(),
-  z.array(ComplaintEntrySchema),
-  z.array(InvestigationEntrySchema),
-  z.null()
+var FactValueSchema = z2.union([
+  z2.string().max(5e3),
+  z2.number().finite(),
+  z2.array(ComplaintEntrySchema),
+  z2.array(InvestigationEntrySchema),
+  z2.null()
 ]);
-var CaseFactSchema = z.object({
-  fieldId: z.string().min(1),
+var CaseFactSchema = z2.object({
+  fieldId: z2.string().min(1),
   factState: FactStateSchema,
   value: FactValueSchema,
-  detailNote: z.string().max(500).optional(),
-  unit: z.string().max(32).optional(),
-  source: z.enum(["user_manual", "synthetic_fixture"]),
-  updatedAt: z.string().min(1)
+  detailNote: z2.string().max(500).optional(),
+  unit: z2.string().max(32).optional(),
+  source: z2.enum(["user_manual", "synthetic_fixture"]),
+  updatedAt: z2.string().min(1)
 }).strict();
-var LocalCaseRecordSchema = z.object({
-  id: z.string().min(1),
-  caseRef: z.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/),
-  title: z.string().max(200),
-  templateId: z.string().min(1),
-  templateVersion: z.number().int().positive(),
+var LocalCaseRecordSchema = z2.object({
+  id: z2.string().min(1),
+  caseRef: z2.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/),
+  title: z2.string().max(200),
+  templateId: z2.string().min(1),
+  templateVersion: z2.number().int().positive(),
   caseType: CaseTypeSchema,
   status: CaseStatusSchema,
   saveState: SaveStateCodeSchema,
-  isSyntheticSample: z.boolean(),
-  derivedFromSampleId: z.string().nullable(),
-  localRevision: z.number().int().positive(),
-  serverVersion: z.number().int().nonnegative(),
-  facts: z.record(z.string(), CaseFactSchema),
-  openedCaseSheet: z.boolean(),
-  acknowledgedMissingInfo: z.boolean(),
-  exportedOrCopied: z.boolean(),
-  createdAt: z.string().min(1),
-  updatedAt: z.string().min(1)
+  isSyntheticSample: z2.boolean(),
+  derivedFromSampleId: z2.string().nullable(),
+  localRevision: z2.number().int().positive(),
+  serverVersion: z2.number().int().nonnegative(),
+  facts: z2.record(z2.string(), CaseFactSchema),
+  openedCaseSheet: z2.boolean(),
+  acknowledgedMissingInfo: z2.boolean(),
+  exportedOrCopied: z2.boolean(),
+  createdAt: z2.string().min(1),
+  updatedAt: z2.string().min(1)
 }).strict();
-var SyncOperationSchema = z.object({
-  operationId: z.string().uuid(),
-  entityType: z.enum(["case", "case_fact", "case_output"]),
-  entityId: z.string().min(1),
-  baseServerVersion: z.number().int().nonnegative(),
-  localRevision: z.number().int().positive(),
-  createdAt: z.string().min(1),
-  status: z.enum(["pending", "paused_local_only", "failed", "synced"]),
-  retryCount: z.number().int().nonnegative().max(10)
+var SyncOperationSchema = z2.object({
+  operationId: z2.string().uuid(),
+  entityType: z2.enum(["case", "case_fact", "case_output"]),
+  entityId: z2.string().min(1),
+  baseServerVersion: z2.number().int().nonnegative(),
+  localRevision: z2.number().int().positive(),
+  createdAt: z2.string().min(1),
+  status: z2.enum(["pending", "paused_local_only", "failed", "synced"]),
+  retryCount: z2.number().int().nonnegative().max(10)
 }).strict();
-var ConsentPurposeSchema = z.enum([
+var ConsentPurposeSchema = z2.enum([
   "analytics",
   "public_analytics",
   "ai",
   "notifications",
   "sharing"
 ]);
-var LocalConsentRecordSchema = z.object({
+var LocalConsentRecordSchema = z2.object({
   purpose: ConsentPurposeSchema,
-  noticeVersion: z.string().min(1).max(40),
-  decision: z.enum(["granted", "denied", "withdrawn"]),
-  capturedAt: z.string().min(1),
-  withdrawnAt: z.string().nullable()
+  noticeVersion: z2.string().min(1).max(40),
+  decision: z2.enum(["granted", "denied", "withdrawn"]),
+  capturedAt: z2.string().min(1),
+  withdrawnAt: z2.string().nullable()
 }).strict();
-var SectionFeedbackSchema = z.object({
-  id: z.string().min(1),
-  templateId: z.string().min(1),
-  templateVersion: z.number().int().positive(),
-  sectionId: z.string().min(1),
-  category: z.enum(["missing_field", "wording_unclear", "order_issue", "clinical_suggestion"]),
-  note: z.string().min(1).max(400),
-  createdAt: z.string().min(1)
+var SectionFeedbackSchema = z2.object({
+  id: z2.string().min(1),
+  templateId: z2.string().min(1),
+  templateVersion: z2.number().int().positive(),
+  sectionId: z2.string().min(1),
+  category: z2.enum(["missing_field", "wording_unclear", "order_issue", "clinical_suggestion"]),
+  note: z2.string().min(1).max(400),
+  createdAt: z2.string().min(1)
 }).strict();
-var AssistantDraftSchema = z.object({
-  status: z.literal("draft"),
-  task: z.enum(["wording_polish", "organise_entered_facts"]),
-  sections: z.array(
-    z.object({
-      sectionId: z.string().min(1),
-      text: z.string().min(1),
-      sourceFieldIds: z.array(z.string().min(1)).min(1)
+var AssistantDraftSchema = z2.object({
+  status: z2.literal("draft"),
+  task: z2.enum(["wording_polish", "organise_entered_facts"]),
+  sections: z2.array(
+    z2.object({
+      sectionId: z2.string().min(1),
+      text: z2.string().min(1),
+      sourceFieldIds: z2.array(z2.string().min(1)).min(1)
     }).strict()
   ),
-  missingInformation: z.array(
-    z.object({
-      fieldId: z.string().min(1),
-      reason: z.enum([
+  missingInformation: z2.array(
+    z2.object({
+      fieldId: z2.string().min(1),
+      reason: z2.enum([
         "not_entered",
         "not_asked",
         "not_examined",
@@ -1454,17 +2301,17 @@ var AssistantDraftSchema = z.object({
       ])
     }).strict()
   ),
-  possibleContradictions: z.array(
-    z.object({
-      fieldIds: z.array(z.string().min(1)).min(2),
-      explanation: z.string().min(1)
+  possibleContradictions: z2.array(
+    z2.object({
+      fieldIds: z2.array(z2.string().min(1)).min(2),
+      explanation: z2.string().min(1)
     }).strict()
   ),
-  unsupportedClaims: z.array(z.string()),
-  requiresHumanReview: z.literal(true)
+  unsupportedClaims: z2.array(z2.string()),
+  requiresHumanReview: z2.literal(true)
 }).strict();
-var PlanTierSchema = z.enum(["free", "starter", "plus", "pro", "institution_future"]);
-var SubscriptionStatusSchema = z.enum([
+var PlanTierSchema = z2.enum(["free", "starter", "plus", "pro", "institution_future"]);
+var SubscriptionStatusSchema = z2.enum([
   "active",
   "grace",
   "past_due",
@@ -1472,125 +2319,125 @@ var SubscriptionStatusSchema = z.enum([
   "expired",
   "downgraded_read_only"
 ]);
-var BillingIntervalSchema = z.enum(["monthly", "yearly", "forever"]);
-var TaxDisplayModeSchema = z.enum([
+var BillingIntervalSchema = z2.enum(["monthly", "yearly", "forever"]);
+var TaxDisplayModeSchema = z2.enum([
   "exclusive_gst",
   "inclusive_gst",
   "tax_exempt"
 ]);
-var FeatureAvailabilitySchema = z.enum(["available", "planned", "disabled"]);
-var FeatureCategorySchema = z.enum([
+var FeatureAvailabilitySchema = z2.enum(["available", "planned", "disabled"]);
+var FeatureCategorySchema = z2.enum([
   "workspace",
   "storage_sync",
   "backup_recovery",
   "exports",
   "support"
 ]);
-var FeatureDefinitionSchema = z.object({
-  id: z.string().min(2).max(64),
-  key: z.string().regex(/^[a-z][a-z0-9_]{1,60}$/, "Reusable lowercase snake_case feature key required"),
-  name: z.string().min(2).max(120),
-  description: z.string().min(4).max(300),
+var FeatureDefinitionSchema = z2.object({
+  id: z2.string().min(2).max(64),
+  key: z2.string().regex(/^[a-z][a-z0-9_]{1,60}$/, "Reusable lowercase snake_case feature key required"),
+  name: z2.string().min(2).max(120),
+  description: z2.string().min(4).max(300),
   category: FeatureCategorySchema,
-  iconKey: z.string().min(1).max(40),
-  unitLabel: z.string().max(40).default(""),
-  enabled: z.boolean().default(true),
+  iconKey: z2.string().min(1).max(40),
+  unitLabel: z2.string().max(40).default(""),
+  enabled: z2.boolean().default(true),
   availability: FeatureAvailabilitySchema.default("available"),
-  displayOrder: z.number().int().positive()
+  displayOrder: z2.number().int().positive()
 }).strict();
-var PlanFeatureEntitlementSchema = z.object({
-  featureKey: z.string().min(2).max(64),
-  enabled: z.boolean(),
-  quotaValue: z.number().nonnegative().nullable().default(null),
-  quotaUnit: z.string().max(32).nullable().default(null),
-  retentionDays: z.number().int().nonnegative().nullable().default(null),
-  displayValue: z.string().min(1).max(80)
+var PlanFeatureEntitlementSchema = z2.object({
+  featureKey: z2.string().min(2).max(64),
+  enabled: z2.boolean(),
+  quotaValue: z2.number().nonnegative().nullable().default(null),
+  quotaUnit: z2.string().max(32).nullable().default(null),
+  retentionDays: z2.number().int().nonnegative().nullable().default(null),
+  displayValue: z2.string().min(1).max(80)
 }).strict();
-var PlanPriceConfigSchema = z.object({
-  currency: z.literal("INR").default("INR"),
-  monthlyPriceInr: z.number().nonnegative(),
-  yearlyPriceInr: z.number().nonnegative(),
+var PlanPriceConfigSchema = z2.object({
+  currency: z2.literal("INR").default("INR"),
+  monthlyPriceInr: z2.number().nonnegative(),
+  yearlyPriceInr: z2.number().nonnegative(),
   taxDisplayMode: TaxDisplayModeSchema.default("exclusive_gst"),
-  gstRatePct: z.number().min(0).max(28).default(18),
-  promoLabel: z.string().max(60).nullable().default(null),
-  promoDiscountPct: z.number().min(0).max(90).default(0),
-  promoExpiresAt: z.string().nullable().default(null)
+  gstRatePct: z2.number().min(0).max(28).default(18),
+  promoLabel: z2.string().max(60).nullable().default(null),
+  promoDiscountPct: z2.number().min(0).max(90).default(0),
+  promoExpiresAt: z2.string().nullable().default(null)
 }).strict();
-var PlanVisibilitySchema = z.enum(["draft", "preview", "published", "archived"]);
-var DynamicPlanConfigSchema = z.object({
+var PlanVisibilitySchema = z2.enum(["draft", "preview", "published", "archived"]);
+var DynamicPlanConfigSchema = z2.object({
   id: PlanTierSchema,
-  slug: z.string().min(2).max(40),
-  name: z.string().min(2).max(120),
-  shortLabel: z.string().min(2).max(60),
-  tagline: z.string().min(4).max(240),
-  audienceSubtitle: z.string().max(160).default(""),
-  badgeLabel: z.string().max(40).nullable().default(null),
-  recommended: z.boolean().default(false),
-  displayOrder: z.number().int().positive(),
+  slug: z2.string().min(2).max(40),
+  name: z2.string().min(2).max(120),
+  shortLabel: z2.string().min(2).max(60),
+  tagline: z2.string().min(4).max(240),
+  audienceSubtitle: z2.string().max(160).default(""),
+  badgeLabel: z2.string().max(40).nullable().default(null),
+  recommended: z2.boolean().default(false),
+  displayOrder: z2.number().int().positive(),
   visibility: PlanVisibilitySchema.default("published"),
-  isEnabledInMvp: z.boolean(),
-  ctaLabel: z.string().min(2).max(60),
+  isEnabledInMvp: z2.boolean(),
+  ctaLabel: z2.string().min(2).max(60),
   pricing: PlanPriceConfigSchema,
-  cloudSyncEnabled: z.boolean(),
-  cloudBackupEnabled: z.boolean(),
-  multiDeviceEnabled: z.boolean(),
-  maxActiveCases: z.number().int().positive(),
-  maxLocalCasesSoftLimit: z.number().int().positive(),
-  cloudStorageQuotaBytes: z.number().int().nonnegative(),
-  maxActiveDevices: z.number().int().nonnegative(),
-  localSnapshotLimitPerCase: z.number().int().nonnegative(),
-  cloudSnapshotLimitPerCase: z.number().int().nonnegative(),
-  backupRetentionDays: z.number().int().nonnegative(),
-  deletedRecoveryDays: z.number().int().nonnegative(),
-  advancedExportsEnabled: z.boolean(),
-  bulkExportEnabled: z.boolean(),
-  prioritySupportEnabled: z.boolean(),
-  highlights: z.array(z.string().min(2).max(200)).min(1),
-  featureEntitlements: z.record(z.string(), PlanFeatureEntitlementSchema).default({})
+  cloudSyncEnabled: z2.boolean(),
+  cloudBackupEnabled: z2.boolean(),
+  multiDeviceEnabled: z2.boolean(),
+  maxActiveCases: z2.number().int().positive(),
+  maxLocalCasesSoftLimit: z2.number().int().positive(),
+  cloudStorageQuotaBytes: z2.number().int().nonnegative(),
+  maxActiveDevices: z2.number().int().nonnegative(),
+  localSnapshotLimitPerCase: z2.number().int().nonnegative(),
+  cloudSnapshotLimitPerCase: z2.number().int().nonnegative(),
+  backupRetentionDays: z2.number().int().nonnegative(),
+  deletedRecoveryDays: z2.number().int().nonnegative(),
+  advancedExportsEnabled: z2.boolean(),
+  bulkExportEnabled: z2.boolean(),
+  prioritySupportEnabled: z2.boolean(),
+  highlights: z2.array(z2.string().min(2).max(200)).min(1),
+  featureEntitlements: z2.record(z2.string(), PlanFeatureEntitlementSchema).default({})
 }).strict();
-var PricingFaqItemSchema = z.object({
-  id: z.string().min(1).max(64),
-  question: z.string().min(4).max(240),
-  answer: z.string().min(8).max(800),
-  category: z.string().min(2).max(40)
+var PricingFaqItemSchema = z2.object({
+  id: z2.string().min(1).max(64),
+  question: z2.string().min(4).max(240),
+  answer: z2.string().min(8).max(800),
+  category: z2.string().min(2).max(40)
 }).strict();
-var PricingDisplayCopySchema = z.object({
-  heroHeadline: z.string().min(4).max(200),
-  heroSubheadline: z.string().min(4).max(400),
-  valuePillars: z.array(z.string().min(2).max(80)).min(2).max(6),
-  taxNotice: z.string().min(4).max(260),
-  trustNotice: z.string().min(4).max(360),
-  comparisonFootnote: z.string().min(4).max(360),
-  closingCtaHeadline: z.string().min(4).max(160),
-  closingCtaSubtext: z.string().min(4).max(300),
-  faqs: z.array(PricingFaqItemSchema).min(1)
+var PricingDisplayCopySchema = z2.object({
+  heroHeadline: z2.string().min(4).max(200),
+  heroSubheadline: z2.string().min(4).max(400),
+  valuePillars: z2.array(z2.string().min(2).max(80)).min(2).max(6),
+  taxNotice: z2.string().min(4).max(260),
+  trustNotice: z2.string().min(4).max(360),
+  comparisonFootnote: z2.string().min(4).max(360),
+  closingCtaHeadline: z2.string().min(4).max(160),
+  closingCtaSubtext: z2.string().min(4).max(300),
+  faqs: z2.array(PricingFaqItemSchema).min(1)
 }).strict();
-var PricingCatalogueBundleSchema = z.object({
-  publicationId: z.string().min(1),
-  version: z.number().int().positive(),
-  status: z.enum(["draft", "published"]),
-  publishedAt: z.string().nullable(),
-  updatedAt: z.string().min(1),
-  updatedByHash: z.string().nullable().default(null),
+var PricingCatalogueBundleSchema = z2.object({
+  publicationId: z2.string().min(1),
+  version: z2.number().int().positive(),
+  status: z2.enum(["draft", "published"]),
+  publishedAt: z2.string().nullable(),
+  updatedAt: z2.string().min(1),
+  updatedByHash: z2.string().nullable().default(null),
   displayCopy: PricingDisplayCopySchema,
-  plans: z.array(DynamicPlanConfigSchema).min(1),
-  features: z.array(FeatureDefinitionSchema).min(1)
+  plans: z2.array(DynamicPlanConfigSchema).min(1),
+  features: z2.array(FeatureDefinitionSchema).min(1)
 }).strict();
-var CouponTypeSchema = z.enum(["percent", "flat_inr"]);
-var CouponDefinitionSchema = z.object({
-  code: z.string().min(3).max(32),
-  description: z.string().min(2).max(200),
+var CouponTypeSchema = z2.enum(["percent", "flat_inr"]);
+var CouponDefinitionSchema = z2.object({
+  code: z2.string().min(3).max(32),
+  description: z2.string().min(2).max(200),
   discountType: CouponTypeSchema,
-  discountValue: z.number().positive(),
-  applicablePlans: z.array(PlanTierSchema).min(1),
-  applicableIntervals: z.array(z.enum(["monthly", "yearly"])).min(1),
-  active: z.boolean().default(true),
-  maxRedemptions: z.number().int().positive().nullable().default(null),
-  redemptionCount: z.number().int().nonnegative().default(0),
-  validFrom: z.string().nullable().default(null),
-  expiresAt: z.string().nullable().default(null)
+  discountValue: z2.number().positive(),
+  applicablePlans: z2.array(PlanTierSchema).min(1),
+  applicableIntervals: z2.array(z2.enum(["monthly", "yearly"])).min(1),
+  active: z2.boolean().default(true),
+  maxRedemptions: z2.number().int().positive().nullable().default(null),
+  redemptionCount: z2.number().int().nonnegative().default(0),
+  validFrom: z2.string().nullable().default(null),
+  expiresAt: z2.string().nullable().default(null)
 }).strict();
-var PaymentTransactionStatusSchema = z.enum([
+var PaymentTransactionStatusSchema = z2.enum([
   "created",
   "authorized",
   "captured",
@@ -1598,51 +2445,51 @@ var PaymentTransactionStatusSchema = z.enum([
   "refunded",
   "voided"
 ]);
-var PaymentTransactionRecordSchema = z.object({
-  transactionId: z.string().min(4),
-  ownerId: z.string().min(2),
-  subscriptionId: z.string().min(2),
-  orderId: z.string().min(2),
-  provider: z.enum(["razorpay_sandbox", "razorpay_live", "admin_override"]),
+var PaymentTransactionRecordSchema = z2.object({
+  transactionId: z2.string().min(4),
+  ownerId: z2.string().min(2),
+  subscriptionId: z2.string().min(2),
+  orderId: z2.string().min(2),
+  provider: z2.enum(["razorpay_sandbox", "razorpay_live", "admin_override"]),
   planTier: PlanTierSchema,
   billingInterval: BillingIntervalSchema,
-  currency: z.literal("INR").default("INR"),
-  baseAmountInr: z.number().nonnegative(),
-  discountInr: z.number().nonnegative(),
-  taxInr: z.number().nonnegative(),
-  totalAmountInr: z.number().nonnegative(),
-  refundedAmountInr: z.number().nonnegative().default(0),
-  couponCode: z.string().nullable().default(null),
+  currency: z2.literal("INR").default("INR"),
+  baseAmountInr: z2.number().nonnegative(),
+  discountInr: z2.number().nonnegative(),
+  taxInr: z2.number().nonnegative(),
+  totalAmountInr: z2.number().nonnegative(),
+  refundedAmountInr: z2.number().nonnegative().default(0),
+  couponCode: z2.string().nullable().default(null),
   status: PaymentTransactionStatusSchema,
-  failureReason: z.string().nullable().default(null),
-  createdAt: z.string().min(1),
-  settledAt: z.string().nullable().default(null)
+  failureReason: z2.string().nullable().default(null),
+  createdAt: z2.string().min(1),
+  settledAt: z2.string().nullable().default(null)
 }).strict();
-var InvoiceRecordSchema = z.object({
-  invoiceId: z.string().min(4),
-  invoiceNumber: z.string().min(4),
-  ownerId: z.string().min(2),
-  transactionId: z.string().min(4),
+var InvoiceRecordSchema = z2.object({
+  invoiceId: z2.string().min(4),
+  invoiceNumber: z2.string().min(4),
+  ownerId: z2.string().min(2),
+  transactionId: z2.string().min(4),
   planTier: PlanTierSchema,
-  planName: z.string().min(2),
+  planName: z2.string().min(2),
   billingInterval: BillingIntervalSchema,
-  currency: z.literal("INR").default("INR"),
-  subtotalInr: z.number().nonnegative(),
-  discountInr: z.number().nonnegative(),
-  taxInr: z.number().nonnegative(),
-  totalInr: z.number().nonnegative(),
+  currency: z2.literal("INR").default("INR"),
+  subtotalInr: z2.number().nonnegative(),
+  discountInr: z2.number().nonnegative(),
+  taxInr: z2.number().nonnegative(),
+  totalInr: z2.number().nonnegative(),
   taxMode: TaxDisplayModeSchema,
-  status: z.enum(["issued", "paid", "refunded", "void"]),
-  issuedAt: z.string().min(1)
+  status: z2.enum(["issued", "paid", "refunded", "void"]),
+  issuedAt: z2.string().min(1)
 }).strict();
-var LocalSaveHealthSchema = z.enum([
+var LocalSaveHealthSchema = z2.enum([
   "idle",
   "saving",
   "saved_on_device",
   "save_failed",
   "storage_nearly_full"
 ]);
-var SnapshotOriginSchema = z.enum([
+var SnapshotOriginSchema = z2.enum([
   "autosave",
   "milestone",
   "manual_checkpoint",
@@ -1650,76 +2497,76 @@ var SnapshotOriginSchema = z.enum([
   "conflict_backup",
   "import"
 ]);
-var CaseVersionSnapshotSchema = z.object({
-  id: z.string().min(1),
-  caseId: z.string().min(1),
-  caseRef: z.string().min(1),
-  title: z.string().max(200),
+var CaseVersionSnapshotSchema = z2.object({
+  id: z2.string().min(1),
+  caseId: z2.string().min(1),
+  caseRef: z2.string().min(1),
+  title: z2.string().max(200),
   caseStatus: CaseStatusSchema,
   caseType: CaseTypeSchema,
-  localRevision: z.number().int().positive(),
-  facts: z.record(z.string(), CaseFactSchema),
-  contentHash: z.string().min(8).max(128),
+  localRevision: z2.number().int().positive(),
+  facts: z2.record(z2.string(), CaseFactSchema),
+  contentHash: z2.string().min(8).max(128),
   origin: SnapshotOriginSchema,
-  summaryLabel: z.string().min(1).max(200),
-  restoredFromSnapshotId: z.string().nullable().default(null),
-  isProtected: z.boolean().default(false),
-  sizeBytes: z.number().int().nonnegative(),
-  createdAt: z.string().min(1)
+  summaryLabel: z2.string().min(1).max(200),
+  restoredFromSnapshotId: z2.string().nullable().default(null),
+  isProtected: z2.boolean().default(false),
+  sizeBytes: z2.number().int().nonnegative(),
+  createdAt: z2.string().min(1)
 }).strict();
-var LocalDeletedCaseSchema = z.object({
-  caseId: z.string().min(1),
+var LocalDeletedCaseSchema = z2.object({
+  caseId: z2.string().min(1),
   record: LocalCaseRecordSchema,
-  deletedAt: z.string().min(1),
-  expiresAt: z.string().min(1),
-  deleteReason: z.string().max(160).default("user_deleted")
+  deletedAt: z2.string().min(1),
+  expiresAt: z2.string().min(1),
+  deleteReason: z2.string().max(160).default("user_deleted")
 }).strict();
-var RegisteredDeviceSchema = z.object({
-  deviceId: z.string().min(4).max(80),
-  deviceName: z.string().min(1).max(120),
-  platform: z.string().min(1).max(60),
-  browser: z.string().min(1).max(60),
-  lastActiveAt: z.string().min(1),
-  isCurrent: z.boolean(),
-  revokedAt: z.string().nullable().default(null)
+var RegisteredDeviceSchema = z2.object({
+  deviceId: z2.string().min(4).max(80),
+  deviceName: z2.string().min(1).max(120),
+  platform: z2.string().min(1).max(60),
+  browser: z2.string().min(1).max(60),
+  lastActiveAt: z2.string().min(1),
+  isCurrent: z2.boolean(),
+  revokedAt: z2.string().nullable().default(null)
 }).strict();
-var ConflictResolutionChoiceSchema = z.enum([
+var ConflictResolutionChoiceSchema = z2.enum([
   "keep_local",
   "keep_cloud",
   "manual_merge",
   "save_both"
 ]);
-var LocalBackupExportV3Schema = z.object({
-  schema: z.literal("casequill.local_export.v3"),
-  backupId: z.string().min(1),
-  exportedAt: z.string().min(1),
-  integritySha256: z.string().min(16).max(128),
-  notice: z.string().min(1),
-  cases: z.array(LocalCaseRecordSchema),
-  deletedCases: z.array(LocalDeletedCaseSchema).default([]),
-  snapshots: z.array(CaseVersionSnapshotSchema).default([]),
-  consentRecords: z.array(LocalConsentRecordSchema).default([]),
-  sectionFeedback: z.array(SectionFeedbackSchema).default([]),
-  pendingSyncOperationCount: z.number().int().nonnegative().default(0)
+var LocalBackupExportV3Schema = z2.object({
+  schema: z2.literal("casequill.local_export.v3"),
+  backupId: z2.string().min(1),
+  exportedAt: z2.string().min(1),
+  integritySha256: z2.string().min(16).max(128),
+  notice: z2.string().min(1),
+  cases: z2.array(LocalCaseRecordSchema),
+  deletedCases: z2.array(LocalDeletedCaseSchema).default([]),
+  snapshots: z2.array(CaseVersionSnapshotSchema).default([]),
+  consentRecords: z2.array(LocalConsentRecordSchema).default([]),
+  sectionFeedback: z2.array(SectionFeedbackSchema).default([]),
+  pendingSyncOperationCount: z2.number().int().nonnegative().default(0)
 }).strict();
-var AffiliateTierSchema = z.enum([
+var AffiliateTierSchema = z2.enum([
   "campus_ambassador",
   "standard_affiliate",
   "approved_creator_partner",
   "institutional_partner"
 ]);
-var AmbassadorLevelSchema = z.enum([
+var AmbassadorLevelSchema = z2.enum([
   "campus_representative",
   "campus_ambassador",
   "senior_campus_ambassador",
   "regional_ambassador"
 ]);
-var AttributionConflictPolicySchema = z.enum([
+var AttributionConflictPolicySchema = z2.enum([
   "first_touch_preserved",
   "referral_for_preview_affiliate_for_sale",
   "explicit_last_touch_pre_signup"
 ]);
-var GrowthReferralStatusSchema = z.enum([
+var GrowthReferralStatusSchema = z2.enum([
   "clicked",
   "signed_up",
   "verified_onboarded",
@@ -1730,65 +2577,65 @@ var GrowthReferralStatusSchema = z.enum([
   "reversed",
   "expired"
 ]);
-var LedgerEntryStatusSchema = z.enum([
+var LedgerEntryStatusSchema = z2.enum([
   "pending",
   "approved",
   "paid_or_redeemed",
   "rejected",
   "reversed"
 ]);
-var ReferralMilestoneRuleSchema = z.object({
-  threshold: z.number().int().min(1).max(1e3),
-  title: z.string().trim().min(2).max(80),
-  badgeCode: z.string().trim().min(2).max(40),
-  bonusPreviewDays: z.number().int().min(0).max(90),
-  bonusWalletInrPaise: z.number().int().min(0).max(5e6),
-  campusRecognitionLabel: z.string().trim().max(120).nullable().default(null),
-  earlyAccessEnabled: z.boolean().default(false),
-  active: z.boolean().default(true)
+var ReferralMilestoneRuleSchema = z2.object({
+  threshold: z2.number().int().min(1).max(1e3),
+  title: z2.string().trim().min(2).max(80),
+  badgeCode: z2.string().trim().min(2).max(40),
+  bonusPreviewDays: z2.number().int().min(0).max(90),
+  bonusWalletInrPaise: z2.number().int().min(0).max(5e6),
+  campusRecognitionLabel: z2.string().trim().max(120).nullable().default(null),
+  earlyAccessEnabled: z2.boolean().default(false),
+  active: z2.boolean().default(true)
 }).strict();
-var GrowthProgrammeConfigSchema = z.object({
-  version: z.number().int().positive(),
-  referralProgrammeEnabled: z.boolean(),
-  affiliateProgrammeEnabled: z.boolean(),
-  ambassadorProgrammeEnabled: z.boolean(),
-  friendPreviewDays: z.number().int().min(0).max(60),
+var GrowthProgrammeConfigSchema = z2.object({
+  version: z2.number().int().positive(),
+  referralProgrammeEnabled: z2.boolean(),
+  affiliateProgrammeEnabled: z2.boolean(),
+  ambassadorProgrammeEnabled: z2.boolean(),
+  friendPreviewDays: z2.number().int().min(0).max(60),
   friendPreviewPlanTier: PlanTierSchema,
-  referrerRewardInrPaise: z.number().int().min(0).max(1e6),
-  requireEmailVerification: z.boolean(),
-  requireActivationBeforeReward: z.boolean(),
-  requireFirstPaidForWalletReward: z.boolean(),
-  refundReviewHoldDays: z.number().int().min(0).max(60),
-  monthlyReferralRewardCapCount: z.number().int().min(1).max(500),
-  maxWalletBalanceInrPaise: z.number().int().min(0).max(1e7),
-  walletCreditExpiryDays: z.number().int().min(30).max(1095),
-  referralAttributionWindowDays: z.number().int().min(1).max(180),
-  affiliateAttributionWindowDays: z.number().int().min(1).max(180),
+  referrerRewardInrPaise: z2.number().int().min(0).max(1e6),
+  requireEmailVerification: z2.boolean(),
+  requireActivationBeforeReward: z2.boolean(),
+  requireFirstPaidForWalletReward: z2.boolean(),
+  refundReviewHoldDays: z2.number().int().min(0).max(60),
+  monthlyReferralRewardCapCount: z2.number().int().min(1).max(500),
+  maxWalletBalanceInrPaise: z2.number().int().min(0).max(1e7),
+  walletCreditExpiryDays: z2.number().int().min(30).max(1095),
+  referralAttributionWindowDays: z2.number().int().min(1).max(180),
+  affiliateAttributionWindowDays: z2.number().int().min(1).max(180),
   attributionConflictPolicy: AttributionConflictPolicySchema,
-  defaultCommissionBpsByTier: z.object({
-    campus_ambassador: z.number().int().min(0).max(5e3),
-    standard_affiliate: z.number().int().min(0).max(5e3),
-    approved_creator_partner: z.number().int().min(0).max(6e3),
-    institutional_partner: z.number().int().min(0).max(6e3)
+  defaultCommissionBpsByTier: z2.object({
+    campus_ambassador: z2.number().int().min(0).max(5e3),
+    standard_affiliate: z2.number().int().min(0).max(5e3),
+    approved_creator_partner: z2.number().int().min(0).max(6e3),
+    institutional_partner: z2.number().int().min(0).max(6e3)
   }),
-  defaultCommissionDurationMonths: z.number().int().min(1).max(36),
-  minimumPayoutInrPaise: z.number().int().min(1e4).max(5e6),
-  payoutCycleLabel: z.string().trim().min(3).max(60),
-  maxCommissionPerConversionInrPaise: z.number().int().min(0).max(5e6),
-  eligibleCommissionPlans: z.array(PlanTierSchema),
-  eligibleCommissionIntervals: z.array(BillingIntervalSchema),
-  autoPayoutsEnabled: z.boolean(),
-  programmeBudgetCapInrPaise: z.number().int().min(0).max(1e9),
-  milestones: z.array(ReferralMilestoneRuleSchema).min(1),
-  updatedAt: z.string().min(1),
-  updatedByHash: z.string().min(1)
+  defaultCommissionDurationMonths: z2.number().int().min(1).max(36),
+  minimumPayoutInrPaise: z2.number().int().min(1e4).max(5e6),
+  payoutCycleLabel: z2.string().trim().min(3).max(60),
+  maxCommissionPerConversionInrPaise: z2.number().int().min(0).max(5e6),
+  eligibleCommissionPlans: z2.array(PlanTierSchema),
+  eligibleCommissionIntervals: z2.array(BillingIntervalSchema),
+  autoPayoutsEnabled: z2.boolean(),
+  programmeBudgetCapInrPaise: z2.number().int().min(0).max(1e9),
+  milestones: z2.array(ReferralMilestoneRuleSchema).min(1),
+  updatedAt: z2.string().min(1),
+  updatedByHash: z2.string().min(1)
 }).strict();
-var GrowthCampaignSchema = z.object({
-  id: z.string().min(3).max(64),
-  slug: z.string().regex(/^[a-z0-9-]+$/).min(3).max(64),
-  name: z.string().trim().min(3).max(120),
-  description: z.string().trim().min(5).max(400),
-  campaignType: z.enum([
+var GrowthCampaignSchema = z2.object({
+  id: z2.string().min(3).max(64),
+  slug: z2.string().regex(/^[a-z0-9-]+$/).min(3).max(64),
+  name: z2.string().trim().min(3).max(120),
+  description: z2.string().trim().min(5).max(400),
+  campaignType: z2.enum([
     "launch_referral",
     "invite_batch",
     "campus_ambassador",
@@ -1798,27 +2645,27 @@ var GrowthCampaignSchema = z.object({
     "promo_credit",
     "community_partnership"
   ]),
-  audience: z.string().trim().min(2).max(120),
-  targetInstitution: z.string().trim().max(160).nullable().default(null),
-  startAt: z.string().min(1),
-  endAt: z.string().nullable().default(null),
-  rewardType: z.enum(["wallet_credit_paise", "plus_preview_days", "affiliate_bonus_bps"]),
-  rewardValue: z.number().int().min(0).max(1e6),
-  budgetInrPaise: z.number().int().min(0).max(1e9),
-  spentInrPaise: z.number().int().min(0).default(0),
-  maxRewards: z.number().int().min(1).max(1e5),
-  issuedRewardsCount: z.number().int().min(0).default(0),
-  eligiblePlans: z.array(PlanTierSchema),
-  linkedCouponCode: z.string().trim().max(32).nullable().default(null),
-  status: z.enum(["active", "paused", "expired"]),
-  createdAt: z.string().min(1)
+  audience: z2.string().trim().min(2).max(120),
+  targetInstitution: z2.string().trim().max(160).nullable().default(null),
+  startAt: z2.string().min(1),
+  endAt: z2.string().nullable().default(null),
+  rewardType: z2.enum(["wallet_credit_paise", "plus_preview_days", "affiliate_bonus_bps"]),
+  rewardValue: z2.number().int().min(0).max(1e6),
+  budgetInrPaise: z2.number().int().min(0).max(1e9),
+  spentInrPaise: z2.number().int().min(0).default(0),
+  maxRewards: z2.number().int().min(1).max(1e5),
+  issuedRewardsCount: z2.number().int().min(0).default(0),
+  eligiblePlans: z2.array(PlanTierSchema),
+  linkedCouponCode: z2.string().trim().max(32).nullable().default(null),
+  status: z2.enum(["active", "paused", "expired"]),
+  createdAt: z2.string().min(1)
 }).strict();
-var AffiliateProfileSchema = z.object({
-  affiliateId: z.string().min(4).max(64),
-  ownerUserHash: z.string().min(4).max(64),
-  displayName: z.string().trim().min(2).max(100),
-  channelName: z.string().trim().min(2).max(120),
-  channelType: z.enum([
+var AffiliateProfileSchema = z2.object({
+  affiliateId: z2.string().min(4).max(64),
+  ownerUserHash: z2.string().min(4).max(64),
+  displayName: z2.string().trim().min(2).max(100),
+  channelName: z2.string().trim().min(2).max(120),
+  channelType: z2.enum([
     "youtube",
     "instagram",
     "telegram_discord",
@@ -1827,110 +2674,110 @@ var AffiliateProfileSchema = z.object({
     "student_org",
     "education_partner"
   ]),
-  channelUrl: z.string().trim().max(240),
+  channelUrl: z2.string().trim().max(240),
   tier: AffiliateTierSchema,
-  status: z.enum(["pending", "approved", "paused", "rejected", "terminated"]),
-  referralCode: z.string().regex(/^CQ-[A-Z0-9-]{4,24}$/),
-  personalCouponCode: z.string().trim().max(32).nullable().default(null),
-  commissionBps: z.number().int().min(0).max(6e3),
-  commissionDurationMonths: z.number().int().min(1).max(36),
-  payoutMethodVerified: z.boolean().default(false),
-  payoutMethodType: z.enum(["upi", "bank_neft", "pending_verification"]).default("pending_verification"),
-  payoutHandleMasked: z.string().trim().max(64).default("Pending verification"),
-  disclosureAccepted: z.boolean().default(true),
-  createdAt: z.string().min(1),
-  approvedAt: z.string().nullable().default(null)
+  status: z2.enum(["pending", "approved", "paused", "rejected", "terminated"]),
+  referralCode: z2.string().regex(/^CQ-[A-Z0-9-]{4,24}$/),
+  personalCouponCode: z2.string().trim().max(32).nullable().default(null),
+  commissionBps: z2.number().int().min(0).max(6e3),
+  commissionDurationMonths: z2.number().int().min(1).max(36),
+  payoutMethodVerified: z2.boolean().default(false),
+  payoutMethodType: z2.enum(["upi", "bank_neft", "pending_verification"]).default("pending_verification"),
+  payoutHandleMasked: z2.string().trim().max(64).default("Pending verification"),
+  disclosureAccepted: z2.boolean().default(true),
+  createdAt: z2.string().min(1),
+  approvedAt: z2.string().nullable().default(null)
 }).strict();
-var CampusAmbassadorProfileSchema = z.object({
-  ambassadorId: z.string().min(4).max(64),
-  ownerUserHash: z.string().min(4).max(64),
-  applicantName: z.string().trim().min(2).max(100),
-  medicalCollege: z.string().trim().min(3).max(160),
-  cityState: z.string().trim().min(2).max(100),
-  academicCohort: z.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
+var CampusAmbassadorProfileSchema = z2.object({
+  ambassadorId: z2.string().min(4).max(64),
+  ownerUserHash: z2.string().min(4).max(64),
+  applicantName: z2.string().trim().min(2).max(100),
+  medicalCollege: z2.string().trim().min(3).max(160),
+  cityState: z2.string().trim().min(2).max(100),
+  academicCohort: z2.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
   level: AmbassadorLevelSchema,
-  status: z.enum(["pending", "approved", "paused", "rejected"]),
-  referralCode: z.string().regex(/^CQ-[A-Z0-9-]{4,24}$/),
-  commissionBps: z.number().int().min(0).max(5e3),
-  demosConductedCount: z.number().int().min(0).default(0),
-  qualifiedReferralsCount: z.number().int().min(0).default(0),
-  complianceConfirmed: z.boolean().default(true),
-  requirementsCompletedForCert: z.boolean().default(false),
-  certificateIssuedAt: z.string().nullable().default(null),
-  certificateId: z.string().nullable().default(null),
-  createdAt: z.string().min(1)
+  status: z2.enum(["pending", "approved", "paused", "rejected"]),
+  referralCode: z2.string().regex(/^CQ-[A-Z0-9-]{4,24}$/),
+  commissionBps: z2.number().int().min(0).max(5e3),
+  demosConductedCount: z2.number().int().min(0).default(0),
+  qualifiedReferralsCount: z2.number().int().min(0).default(0),
+  complianceConfirmed: z2.boolean().default(true),
+  requirementsCompletedForCert: z2.boolean().default(false),
+  certificateIssuedAt: z2.string().nullable().default(null),
+  certificateId: z2.string().nullable().default(null),
+  createdAt: z2.string().min(1)
 }).strict();
-var ReferralAttributionRecordSchema = z.object({
-  attributionId: z.string().min(4).max(64),
-  referredUserHash: z.string().min(4).max(64),
-  referrerUserHash: z.string().min(4).max(64).nullable().default(null),
-  affiliateId: z.string().nullable().default(null),
-  ambassadorId: z.string().nullable().default(null),
-  codeUsed: z.string().min(3).max(32),
-  sourceChannel: z.enum(["referral", "affiliate", "campus_ambassador", "campaign"]),
-  campaignId: z.string().nullable().default(null),
+var ReferralAttributionRecordSchema = z2.object({
+  attributionId: z2.string().min(4).max(64),
+  referredUserHash: z2.string().min(4).max(64),
+  referrerUserHash: z2.string().min(4).max(64).nullable().default(null),
+  affiliateId: z2.string().nullable().default(null),
+  ambassadorId: z2.string().nullable().default(null),
+  codeUsed: z2.string().min(3).max(32),
+  sourceChannel: z2.enum(["referral", "affiliate", "campus_ambassador", "campaign"]),
+  campaignId: z2.string().nullable().default(null),
   status: GrowthReferralStatusSchema,
-  attributionReason: z.string().min(4).max(240),
-  riskFlags: z.array(z.string()).default([]),
+  attributionReason: z2.string().min(4).max(240),
+  riskFlags: z2.array(z2.string()).default([]),
   previewGrantedPlan: PlanTierSchema.nullable().default(null),
-  previewExpiresAt: z.string().nullable().default(null),
-  qualifiedPaidAmountInrPaise: z.number().int().min(0).default(0),
-  createdAt: z.string().min(1),
-  qualifiedAt: z.string().nullable().default(null),
-  expiresAt: z.string().min(1)
+  previewExpiresAt: z2.string().nullable().default(null),
+  qualifiedPaidAmountInrPaise: z2.number().int().min(0).default(0),
+  createdAt: z2.string().min(1),
+  qualifiedAt: z2.string().nullable().default(null),
+  expiresAt: z2.string().min(1)
 }).strict();
-var RewardLedgerEntrySchema = z.object({
-  entryId: z.string().min(4).max(64),
-  beneficiaryUserHash: z.string().min(4).max(64),
-  sourceAttributionId: z.string().nullable().default(null),
-  idempotencyKey: z.string().min(6).max(120),
-  rewardType: z.enum(["referral_wallet_credit", "milestone_bonus", "admin_adjustment", "redemption_debit"]),
-  amountInrPaise: z.number().int(),
+var RewardLedgerEntrySchema = z2.object({
+  entryId: z2.string().min(4).max(64),
+  beneficiaryUserHash: z2.string().min(4).max(64),
+  sourceAttributionId: z2.string().nullable().default(null),
+  idempotencyKey: z2.string().min(6).max(120),
+  rewardType: z2.enum(["referral_wallet_credit", "milestone_bonus", "admin_adjustment", "redemption_debit"]),
+  amountInrPaise: z2.number().int(),
   status: LedgerEntryStatusSchema,
-  note: z.string().min(2).max(240),
-  createdAt: z.string().min(1),
-  approvedAt: z.string().nullable().default(null),
-  settledAt: z.string().nullable().default(null),
-  expiresAt: z.string().nullable().default(null),
-  reversalRefId: z.string().nullable().default(null)
+  note: z2.string().min(2).max(240),
+  createdAt: z2.string().min(1),
+  approvedAt: z2.string().nullable().default(null),
+  settledAt: z2.string().nullable().default(null),
+  expiresAt: z2.string().nullable().default(null),
+  reversalRefId: z2.string().nullable().default(null)
 }).strict();
-var CommissionLedgerEntrySchema = z.object({
-  entryId: z.string().min(4).max(64),
-  affiliateId: z.string().min(4).max(64),
-  sourceTransactionId: z.string().min(4).max(64),
-  idempotencyKey: z.string().min(6).max(120),
-  grossCollectedInrPaise: z.number().int().min(0),
-  taxExcludedInrPaise: z.number().int().min(0),
-  netCommissionableInrPaise: z.number().int().min(0),
-  commissionBps: z.number().int().min(0).max(6e3),
-  commissionInrPaise: z.number().int(),
+var CommissionLedgerEntrySchema = z2.object({
+  entryId: z2.string().min(4).max(64),
+  affiliateId: z2.string().min(4).max(64),
+  sourceTransactionId: z2.string().min(4).max(64),
+  idempotencyKey: z2.string().min(6).max(120),
+  grossCollectedInrPaise: z2.number().int().min(0),
+  taxExcludedInrPaise: z2.number().int().min(0),
+  netCommissionableInrPaise: z2.number().int().min(0),
+  commissionBps: z2.number().int().min(0).max(6e3),
+  commissionInrPaise: z2.number().int(),
   status: LedgerEntryStatusSchema,
-  payoutBatchId: z.string().nullable().default(null),
-  reversalRefId: z.string().nullable().default(null),
-  createdAt: z.string().min(1),
-  approvedAt: z.string().nullable().default(null),
-  settledAt: z.string().nullable().default(null)
+  payoutBatchId: z2.string().nullable().default(null),
+  reversalRefId: z2.string().nullable().default(null),
+  createdAt: z2.string().min(1),
+  approvedAt: z2.string().nullable().default(null),
+  settledAt: z2.string().nullable().default(null)
 }).strict();
-var PayoutRecordSchema = z.object({
-  payoutId: z.string().min(4).max(64),
-  affiliateId: z.string().min(4).max(64),
-  periodLabel: z.string().min(3).max(40),
-  totalInrPaise: z.number().int().min(0),
-  payoutMethod: z.enum(["upi", "bank_neft"]),
-  destinationMasked: z.string().min(3).max(80),
-  status: z.enum(["queued", "approved_manual_review", "paid", "rejected", "held"]),
-  commissionEntryIds: z.array(z.string()),
-  statementNumber: z.string().min(4).max(48),
-  createdAt: z.string().min(1),
-  approvedAt: z.string().nullable().default(null),
-  paidAt: z.string().nullable().default(null),
-  notes: z.string().max(240).default("")
+var PayoutRecordSchema = z2.object({
+  payoutId: z2.string().min(4).max(64),
+  affiliateId: z2.string().min(4).max(64),
+  periodLabel: z2.string().min(3).max(40),
+  totalInrPaise: z2.number().int().min(0),
+  payoutMethod: z2.enum(["upi", "bank_neft"]),
+  destinationMasked: z2.string().min(3).max(80),
+  status: z2.enum(["queued", "approved_manual_review", "paid", "rejected", "held"]),
+  commissionEntryIds: z2.array(z2.string()),
+  statementNumber: z2.string().min(4).max(48),
+  createdAt: z2.string().min(1),
+  approvedAt: z2.string().nullable().default(null),
+  paidAt: z2.string().nullable().default(null),
+  notes: z2.string().max(240).default("")
 }).strict();
-var GrowthExperimentSchema = z.object({
-  experimentId: z.string().min(3).max(64),
-  name: z.string().trim().min(3).max(120),
-  hypothesis: z.string().trim().min(10).max(320),
-  principalVariable: z.enum([
+var GrowthExperimentSchema = z2.object({
+  experimentId: z2.string().min(3).max(64),
+  name: z2.string().trim().min(3).max(120),
+  hypothesis: z2.string().trim().min(10).max(320),
+  principalVariable: z2.enum([
     "referral_cta_placement",
     "share_message_wording",
     "friend_reward_days",
@@ -1942,25 +2789,25 @@ var GrowthExperimentSchema = z.object({
     "pricing_conversion_copy",
     "onboarding_completion_nudge"
   ]),
-  audience: z.string().trim().min(2).max(120),
-  primaryMetric: z.string().trim().min(2).max(120),
-  controlLabel: z.string().trim().min(2).max(80),
-  variantLabel: z.string().trim().min(2).max(80),
-  evaluationWindowDays: z.number().int().min(7).max(90),
-  status: z.enum(["draft", "running", "rolled_out", "rolled_back"]),
-  controlExposures: z.number().int().min(0).default(0),
-  controlConversions: z.number().int().min(0).default(0),
-  variantExposures: z.number().int().min(0).default(0),
-  variantConversions: z.number().int().min(0).default(0),
-  createdAt: z.string().min(1)
+  audience: z2.string().trim().min(2).max(120),
+  primaryMetric: z2.string().trim().min(2).max(120),
+  controlLabel: z2.string().trim().min(2).max(80),
+  variantLabel: z2.string().trim().min(2).max(80),
+  evaluationWindowDays: z2.number().int().min(7).max(90),
+  status: z2.enum(["draft", "running", "rolled_out", "rolled_back"]),
+  controlExposures: z2.number().int().min(0).default(0),
+  controlConversions: z2.number().int().min(0).default(0),
+  variantExposures: z2.number().int().min(0).default(0),
+  variantConversions: z2.number().int().min(0).default(0),
+  createdAt: z2.string().min(1)
 }).strict();
-var AiProviderTypeSchema = z.enum([
+var AiProviderTypeSchema = z2.enum([
   "google_gemini",
   "openai",
   "anthropic",
   "openai_compatible"
 ]);
-var AiConnectionStatusSchema = z.enum([
+var AiConnectionStatusSchema = z2.enum([
   "connected",
   "not_configured",
   "invalid_api_key",
@@ -1973,78 +2820,78 @@ var AiConnectionStatusSchema = z.enum([
   "network_error",
   "gate_locked"
 ]);
-var AiFeatureScopeSchema = z.enum([
+var AiFeatureScopeSchema = z2.enum([
   "synthetic_study_preview",
   "template_formatting_preview",
   "onboarding_help_preview",
   "system_eval_synthetic"
 ]);
-var AiProviderConfigPublicSchema = z.object({
-  providerId: z.string().min(2).max(64),
+var AiProviderConfigPublicSchema = z2.object({
+  providerId: z2.string().min(2).max(64),
   providerType: AiProviderTypeSchema,
-  displayName: z.string().trim().min(2).max(80),
-  enabled: z.boolean(),
-  apiBaseUrl: z.string().trim().min(8).max(240),
-  defaultModel: z.string().trim().min(2).max(120),
-  allowedModels: z.array(z.string().trim().min(2).max(120)).min(1),
-  timeoutMs: z.number().int().min(1e3).max(6e4),
-  maxRetries: z.number().int().min(0).max(3),
-  priority: z.number().int().min(1).max(100),
-  allowFallbackFrom: z.boolean().default(false),
-  allowNonSensitiveSyntheticOnly: z.boolean().default(true),
-  allowedScopes: z.array(AiFeatureScopeSchema),
-  serverEnvVarName: z.string().trim().max(80).nullable().default(null),
-  serverKeyConfigured: z.boolean().default(false),
-  byokAllowed: z.boolean().default(true),
-  officialDocsUrl: z.string().trim().max(240),
-  apiKeyPortalUrl: z.string().trim().max(240),
-  keyFormatHint: z.string().trim().max(120),
-  billingResponsibilityNotice: z.string().trim().max(320),
-  lastTestedAt: z.string().nullable().default(null),
+  displayName: z2.string().trim().min(2).max(80),
+  enabled: z2.boolean(),
+  apiBaseUrl: z2.string().trim().min(8).max(240),
+  defaultModel: z2.string().trim().min(2).max(120),
+  allowedModels: z2.array(z2.string().trim().min(2).max(120)).min(1),
+  timeoutMs: z2.number().int().min(1e3).max(6e4),
+  maxRetries: z2.number().int().min(0).max(3),
+  priority: z2.number().int().min(1).max(100),
+  allowFallbackFrom: z2.boolean().default(false),
+  allowNonSensitiveSyntheticOnly: z2.boolean().default(true),
+  allowedScopes: z2.array(AiFeatureScopeSchema),
+  serverEnvVarName: z2.string().trim().max(80).nullable().default(null),
+  serverKeyConfigured: z2.boolean().default(false),
+  byokAllowed: z2.boolean().default(true),
+  officialDocsUrl: z2.string().trim().max(240),
+  apiKeyPortalUrl: z2.string().trim().max(240),
+  keyFormatHint: z2.string().trim().max(120),
+  billingResponsibilityNotice: z2.string().trim().max(320),
+  lastTestedAt: z2.string().nullable().default(null),
   lastTestStatus: AiConnectionStatusSchema.default("not_configured"),
-  lastTestLatencyMs: z.number().int().min(0).nullable().default(null),
-  lastTestErrorSummary: z.string().max(240).nullable().default(null),
-  updatedAt: z.string().min(1)
+  lastTestLatencyMs: z2.number().int().min(0).nullable().default(null),
+  lastTestErrorSummary: z2.string().max(240).nullable().default(null),
+  updatedAt: z2.string().min(1)
 }).strict();
-var AiByokConnectionPublicSchema = z.object({
-  connectionId: z.string().min(4).max(64),
-  providerId: z.string().min(2).max(64),
+var AiByokConnectionPublicSchema = z2.object({
+  connectionId: z2.string().min(4).max(64),
+  providerId: z2.string().min(2).max(64),
   providerType: AiProviderTypeSchema,
-  displayName: z.string().trim().min(2).max(80),
-  selectedModel: z.string().trim().min(2).max(120),
-  customBaseUrl: z.string().trim().max(240).nullable().default(null),
-  keyFingerprintLast4: z.string().min(2).max(8),
+  displayName: z2.string().trim().min(2).max(80),
+  selectedModel: z2.string().trim().min(2).max(120),
+  customBaseUrl: z2.string().trim().max(240).nullable().default(null),
+  keyFingerprintLast4: z2.string().min(2).max(8),
   status: AiConnectionStatusSchema,
-  lastTestedAt: z.string().nullable().default(null),
-  lastErrorSummary: z.string().max(240).nullable().default(null),
-  encryptionMode: z.enum(["aes_256_gcm_env", "aes_256_gcm_ephemeral_local"]),
-  persistentAcrossRestarts: z.boolean(),
-  createdAt: z.string().min(1),
-  updatedAt: z.string().min(1)
+  lastTestedAt: z2.string().nullable().default(null),
+  lastErrorSummary: z2.string().max(240).nullable().default(null),
+  encryptionMode: z2.enum(["aes_256_gcm_env", "aes_256_gcm_ephemeral_local"]),
+  persistentAcrossRestarts: z2.boolean(),
+  createdAt: z2.string().min(1),
+  updatedAt: z2.string().min(1)
 }).strict();
-var AiUserPreferencesSchema = z.object({
-  responseDetailLevel: z.enum(["concise", "balanced", "detailed"]).default("balanced"),
-  formattingStyle: z.enum(["bulleted", "structured_soap", "checklist"]).default("structured_soap"),
-  preferredTone: z.enum(["academic_clinical", "direct_ward", "exam_viva"]).default("academic_clinical"),
-  preferredProviderId: z.string().trim().max(64).nullable().default(null),
-  preferredModel: z.string().trim().max(120).nullable().default(null),
-  allowFallbackWithinApprovedProviders: z.boolean().default(false),
-  preferByokWhenConnected: z.boolean().default(true),
-  updatedAt: z.string().min(1)
+var AiUserPreferencesSchema = z2.object({
+  responseDetailLevel: z2.enum(["concise", "balanced", "detailed"]).default("balanced"),
+  formattingStyle: z2.enum(["bulleted", "structured_soap", "checklist"]).default("structured_soap"),
+  preferredTone: z2.enum(["academic_clinical", "direct_ward", "exam_viva"]).default("academic_clinical"),
+  preferredProviderId: z2.string().trim().max(64).nullable().default(null),
+  preferredModel: z2.string().trim().max(120).nullable().default(null),
+  allowFallbackWithinApprovedProviders: z2.boolean().default(false),
+  preferByokWhenConnected: z2.boolean().default(true),
+  updatedAt: z2.string().min(1)
 }).strict();
-var AiFeedbackEventSchema = z.object({
-  providerId: z.string().trim().min(2).max(64),
-  model: z.string().trim().min(2).max(120),
+var AiFeedbackEventSchema = z2.object({
+  providerId: z2.string().trim().min(2).max(64),
+  model: z2.string().trim().min(2).max(120),
   scope: AiFeatureScopeSchema,
-  rating: z.enum(["helpful", "needs_improvement", "unsafe_or_inaccurate"]),
-  reasonCode: z.enum(["tone", "length", "formatting", "clarity", "speed", "other_non_clinical"]).default("clarity")
+  rating: z2.enum(["helpful", "needs_improvement", "unsafe_or_inaccurate"]),
+  reasonCode: z2.enum(["tone", "length", "formatting", "clarity", "speed", "other_non_clinical"]).default("clarity")
 }).strict();
-var StandardApiErrorSchema = z.object({
-  error: z.object({
-    code: z.string().min(2).max(80),
-    message: z.string().min(2).max(400),
-    requestId: z.string().min(2).max(80).optional(),
-    retryable: z.boolean().optional()
+var StandardApiErrorSchema = z2.object({
+  error: z2.object({
+    code: z2.string().min(2).max(80),
+    message: z2.string().min(2).max(400),
+    requestId: z2.string().min(2).max(80).optional(),
+    retryable: z2.boolean().optional()
   }).strict()
 }).strict();
 
@@ -5189,7 +6036,7 @@ function getTemplateById(templateId) {
 // apps/api/src/admin-router.ts
 import crypto2 from "node:crypto";
 import express from "express";
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 
 // apps/api/src/growth-store.ts
 import crypto from "node:crypto";
@@ -6144,29 +6991,29 @@ function hasGrowthPermission(adminRole, growthRoleOverride, required) {
 
 // apps/api/src/admin-router.ts
 var DISALLOWED_SECRET_KEYS = /(secret|api[_-]?key|service[_-]?role|password|private[_-]?key|token|dsn|jwt|credential)/i;
-var EnvParamSchema = z2.enum(["development", "staging", "production"]);
-var PatchEnvConfigSchema = z2.object({
-  siteUrl: z2.string().url().max(200).optional(),
-  appUrl: z2.string().url().max(200).optional(),
-  apiUrl: z2.string().url().max(200).optional(),
-  adminUrl: z2.string().url().max(200).optional(),
-  allowedCorsOrigins: z2.array(z2.string().url().max(200)).max(20).optional(),
-  maintenanceMode: z2.boolean().optional(),
-  maxSyncBatchSize: z2.number().int().min(10).max(100).optional(),
-  rateLimitPerMinute: z2.number().int().min(20).max(600).optional(),
-  reason: z2.string().trim().min(8).max(300),
-  confirmProduction: z2.boolean().optional(),
-  confirmationPhrase: z2.string().optional()
+var EnvParamSchema = z3.enum(["development", "staging", "production"]);
+var PatchEnvConfigSchema = z3.object({
+  siteUrl: z3.string().url().max(200).optional(),
+  appUrl: z3.string().url().max(200).optional(),
+  apiUrl: z3.string().url().max(200).optional(),
+  adminUrl: z3.string().url().max(200).optional(),
+  allowedCorsOrigins: z3.array(z3.string().url().max(200)).max(20).optional(),
+  maintenanceMode: z3.boolean().optional(),
+  maxSyncBatchSize: z3.number().int().min(10).max(100).optional(),
+  rateLimitPerMinute: z3.number().int().min(20).max(600).optional(),
+  reason: z3.string().trim().min(8).max(300),
+  confirmProduction: z3.boolean().optional(),
+  confirmationPhrase: z3.string().optional()
 }).strict();
-var PatchFeatureFlagSchema = z2.object({
+var PatchFeatureFlagSchema = z3.object({
   environment: EnvParamSchema,
-  enabled: z2.boolean(),
-  reason: z2.string().trim().min(8).max(300),
-  confirmProduction: z2.boolean().optional(),
-  confirmationPhrase: z2.string().optional()
+  enabled: z3.boolean(),
+  reason: z3.string().trim().min(8).max(300),
+  confirmProduction: z3.boolean().optional(),
+  confirmationPhrase: z3.string().optional()
 }).strict();
-var PatchFeedbackSchema = z2.object({
-  status: z2.enum([
+var PatchFeedbackSchema = z3.object({
+  status: z3.enum([
     "new",
     "under_review",
     "needs_info",
@@ -6179,66 +7026,66 @@ var PatchFeedbackSchema = z2.object({
     "duplicate",
     "closed"
   ]).optional(),
-  severity: z2.enum(["low", "medium", "high", "critical"]).optional(),
-  assigneeRole: z2.string().max(64).nullable().optional(),
-  duplicateOfId: z2.string().max(64).nullable().optional(),
-  internalNote: z2.string().trim().min(1).max(400).optional(),
-  publicTestimonialApproved: z2.boolean().optional(),
-  reason: z2.string().trim().min(4).max(300)
+  severity: z3.enum(["low", "medium", "high", "critical"]).optional(),
+  assigneeRole: z3.string().max(64).nullable().optional(),
+  duplicateOfId: z3.string().max(64).nullable().optional(),
+  internalNote: z3.string().trim().min(1).max(400).optional(),
+  publicTestimonialApproved: z3.boolean().optional(),
+  reason: z3.string().trim().min(4).max(300)
 }).strict();
-var ClinicalReviewBodySchema = z2.object({
-  decision: z2.enum(["clinician_approved", "changes_requested"]),
-  clinicalNotes: z2.string().trim().min(10).max(800)
+var ClinicalReviewBodySchema = z3.object({
+  decision: z3.enum(["clinician_approved", "changes_requested"]),
+  clinicalNotes: z3.string().trim().min(10).max(800)
 }).strict();
-var RoleAssignmentBodySchema = z2.object({
-  targetUserIdHash: z2.string().min(6).max(64),
-  newRole: z2.enum([
+var RoleAssignmentBodySchema = z3.object({
+  targetUserIdHash: z3.string().min(6).max(64),
+  newRole: z3.enum([
     "platform_admin",
     "operations_admin",
     "security_admin",
     "clinical_reviewer",
     "support_readonly"
   ]),
-  reason: z2.string().trim().min(8).max(300)
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
-var CreateIncidentSchema = z2.object({
+var CreateIncidentSchema = z3.object({
   environment: EnvParamSchema,
-  severity: z2.enum(["sev3_minor", "sev2_major", "sev1_critical"]),
-  title: z2.string().trim().min(5).max(160),
-  publicBannerText: z2.string().trim().min(5).max(280),
-  reason: z2.string().trim().min(8).max(300),
-  confirmProduction: z2.boolean().optional(),
-  confirmationPhrase: z2.string().optional()
+  severity: z3.enum(["sev3_minor", "sev2_major", "sev1_critical"]),
+  title: z3.string().trim().min(5).max(160),
+  publicBannerText: z3.string().trim().min(5).max(280),
+  reason: z3.string().trim().min(8).max(300),
+  confirmProduction: z3.boolean().optional(),
+  confirmationPhrase: z3.string().optional()
 }).strict();
-var StorageControlsBodySchema = z2.object({
-  pauseCloudSync: z2.boolean().optional(),
-  pauseCloudUploads: z2.boolean().optional(),
-  pauseReason: z2.string().max(240).nullable().optional(),
-  planTier: z2.enum(["free", "starter", "plus", "pro"]).optional(),
-  maxLocalCasesSoftLimit: z2.number().int().min(5).max(1e4).optional(),
-  cloudStorageQuotaBytes: z2.number().int().min(0).max(20 * 1024 * 1024 * 1024).optional(),
-  backupRetentionDays: z2.number().int().min(0).max(365).optional(),
-  reason: z2.string().trim().min(8).max(300)
+var StorageControlsBodySchema = z3.object({
+  pauseCloudSync: z3.boolean().optional(),
+  pauseCloudUploads: z3.boolean().optional(),
+  pauseReason: z3.string().max(240).nullable().optional(),
+  planTier: z3.enum(["free", "starter", "plus", "pro"]).optional(),
+  maxLocalCasesSoftLimit: z3.number().int().min(5).max(1e4).optional(),
+  cloudStorageQuotaBytes: z3.number().int().min(0).max(20 * 1024 * 1024 * 1024).optional(),
+  backupRetentionDays: z3.number().int().min(0).max(365).optional(),
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
-var AdminPricingSaveBodySchema = z2.object({
+var AdminPricingSaveBodySchema = z3.object({
   bundle: PricingCatalogueBundleSchema,
-  reason: z2.string().trim().min(8).max(300)
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
-var AdminCouponCreateSchema = z2.object({
+var AdminCouponCreateSchema = z3.object({
   coupon: CouponDefinitionSchema,
-  reason: z2.string().trim().min(8).max(300)
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
-var AdminCouponPatchSchema = z2.object({
-  active: z2.boolean().optional(),
-  discountValue: z2.number().int().min(0).optional(),
-  maxRedemptions: z2.number().int().min(1).nullable().optional(),
-  reason: z2.string().trim().min(8).max(300)
+var AdminCouponPatchSchema = z3.object({
+  active: z3.boolean().optional(),
+  discountValue: z3.number().int().min(0).optional(),
+  maxRedemptions: z3.number().int().min(1).nullable().optional(),
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
-var AdminSubscriberActionSchema = z2.object({
-  action: z2.enum(["set_plan", "grant_promo", "cancel_revoke", "record_refund"]),
+var AdminSubscriberActionSchema = z3.object({
+  action: z3.enum(["set_plan", "grant_promo", "cancel_revoke", "record_refund"]),
   planTier: PlanTierSchema.optional(),
-  promoCode: z2.string().trim().max(32).optional(),
-  reason: z2.string().trim().min(8).max(300)
+  promoCode: z3.string().trim().max(32).optional(),
+  reason: z3.string().trim().min(8).max(300)
 }).strict();
 function hashId(value) {
   return crypto2.createHash("sha256").update(value).digest("hex").slice(0, 12);
@@ -7639,9 +8486,9 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "referral") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
+      const BodySchema = z3.object({
         config: GrowthProgrammeConfigSchema,
-        reason: z2.string().trim().min(6).max(300)
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7685,10 +8532,10 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "referral") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        action: z2.enum(["flag", "clear_flag", "reverse", "approve_pending"]),
-        riskFlag: z2.string().trim().max(64).optional(),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        action: z3.enum(["flag", "clear_flag", "reverse", "approve_pending"]),
+        riskFlag: z3.string().trim().max(64).optional(),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7751,16 +8598,16 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "affiliate") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        decision: z2.enum(["approved", "paused", "rejected", "terminated"]),
-        tier: z2.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
-        commissionBps: z2.number().int().min(0).max(6e3).optional(),
-        commissionDurationMonths: z2.number().int().min(1).max(36).optional(),
-        personalCouponCode: z2.string().trim().max(16).nullable().optional(),
-        payoutMethodVerified: z2.boolean().optional(),
-        payoutMethodType: z2.enum(["upi", "bank_neft", "pending_verification"]).optional(),
-        payoutHandleMasked: z2.string().trim().max(64).optional(),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        decision: z3.enum(["approved", "paused", "rejected", "terminated"]),
+        tier: z3.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
+        commissionBps: z3.number().int().min(0).max(6e3).optional(),
+        commissionDurationMonths: z3.number().int().min(1).max(36).optional(),
+        personalCouponCode: z3.string().trim().max(16).nullable().optional(),
+        payoutMethodVerified: z3.boolean().optional(),
+        payoutMethodType: z3.enum(["upi", "bank_neft", "pending_verification"]).optional(),
+        payoutHandleMasked: z3.string().trim().max(64).optional(),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7786,9 +8633,9 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "finance") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        action: z2.enum(["approve", "reject", "reverse"]),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        action: z3.enum(["approve", "reject", "reverse"]),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7828,14 +8675,14 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "finance") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        affiliateId: z2.string().min(4).max(64),
-        periodLabel: z2.string().trim().min(3).max(40),
-        payoutMethod: z2.enum(["upi", "bank_neft"]),
-        destinationMasked: z2.string().trim().min(3).max(80),
-        markPaidImmediately: z2.boolean().optional(),
-        notes: z2.string().max(240).optional(),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        affiliateId: z3.string().min(4).max(64),
+        periodLabel: z3.string().trim().min(3).max(40),
+        payoutMethod: z3.enum(["upi", "bank_neft"]),
+        destinationMasked: z3.string().trim().min(3).max(80),
+        markPaidImmediately: z3.boolean().optional(),
+        notes: z3.string().max(240).optional(),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7860,14 +8707,14 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "affiliate") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        decision: z2.enum(["approved", "paused", "rejected"]).optional(),
-        level: z2.enum(["campus_representative", "campus_ambassador", "senior_campus_ambassador", "regional_ambassador"]).optional(),
-        commissionBps: z2.number().int().min(0).max(5e3).optional(),
-        demosConductedCount: z2.number().int().min(0).optional(),
-        requirementsCompletedForCert: z2.boolean().optional(),
-        issueCertificate: z2.boolean().optional(),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        decision: z3.enum(["approved", "paused", "rejected"]).optional(),
+        level: z3.enum(["campus_representative", "campus_ambassador", "senior_campus_ambassador", "regional_ambassador"]).optional(),
+        commissionBps: z3.number().int().min(0).max(5e3).optional(),
+        demosConductedCount: z3.number().int().min(0).optional(),
+        requirementsCompletedForCert: z3.boolean().optional(),
+        issueCertificate: z3.boolean().optional(),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7893,7 +8740,7 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "referral") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({ campaign: GrowthCampaignSchema, reason: z2.string().trim().min(6).max(300) }).strict();
+      const BodySchema = z3.object({ campaign: GrowthCampaignSchema, reason: z3.string().trim().min(6).max(300) }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: { code: "ADMIN_VALIDATION_FAILED", message: "Invalid campaign payload." } });
@@ -7918,11 +8765,11 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!requireGrowthScope(req, res, "referral") || !options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        status: z2.enum(["active", "paused", "expired"]).optional(),
-        rewardValue: z2.number().int().min(0).optional(),
-        budgetInrPaise: z2.number().int().min(0).optional(),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        status: z3.enum(["active", "paused", "expired"]).optional(),
+        rewardValue: z3.number().int().min(0).optional(),
+        budgetInrPaise: z3.number().int().min(0).optional(),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -7955,9 +8802,9 @@ function createAdminV1Router(options = {}) {
     (req, res) => {
       if (!options.growthStore) return;
       const principal = res.locals.adminPrincipal;
-      const BodySchema = z2.object({
-        status: z2.enum(["draft", "running", "rolled_out", "rolled_back"]),
-        reason: z2.string().trim().min(6).max(300)
+      const BodySchema = z3.object({
+        status: z3.enum(["draft", "running", "rolled_out", "rolled_back"]),
+        reason: z3.string().trim().min(6).max(300)
       }).strict();
       const parsed = BodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -8011,15 +8858,15 @@ function createAdminV1Router(options = {}) {
         res.status(503).json({ error: { code: "AI_GATEWAY_UNAVAILABLE", message: "AI gateway not initialized." } });
         return;
       }
-      const CreateCustomProviderSchema = z2.object({
-        providerId: z2.string().regex(/^[a-z0-9_]{3,60}$/),
-        displayName: z2.string().trim().min(2).max(80),
-        apiBaseUrl: z2.string().trim().min(8).max(240),
-        defaultModel: z2.string().trim().min(2).max(120),
-        allowedModels: z2.array(z2.string().trim().min(2).max(120)).default([]),
-        timeoutMs: z2.number().int().min(1e3).max(6e4).default(2e4),
-        priority: z2.number().int().min(1).max(100).default(10),
-        reason: z2.string().trim().min(8).max(300)
+      const CreateCustomProviderSchema = z3.object({
+        providerId: z3.string().regex(/^[a-z0-9_]{3,60}$/),
+        displayName: z3.string().trim().min(2).max(80),
+        apiBaseUrl: z3.string().trim().min(8).max(240),
+        defaultModel: z3.string().trim().min(2).max(120),
+        allowedModels: z3.array(z3.string().trim().min(2).max(120)).default([]),
+        timeoutMs: z3.number().int().min(1e3).max(6e4).default(2e4),
+        priority: z3.number().int().min(1).max(100).default(10),
+        reason: z3.string().trim().min(8).max(300)
       }).strict();
       const parsed = CreateCustomProviderSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -8042,18 +8889,18 @@ function createAdminV1Router(options = {}) {
         res.status(503).json({ error: { code: "AI_GATEWAY_UNAVAILABLE", message: "AI gateway not initialized." } });
         return;
       }
-      const PatchProviderSchema = z2.object({
-        displayName: z2.string().trim().min(2).max(80).optional(),
-        enabled: z2.boolean().optional(),
-        apiBaseUrl: z2.string().trim().min(8).max(240).optional(),
-        defaultModel: z2.string().trim().min(2).max(120).optional(),
-        allowedModels: z2.array(z2.string().trim().min(2).max(120)).min(1).optional(),
-        timeoutMs: z2.number().int().min(1e3).max(6e4).optional(),
-        maxRetries: z2.number().int().min(0).max(3).optional(),
-        priority: z2.number().int().min(1).max(100).optional(),
-        allowFallbackFrom: z2.boolean().optional(),
-        byokAllowed: z2.boolean().optional(),
-        reason: z2.string().trim().min(8).max(300)
+      const PatchProviderSchema = z3.object({
+        displayName: z3.string().trim().min(2).max(80).optional(),
+        enabled: z3.boolean().optional(),
+        apiBaseUrl: z3.string().trim().min(8).max(240).optional(),
+        defaultModel: z3.string().trim().min(2).max(120).optional(),
+        allowedModels: z3.array(z3.string().trim().min(2).max(120)).min(1).optional(),
+        timeoutMs: z3.number().int().min(1e3).max(6e4).optional(),
+        maxRetries: z3.number().int().min(0).max(3).optional(),
+        priority: z3.number().int().min(1).max(100).optional(),
+        allowFallbackFrom: z3.boolean().optional(),
+        byokAllowed: z3.boolean().optional(),
+        reason: z3.string().trim().min(8).max(300)
       }).strict();
       const parsed = PatchProviderSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -8105,12 +8952,12 @@ function createAdminV1Router(options = {}) {
         res.status(503).json({ error: { code: "AI_GATEWAY_UNAVAILABLE", message: "AI gateway not initialized." } });
         return;
       }
-      const ControlsPatchSchema = z2.object({
-        gatewayEnabled: z2.boolean().optional(),
-        syntheticPreviewEnabled: z2.boolean().optional(),
-        byokConnectionsAllowed: z2.boolean().optional(),
-        clinicalDataAiEnabled: z2.boolean().optional(),
-        reason: z2.string().trim().min(8).max(300)
+      const ControlsPatchSchema = z3.object({
+        gatewayEnabled: z3.boolean().optional(),
+        syntheticPreviewEnabled: z3.boolean().optional(),
+        byokConnectionsAllowed: z3.boolean().optional(),
+        clinicalDataAiEnabled: z3.boolean().optional(),
+        reason: z3.string().trim().min(8).max(300)
       }).strict();
       const parsed = ControlsPatchSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -10323,39 +11170,39 @@ var AiProviderGateway = class {
 };
 
 // apps/api/src/router.ts
-var CreateCaseBodySchema = z3.object({
+var CreateCaseBodySchema = z4.object({
   caseType: CaseTypeSchema,
-  templateId: z3.string().trim().min(2).max(120).optional(),
-  title: z3.string().max(200).optional(),
-  caseRef: z3.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
-  facts: z3.record(z3.string(), CaseFactSchema).optional()
+  templateId: z4.string().trim().min(2).max(120).optional(),
+  title: z4.string().max(200).optional(),
+  caseRef: z4.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
+  facts: z4.record(z4.string(), CaseFactSchema).optional()
 }).strict();
-var PatchCaseBodySchema = z3.object({
-  expectedVersion: z3.number().int().min(1),
-  title: z3.string().max(200).optional(),
+var PatchCaseBodySchema = z4.object({
+  expectedVersion: z4.number().int().min(1),
+  title: z4.string().max(200).optional(),
   status: CaseStatusSchema.optional(),
-  acknowledgedMissingInfo: z3.boolean().optional(),
-  openedCaseSheet: z3.boolean().optional()
+  acknowledgedMissingInfo: z4.boolean().optional(),
+  openedCaseSheet: z4.boolean().optional()
 }).strict();
-var PatchProfileBodySchema = z3.object({
-  displayName: z3.string().min(1).max(120).optional(),
+var PatchProfileBodySchema = z4.object({
+  displayName: z4.string().min(1).max(120).optional(),
   academicRole: UserRoleSchema.optional()
 }).strict();
-var PutFactBodySchema = z3.object({
-  expectedVersion: z3.number().int().min(1).optional(),
+var PutFactBodySchema = z4.object({
+  expectedVersion: z4.number().int().min(1).optional(),
   factState: FactStateSchema,
   value: FactValueSchema,
-  detailNote: z3.string().max(500).optional(),
-  unit: z3.string().max(32).optional()
+  detailNote: z4.string().max(500).optional(),
+  unit: z4.string().max(32).optional()
 }).strict();
-var ComposeBodySchema = z3.object({
-  outputType: z3.enum(["case_sheet", "isbar", "viva_cue_card"]).default("case_sheet")
+var ComposeBodySchema = z4.object({
+  outputType: z4.enum(["case_sheet", "isbar", "viva_cue_card"]).default("case_sheet")
 }).strict();
-var SyncOperationItemSchema = z3.object({
-  idempotencyKey: z3.string().min(8).max(128),
-  caseId: z3.string().min(1).max(64),
-  baseVersion: z3.number().int().min(0),
-  operation: z3.enum([
+var SyncOperationItemSchema = z4.object({
+  idempotencyKey: z4.string().min(8).max(128),
+  caseId: z4.string().min(1).max(64),
+  baseVersion: z4.number().int().min(0),
+  operation: z4.enum([
     "create_case",
     "update_title",
     "upsert_fact",
@@ -10363,40 +11210,40 @@ var SyncOperationItemSchema = z3.object({
     "archive_case",
     "restore_case"
   ]),
-  payload: z3.object({
+  payload: z4.object({
     caseType: CaseTypeSchema.optional(),
-    templateId: z3.string().trim().min(2).max(120).optional(),
-    caseRef: z3.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
-    title: z3.string().max(200).optional(),
+    templateId: z4.string().trim().min(2).max(120).optional(),
+    caseRef: z4.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
+    title: z4.string().max(200).optional(),
     status: CaseStatusSchema.optional(),
-    fieldId: z3.string().min(1).max(100).optional(),
+    fieldId: z4.string().min(1).max(100).optional(),
     factState: FactStateSchema.optional(),
     value: FactValueSchema.optional(),
-    detailNote: z3.string().max(500).optional(),
-    unit: z3.string().max(32).optional(),
-    facts: z3.record(z3.string(), CaseFactSchema).optional()
+    detailNote: z4.string().max(500).optional(),
+    unit: z4.string().max(32).optional(),
+    facts: z4.record(z4.string(), CaseFactSchema).optional()
   }).strict()
 }).strict();
-var SyncBatchBodySchema = z3.object({
-  operations: z3.array(SyncOperationItemSchema).min(1).max(50)
+var SyncBatchBodySchema = z4.object({
+  operations: z4.array(SyncOperationItemSchema).min(1).max(50)
 }).strict();
-var DeleteAccountBodySchema = z3.object({
-  confirmPhrase: z3.literal("DELETE MY ACCOUNT")
+var DeleteAccountBodySchema = z4.object({
+  confirmPhrase: z4.literal("DELETE MY ACCOUNT")
 }).strict();
-var RegisterDeviceBodySchema = z3.object({
-  deviceId: z3.string().min(4).max(80),
-  deviceName: z3.string().min(1).max(120),
-  platform: z3.string().min(1).max(60),
-  browser: z3.string().min(1).max(60)
+var RegisterDeviceBodySchema = z4.object({
+  deviceId: z4.string().min(4).max(80),
+  deviceName: z4.string().min(1).max(120),
+  platform: z4.string().min(1).max(60),
+  browser: z4.string().min(1).max(60)
 }).strict();
-var CreateCloudBackupBodySchema = z3.object({
-  snapshots: z3.array(CaseVersionSnapshotSchema).max(500).optional(),
-  deletedCases: z3.array(LocalDeletedCaseSchema).max(200).optional()
+var CreateCloudBackupBodySchema = z4.object({
+  snapshots: z4.array(CaseVersionSnapshotSchema).max(500).optional(),
+  deletedCases: z4.array(LocalDeletedCaseSchema).max(200).optional()
 }).strict();
-var PaymentWebhookBodySchema = z3.object({
-  eventId: z3.string().min(6).max(120),
-  provider: z3.string().min(2).max(40),
-  eventType: z3.enum([
+var PaymentWebhookBodySchema = z4.object({
+  eventId: z4.string().min(6).max(120),
+  provider: z4.string().min(2).max(40),
+  eventType: z4.enum([
     "payment.captured",
     "subscription.activated",
     "subscription.upgraded",
@@ -10407,43 +11254,43 @@ var PaymentWebhookBodySchema = z3.object({
     "subscription.downgraded",
     "refund.processed"
   ]),
-  userId: z3.string().min(3).max(80),
-  targetPlan: z3.enum(["free", "starter", "plus", "pro"]).optional(),
-  amountInr: z3.number().int().min(0).optional(),
-  taxInrPaise: z3.number().int().min(0).optional(),
-  daysSincePayment: z3.number().int().min(0).max(365).optional(),
-  refundAmountInr: z3.number().int().min(0).optional()
+  userId: z4.string().min(3).max(80),
+  targetPlan: z4.enum(["free", "starter", "plus", "pro"]).optional(),
+  amountInr: z4.number().int().min(0).optional(),
+  taxInrPaise: z4.number().int().min(0).optional(),
+  daysSincePayment: z4.number().int().min(0).max(365).optional(),
+  refundAmountInr: z4.number().int().min(0).optional()
 }).strict();
-var CouponValidateBodySchema = z3.object({
-  code: z3.string().trim().min(2).max(32),
+var CouponValidateBodySchema = z4.object({
+  code: z4.string().trim().min(2).max(32),
   planTier: PlanTierSchema,
   interval: BillingIntervalSchema
 }).strict();
-var CheckoutOrderBodySchema = z3.object({
+var CheckoutOrderBodySchema = z4.object({
   planTier: PlanTierSchema,
   interval: BillingIntervalSchema,
-  couponCode: z3.string().trim().max(32).optional(),
-  useWalletCredit: z3.boolean().optional(),
-  cloudConsentGranted: z3.boolean()
+  couponCode: z4.string().trim().max(32).optional(),
+  useWalletCredit: z4.boolean().optional(),
+  cloudConsentGranted: z4.boolean()
 }).strict();
-var CheckoutSandboxConfirmBodySchema = z3.object({
-  orderId: z3.string().min(6).max(80),
-  simulateDaysElapsed: z3.number().int().min(0).max(60).optional()
+var CheckoutSandboxConfirmBodySchema = z4.object({
+  orderId: z4.string().min(6).max(80),
+  simulateDaysElapsed: z4.number().int().min(0).max(60).optional()
 }).strict();
-var GrowthClickBodySchema = z3.object({
-  code: z3.string().trim().min(3).max(32),
-  campaignSlug: z3.string().trim().max(64).optional().nullable()
+var GrowthClickBodySchema = z4.object({
+  code: z4.string().trim().min(3).max(32),
+  campaignSlug: z4.string().trim().max(64).optional().nullable()
 }).strict();
-var ClaimReferralBodySchema = z3.object({
-  code: z3.string().trim().min(3).max(32),
-  campaignSlug: z3.string().trim().max(64).optional().nullable(),
-  emailVerified: z3.boolean().optional(),
-  onboardingActivated: z3.boolean().optional()
+var ClaimReferralBodySchema = z4.object({
+  code: z4.string().trim().min(3).max(32),
+  campaignSlug: z4.string().trim().max(64).optional().nullable(),
+  emailVerified: z4.boolean().optional(),
+  onboardingActivated: z4.boolean().optional()
 }).strict();
-var AffiliateApplyBodySchema = z3.object({
-  displayName: z3.string().trim().min(2).max(100),
-  channelName: z3.string().trim().min(2).max(120),
-  channelType: z3.enum([
+var AffiliateApplyBodySchema = z4.object({
+  displayName: z4.string().trim().min(2).max(100),
+  channelName: z4.string().trim().min(2).max(120),
+  channelType: z4.enum([
     "youtube",
     "instagram",
     "telegram_discord",
@@ -10452,27 +11299,27 @@ var AffiliateApplyBodySchema = z3.object({
     "student_org",
     "education_partner"
   ]),
-  channelUrl: z3.string().trim().max(240),
-  tier: z3.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
-  requestedCouponCode: z3.string().trim().max(16).optional(),
-  disclosureAccepted: z3.boolean()
+  channelUrl: z4.string().trim().max(240),
+  tier: z4.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
+  requestedCouponCode: z4.string().trim().max(16).optional(),
+  disclosureAccepted: z4.boolean()
 }).strict();
-var AmbassadorApplyBodySchema = z3.object({
-  applicantName: z3.string().trim().min(2).max(100),
-  medicalCollege: z3.string().trim().min(3).max(160),
-  cityState: z3.string().trim().min(2).max(100),
-  academicCohort: z3.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
-  complianceConfirmed: z3.boolean()
+var AmbassadorApplyBodySchema = z4.object({
+  applicantName: z4.string().trim().min(2).max(100),
+  medicalCollege: z4.string().trim().min(3).max(160),
+  cityState: z4.string().trim().min(2).max(100),
+  academicCohort: z4.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
+  complianceConfirmed: z4.boolean()
 }).strict();
-var GrowthDisputeBodySchema = z3.object({
-  category: z3.enum(["missing_referral", "pending_wallet_credit", "commission_query", "ambassador_certificate"]),
-  summary: z3.string().trim().min(10).max(500)
+var GrowthDisputeBodySchema = z4.object({
+  category: z4.enum(["missing_referral", "pending_wallet_credit", "commission_query", "ambassador_certificate"]),
+  summary: z4.string().trim().min(10).max(500)
 }).strict();
-var SubscriptionCancelBodySchema = z3.object({
-  mode: z3.enum(["at_period_end", "immediate_downgrade"]).default("at_period_end")
+var SubscriptionCancelBodySchema = z4.object({
+  mode: z4.enum(["at_period_end", "immediate_downgrade"]).default("at_period_end")
 }).strict();
-var SubscriptionChangePlanBodySchema = z3.object({
-  targetPlan: z3.enum(["free", "starter", "plus", "pro"]),
+var SubscriptionChangePlanBodySchema = z4.object({
+  targetPlan: z4.enum(["free", "starter", "plus", "pro"]),
   interval: BillingIntervalSchema.default("monthly")
 }).strict();
 function hashUserId(userId) {
@@ -10708,15 +11555,15 @@ function createCaseQuillApiApp(options) {
   ]);
   const TELEMETRY_FORBIDDEN_KEY_RX = /^(notes?|facts?|case_?id|case_?ref|patient.*|name|email|phone|mobile|uhid|mrn|aadhaar|token|jwt|auth.*|password|secret|diagnosis|complaint.*|text|body|content|lat|lng|latitude|longitude|ip.*|user_?id)$/i;
   const TELEMETRY_PII_VALUE_RX = /(\bCQ-[A-Z0-9]{2,8}-[A-Z0-9]\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+91[\s-]?)?[6-9]\d{9}\b|\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b|\b(?:UHID|MRN|IPD|OPD)[\s:#-]*[A-Z0-9-]{4,}\b)/i;
-  const TelemetryIngestSchema = z3.object({
-    event: z3.string().min(2).max(60),
-    surface: z3.enum(["site", "docs", "clinical", "states"]),
-    consentGranted: z3.literal(true),
-    browserName: z3.string().min(1).max(40).default("Unknown"),
-    osName: z3.string().min(1).max(40).default("Unknown"),
-    deviceCategory: z3.enum(["mobile", "tablet", "desktop"]).default("desktop"),
-    resolutionBucket: z3.string().max(40).optional(),
-    props: z3.record(z3.string(), z3.union([z3.string().max(120), z3.number().finite(), z3.boolean()])).optional()
+  const TelemetryIngestSchema = z4.object({
+    event: z4.string().min(2).max(60),
+    surface: z4.enum(["site", "docs", "clinical", "states"]),
+    consentGranted: z4.literal(true),
+    browserName: z4.string().min(1).max(40).default("Unknown"),
+    osName: z4.string().min(1).max(40).default("Unknown"),
+    deviceCategory: z4.enum(["mobile", "tablet", "desktop"]).default("desktop"),
+    resolutionBucket: z4.string().max(40).optional(),
+    props: z4.record(z4.string(), z4.union([z4.string().max(120), z4.number().finite(), z4.boolean()])).optional()
   }).strict();
   const telemetryRingBuffer = [];
   router.post("/telemetry", (req, res) => {
@@ -12170,18 +13017,18 @@ function createCaseQuillApiApp(options) {
       message: "Account deletion request recorded."
     });
   });
-  const SaveByokBodySchema = z3.object({
-    providerId: z3.string().trim().min(2).max(64),
-    apiKey: z3.string().trim().min(10).max(512),
-    selectedModel: z3.string().trim().min(2).max(120),
-    customBaseUrl: z3.string().trim().max(240).nullable().optional()
+  const SaveByokBodySchema = z4.object({
+    providerId: z4.string().trim().min(2).max(64),
+    apiKey: z4.string().trim().min(10).max(512),
+    selectedModel: z4.string().trim().min(2).max(120),
+    customBaseUrl: z4.string().trim().max(240).nullable().optional()
   }).strict();
-  const SyntheticGenerateBodySchema = z3.object({
-    providerId: z3.string().trim().min(2).max(64).optional(),
-    scope: z3.enum(["synthetic_study_preview", "template_formatting_preview", "onboarding_help_preview"]),
-    prompt: z3.string().trim().min(3).max(1500),
-    containsClinicalPatientData: z3.literal(false),
-    allowFallback: z3.boolean().optional()
+  const SyntheticGenerateBodySchema = z4.object({
+    providerId: z4.string().trim().min(2).max(64).optional(),
+    scope: z4.enum(["synthetic_study_preview", "template_formatting_preview", "onboarding_help_preview"]),
+    prompt: z4.string().trim().min(3).max(1500),
+    containsClinicalPatientData: z4.literal(false),
+    allowFallback: z4.boolean().optional()
   }).strict();
   router.get("/ai/providers", (_req, res) => {
     res.json({
@@ -12457,7 +13304,544 @@ async function checkSupabaseReadiness(config) {
   }
 }
 
+// server/clinical-ai-service.ts
+import express3 from "express";
+import { GoogleGenAI } from "@google/genai";
+var CLINICAL_MODEL = "gemini-helium";
+var cachedClient = null;
+var cachedApiKey = "";
+function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
+  if (!apiKey) return null;
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedClient;
+}
+var NEXT_QUESTION_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    status: {
+      type: "string",
+      enum: ["ask", "ready_for_report"],
+      description: 'Use "ask" while discriminating history, key risk factors, or complication screening remain incomplete. Use "ready_for_report" once sufficient history has been gathered to form a focused provisional clinical diagnosis.'
+    },
+    stopReason: {
+      type: ["string", "null"],
+      description: "Concise reason why questioning is complete (when status is ready_for_report), else null."
+    },
+    question: {
+      type: ["object", "null"],
+      properties: {
+        id: { type: "string" },
+        phase: { type: "string" },
+        text: { type: "string" },
+        clinicalPurpose: { type: "string" },
+        optionType: { type: "string", enum: ["single", "multi"] },
+        options: { type: "array", items: { type: "string" } },
+        allowFreeText: { type: "boolean" },
+        rationale: { type: "string" },
+        targetDifferentials: { type: "array", items: { type: "string" } }
+      },
+      required: [
+        "id",
+        "phase",
+        "text",
+        "clinicalPurpose",
+        "optionType",
+        "options",
+        "allowFreeText",
+        "rationale",
+        "targetDifferentials"
+      ]
+    },
+    clinicalState: {
+      type: "object",
+      properties: {
+        leadingImpression: { type: "string" },
+        workingDifferentials: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              status: {
+                type: "string",
+                enum: ["leading", "considering", "deprioritised", "ruled_out_on_history"]
+              },
+              reasoning: { type: "string" }
+            },
+            required: ["name", "status", "reasoning"]
+          }
+        },
+        elicitedRiskFactors: { type: "array", items: { type: "string" } },
+        complicationsToScreen: { type: "array", items: { type: "string" } },
+        remainingCriticalGaps: { type: "array", items: { type: "string" } },
+        redFlagAlert: {
+          type: ["object", "null"],
+          properties: {
+            active: { type: "boolean" },
+            urgency: { type: "string", enum: ["none", "urgent", "emergency"] },
+            message: { type: "string" }
+          },
+          required: ["active", "urgency", "message"]
+        },
+        confidencePct: { type: "integer" },
+        sufficientForReport: { type: "boolean" },
+        phaseProgress: { type: "integer" }
+      },
+      required: [
+        "leadingImpression",
+        "workingDifferentials",
+        "elicitedRiskFactors",
+        "complicationsToScreen",
+        "remainingCriticalGaps",
+        "redFlagAlert",
+        "confidencePct",
+        "sufficientForReport",
+        "phaseProgress"
+      ]
+    }
+  },
+  required: ["status", "stopReason", "question", "clinicalState"]
+};
+var FINAL_REPORT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    singleLineDiagnosis: { type: "string" },
+    diagnosisBasisLabel: {
+      type: "string",
+      enum: ["Provisional \u2014 History-Based Clinical Impression"]
+    },
+    urgentSafetyBanner: {
+      type: ["object", "null"],
+      properties: {
+        active: { type: "boolean" },
+        urgency: { type: "string", enum: ["none", "urgent", "emergency"] },
+        message: { type: "string" }
+      },
+      required: ["active", "urgency", "message"]
+    },
+    hopi: { type: "string" },
+    caseSummary: { type: "string" },
+    clinicalReasoning: {
+      type: "object",
+      properties: {
+        whyMostProbable: { type: "string" },
+        supportingFindings: { type: "array", items: { type: "string" } },
+        alternativesConsidered: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              diagnosis: { type: "string" },
+              whyConsidered: { type: "string" },
+              whyLessLikely: { type: "string" }
+            },
+            required: ["diagnosis", "whyConsidered", "whyLessLikely"]
+          }
+        },
+        riskFactorsIdentified: { type: "array", items: { type: "string" } },
+        complicationsToConsider: { type: "array", items: { type: "string" } },
+        unelicitedImportantHistory: { type: "array", items: { type: "string" } },
+        confirmationNote: { type: "string" }
+      },
+      required: [
+        "whyMostProbable",
+        "supportingFindings",
+        "alternativesConsidered",
+        "riskFactorsIdentified",
+        "complicationsToConsider",
+        "unelicitedImportantHistory",
+        "confirmationNote"
+      ]
+    },
+    investigations: {
+      type: "object",
+      properties: {
+        essentialInitial: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              whyIndicated: { type: "string" },
+              identifiesOrExcludes: { type: "string" }
+            },
+            required: ["name", "whyIndicated", "identifiesOrExcludes"]
+          }
+        },
+        conditionalAdvanced: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              whyIndicated: { type: "string" },
+              identifiesOrExcludes: { type: "string" }
+            },
+            required: ["name", "whyIndicated", "identifiesOrExcludes"]
+          }
+        }
+      },
+      required: ["essentialInitial", "conditionalAdvanced"]
+    },
+    vivaQuestions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          category: {
+            type: "string",
+            enum: [
+              "Diagnosis",
+              "Differentials",
+              "Anatomy",
+              "Pathophysiology",
+              "Aetiology & Risk Factors",
+              "Complications",
+              "Diagnostic Criteria",
+              "Investigations",
+              "Management Principles",
+              "Examiner Follow-Up"
+            ]
+          },
+          question: { type: "string" },
+          answer: { type: "string" },
+          examinerTip: { type: "string" }
+        },
+        required: ["id", "category", "question", "answer"]
+      }
+    }
+  },
+  required: [
+    "singleLineDiagnosis",
+    "diagnosisBasisLabel",
+    "urgentSafetyBanner",
+    "hopi",
+    "caseSummary",
+    "clinicalReasoning",
+    "investigations",
+    "vivaQuestions"
+  ]
+};
+function sanitizeIntake(intake) {
+  return {
+    departmentId: intake.departmentId,
+    complaints: intake.complaints.map(sanitizeDeIdentifiedInput).filter(Boolean),
+    duration: intake.duration ? sanitizeDeIdentifiedInput(intake.duration) : void 0,
+    associatedSymptoms: intake.associatedSymptoms ? sanitizeDeIdentifiedInput(intake.associatedSymptoms) : void 0,
+    ageSex: intake.ageSex ? sanitizeDeIdentifiedInput(intake.ageSex) : void 0,
+    additionalInfo: intake.additionalInfo ? sanitizeDeIdentifiedInput(intake.additionalInfo) : void 0
+  };
+}
+function sanitizeTurns(turns) {
+  return turns.map((t) => ({
+    ...t,
+    question: sanitizeDeIdentifiedInput(t.question),
+    combinedAnswer: sanitizeDeIdentifiedInput(t.combinedAnswer),
+    freeTextAnswer: t.freeTextAnswer ? sanitizeDeIdentifiedInput(t.freeTextAnswer) : void 0
+  }));
+}
+function formatHistoryContext(dept, intake, turns, newSymptomsAdded) {
+  const lines = [
+    `SELECTED DEPARTMENT: ${dept.name}`,
+    `PATIENT CONTEXT (age/sex if given): ${intake.ageSex || "Not provided"}`,
+    `PRESENTING COMPLAINTS (analyse ALL together as a single clinical syndrome): ${intake.complaints.join("; ")}`,
+    `DURATION: ${intake.duration || "Not provided"}`,
+    intake.associatedSymptoms ? `ASSOCIATED SYMPTOMS ALREADY NOTED: ${intake.associatedSymptoms}` : "",
+    intake.additionalInfo ? `ADDITIONAL INFORMATION PROVIDED: ${intake.additionalInfo}` : "",
+    newSymptomsAdded?.length ? `NEW SYMPTOMS ADDED DURING INTERVIEW: ${newSymptomsAdded.map(sanitizeDeIdentifiedInput).join("; ")}` : "",
+    "",
+    `HISTORY Q&A COLLECTED SO FAR (${turns.length} turns):`
+  ].filter(Boolean);
+  if (turns.length === 0) {
+    lines.push("(No follow-up questions asked yet \u2014 start with the single most discriminating question.)");
+  } else {
+    turns.forEach((t, idx) => {
+      lines.push(`Q${idx + 1} [${t.phase}]: ${t.question}`);
+      lines.push(`A${idx + 1}: ${t.combinedAnswer}`);
+    });
+  }
+  return lines.join("\n");
+}
+function buildNextQuestionSystemInstruction(dept, turnCount) {
+  return [
+    `You are CaseQuill's Senior Attending Physician & Clinical Reasoning Mentor for ${dept.name}.`,
+    "Your job is sequential, hypothesis-driven clinical history taking \u2014 NEVER a generic chatbot or broad disease list.",
+    "",
+    `DEPARTMENT-SPECIFIC REASONING DIRECTIVE (${dept.name}):`,
+    dept.systemDirective,
+    "",
+    `DEPARTMENT HISTORY PHASES: ${dept.historyPhases.join(" -> ")}`,
+    `KEY RISK FACTORS TO ACTIVELY CONSIDER: ${dept.keyRiskFactors.join("; ")}`,
+    `COMPLICATION SIGNALS TO SCREEN: ${dept.complicationSignals.join("; ")}`,
+    "",
+    "STRICT CLINICAL & SAFETY RULES:",
+    "1. Analyse ALL presenting complaints together immediately to form 2\u20134 focused, probable working diagnoses (do NOT list 10\u201320 diseases or rare zebras without clinical reason).",
+    "2. Ask ONLY ONE focused, high-yield, discriminating question per turn.",
+    "3. NEVER repeat any question or re-ask any detail already provided in the complaints, duration, associated symptoms, notes, or prior turns.",
+    `4. STRICT EXCLUSION \u2014 NEVER ask for: ${dept.forbiddenRoutinePrompts.join(", ")}. Reach the clinical impression from HISTORY ALONE. (Subjective symptoms like fever, chills, rigors, breathlessness, vomiting, sweating, oliguria ARE valid history!)`,
+    '5. Provide 4\u20137 sharp, clinically tailored clickable answer options (e.g. exact anatomical sites, pain qualities, urinary symptoms, discharge types, or Yes/No/Not sure/Not applicable when binary). Set optionType="multi" when multiple symptoms/risk factors can coexist, else "single". Always set allowFreeText=true.',
+    '6. Keep every question short, direct, and bedside-usable. Give a concise 1-sentence clinicalPurpose ("Why I am asking this") and a short rationale linking to targetDifferentials.',
+    "7. Deprioritise or rule out alternatives strictly on history as answers arrive. Keep elicitedRiskFactors strictly to POSITIVE/RELEVANT elicited facts \u2014 never invent negatives.",
+    '8. If a serious or life-threatening complication/emergency is suspected (e.g., ACS, stroke/SAH, meningitis, sepsis, obstructed infected kidney, ruptured ectopic, SJS/TEN, acute suicidal risk, airway compromise), set redFlagAlert.active=true with urgency="emergency" or "urgent" and a clear message advising urgent in-person medical evaluation.',
+    "9. Never claim history alone confirms a diagnosis requiring examination or investigation.",
+    '10. Stopping rule: Once enough discriminating history, risk factors, and complication screening are collected (typically 6\u201312 focused turns, sooner if emergency requires immediate escalation after key clarifying Qs), set status="ready_for_report", question=null, sufficientForReport=true, phaseProgress=100, and give a crisp stopReason.',
+    turnCount >= 14 ? 'IMPORTANT: You have already asked 14+ questions. Unless a single critical safety question remains, prefer status="ready_for_report" now.' : ""
+  ].filter(Boolean).join("\n");
+}
+function buildFinalReportSystemInstruction(dept) {
+  return [
+    `You are CaseQuill's Senior Attending Physician & MBBS Examiner in ${dept.name}.`,
+    "Generate a thorough, crisp, exam-ready 6-section clinical case report strictly grounded in the elicited history.",
+    "",
+    `DEPARTMENT CONTEXT (${dept.name}): ${dept.systemDirective}`,
+    `VIVA FOCUS DOMAINS: ${dept.vivaDomains.join("; ")}`,
+    "",
+    "STRICT ACCURACY & HONESTY RULES:",
+    "1. NEVER invent, assume, or fabricate ANY history, negative symptom, vital sign, physical examination finding, or investigation result.",
+    "2. Clearly distinguish positive elicited findings, pertinent NEGATIVE findings (only if user answered No/absent), and UNELICITED important history (list in unelicitedImportantHistory \u2014 never phrase unelicited details as absent!).",
+    "3. singleLineDiagnosis: ONE focused clinical sentence structured as [Age/sex if given] + [anatomical site] + [most probable clinical condition] + [relevant aetiology/complication qualifier]. Never list multiple diagnoses in this line.",
+    '4. diagnosisBasisLabel MUST be exactly "Provisional \u2014 History-Based Clinical Impression".',
+    "5. hopi: Polished, chronological, professional clinical English ready for an MBBS case presentation. Organise onset -> progression -> associated positive findings -> pertinent negatives -> aggravating/relieving factors -> prior episodes & relevant risk factors.",
+    "6. caseSummary: ONE simple, comprehensive paragraph that a medical student can read aloud confidently to a professor during clinical postings.",
+    "7. clinicalReasoning: Focused explanation (not a long textbook chapter) explaining why the leading diagnosis fits, 2\u20134 relevant alternatives considered and why each is less likely based on history, positive risk factors, specific complications to consider (e.g., if diabetic + recurrent UTI + flank pain + fever -> flag complicated pyelonephritis, renal/perinephric abscess, and emphysematous pyelonephritis risk to investigate \u2014 NEVER claim confirmed from history alone), and confirmationNote reminding that exam + investigations are required.",
+    "8. investigations: Tailored ONLY to the suspected diagnosis (not a generic bundle). Split into essentialInitial and conditionalAdvanced. For each item specify name, whyIndicated in THIS patient, and identifiesOrExcludes. NEVER require entering results.",
+    "9. vivaQuestions: Generate 10 to 12 high-yield, case-specific viva questions (never random textbook trivia) covering Diagnosis, Differentials, Anatomy, Pathophysiology, Aetiology & Risk Factors, Complications, Investigations, Management Principles, and Examiner Follow-Up. Keep answers concise, academically accurate, and add a short examinerTip.",
+    "10. Never prescribe exact patient-specific drug doses or claim automated certainty. Discuss management principles educationally only."
+  ].join("\n");
+}
+function stripJsonFences(raw) {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1].trim() : trimmed;
+}
+async function callGeminiWithRetry(ai, params, retries = 1) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const interaction = await ai.interactions.create(params);
+      const rawText = interaction.output_text;
+      if (!rawText || !rawText.trim()) {
+        throw new Error("Model returned an empty response.");
+      }
+      return JSON.parse(stripJsonFences(rawText));
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const status = err?.status;
+      const isTransient = status === 429 || status === 500 || status === 502 || status === 503 || /timeout|ECONNRESET|temporarily/i.test(msg);
+      if (!isTransient || attempt === retries) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 600 * Math.pow(2, attempt)));
+    }
+  }
+  throw lastErr;
+}
+function sendGeminiError(res, err) {
+  const msg = err instanceof Error ? err.message : "AI clinical reasoning request failed.";
+  const status = err?.status;
+  if (status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) {
+    return res.status(502).json({
+      error: {
+        code: "AI_KEY_INVALID",
+        message: "Gemini API key was rejected or lacks permission. Please verify GEMINI_API_KEY in Settings > Secrets."
+      }
+    });
+  }
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(msg)) {
+    return res.status(429).json({
+      error: {
+        code: "AI_RATE_LIMITED",
+        message: "AI reasoning quota is temporarily exhausted. Please wait a moment and try again."
+      }
+    });
+  }
+  return res.status(502).json({
+    error: {
+      code: "AI_UPSTREAM_ERROR",
+      message: "Could not complete the AI clinical reasoning step. Please retry."
+    }
+  });
+}
+function createClinicalAiRouter() {
+  const router = express3.Router();
+  router.get("/status", (_req, res) => {
+    res.json({
+      configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      model: CLINICAL_MODEL,
+      mode: "server_side_interactions_api"
+    });
+  });
+  router.post("/next-question", async (req, res) => {
+    const parsed = ClinicalNextQuestionRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: {
+          code: "INVALID_REQUEST",
+          message: "Please provide a valid department and at least one presenting complaint.",
+          issues: parsed.error.issues.slice(0, 4)
+        }
+      });
+    }
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: {
+          code: "AI_KEY_MISSING",
+          message: "GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable guided AI history taking."
+        }
+      });
+    }
+    const intake = sanitizeIntake(parsed.data.intake);
+    const turns = sanitizeTurns(parsed.data.turns);
+    const dept = getClinicalDepartment(intake.departmentId);
+    const deterministicRedFlag = detectDeterministicRedFlags(
+      intake,
+      turns,
+      parsed.data.newSymptomsAdded
+    );
+    const promptInput = [
+      formatHistoryContext(dept, intake, turns, parsed.data.newSymptomsAdded),
+      parsed.data.forceContinue ? "\nThe user requested one more focused differentiating question before generating the final report." : "",
+      "",
+      "Return the single best next question (or ready_for_report if sufficient) and the updated clinical reasoning state as strict JSON."
+    ].join("\n");
+    try {
+      const rawJson = await callGeminiWithRetry(ai, {
+        model: CLINICAL_MODEL,
+        input: promptInput,
+        system_instruction: buildNextQuestionSystemInstruction(dept, turns.length),
+        generation_config: { thinking_level: "low" },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: NEXT_QUESTION_JSON_SCHEMA
+        },
+        store: false
+      });
+      const validated = ClinicalNextQuestionResponseSchema.safeParse(rawJson);
+      if (!validated.success) {
+        console.warn(
+          "[clinical-ai] next-question schema mismatch:",
+          validated.error.issues.slice(0, 6).map((i) => `${i.path.join(".")}:${i.code}`)
+        );
+        return res.status(502).json({
+          error: {
+            code: "AI_SCHEMA_MISMATCH",
+            message: "The AI returned an incomplete reasoning step. Please retry."
+          }
+        });
+      }
+      const payload = validated.data;
+      if (deterministicRedFlag && !payload.clinicalState.redFlagAlert?.active) {
+        payload.clinicalState.redFlagAlert = {
+          active: true,
+          urgency: deterministicRedFlag.urgency,
+          message: deterministicRedFlag.message
+        };
+      }
+      if (payload.status === "ask" && !payload.question) {
+        payload.status = "ready_for_report";
+        payload.clinicalState.sufficientForReport = true;
+        payload.stopReason = payload.stopReason ?? "Sufficient focused history collected.";
+      }
+      return res.json(payload);
+    } catch (err) {
+      return sendGeminiError(res, err);
+    }
+  });
+  router.post("/generate-report", async (req, res) => {
+    const parsed = ClinicalGenerateReportRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: {
+          code: "INVALID_REQUEST",
+          message: "Please provide valid case intake details and collected history before generating the report.",
+          issues: parsed.error.issues.slice(0, 4)
+        }
+      });
+    }
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: {
+          code: "AI_KEY_MISSING",
+          message: "GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to generate the clinical report."
+        }
+      });
+    }
+    const intake = sanitizeIntake(parsed.data.intake);
+    const turns = sanitizeTurns(parsed.data.turns);
+    const dept = getClinicalDepartment(intake.departmentId);
+    const deterministicRedFlag = detectDeterministicRedFlags(
+      intake,
+      turns,
+      parsed.data.newSymptomsAdded
+    );
+    const priorImpression = parsed.data.clinicalState ? `
+PRIOR WORKING IMPRESSION FROM INTERVIEW:
+Leading: ${parsed.data.clinicalState.leadingImpression}
+Risk factors elicited: ${parsed.data.clinicalState.elicitedRiskFactors.join(", ") || "None explicitly recorded"}
+Complications flagged: ${parsed.data.clinicalState.complicationsToScreen.join(", ") || "None"}
+Remaining unelicited gaps: ${parsed.data.clinicalState.remainingCriticalGaps.join(", ") || "None"}` : "";
+    const promptInput = [
+      formatHistoryContext(dept, intake, turns, parsed.data.newSymptomsAdded),
+      priorImpression,
+      "",
+      "Generate the complete 6-section MBBS-ready clinical case report as strict JSON."
+    ].join("\n");
+    try {
+      const rawJson = await callGeminiWithRetry(ai, {
+        model: CLINICAL_MODEL,
+        input: promptInput,
+        system_instruction: buildFinalReportSystemInstruction(dept),
+        generation_config: { thinking_level: "low" },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: FINAL_REPORT_JSON_SCHEMA
+        },
+        store: false
+      });
+      const validated = ClinicalReportResponseSchema.safeParse(rawJson);
+      if (!validated.success) {
+        console.warn(
+          "[clinical-ai] generate-report schema mismatch:",
+          validated.error.issues.slice(0, 6).map((i) => `${i.path.join(".")}:${i.code}`)
+        );
+        return res.status(502).json({
+          error: {
+            code: "AI_SCHEMA_MISMATCH",
+            message: "The AI returned an incomplete clinical report. Please retry."
+          }
+        });
+      }
+      const report = validated.data;
+      if (deterministicRedFlag && !report.urgentSafetyBanner?.active) {
+        report.urgentSafetyBanner = {
+          active: true,
+          urgency: deterministicRedFlag.urgency,
+          message: deterministicRedFlag.message
+        };
+      }
+      return res.json(report);
+    } catch (err) {
+      return sendGeminiError(res, err);
+    }
+  });
+  return router;
+}
+
 // api/_vercel-entry.ts
+import express4 from "express";
 function resolveEnvironment() {
   const explicit = process.env.CASEQUILL_ENV?.trim().toLowerCase();
   if (explicit === "production") return "production";
@@ -12487,7 +13871,7 @@ function resolveAllowedOrigins() {
 var supabaseUrl = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
 var supabaseAnonKey = (process.env.SUPABASE_ANON_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "").trim();
 var supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-var { app } = createCaseQuillApiApp({
+var { app: coreApp } = createCaseQuillApiApp({
   verifyToken: supabaseConfigured ? createSupabaseTokenVerifier({ url: supabaseUrl, anonKey: supabaseAnonKey }) : () => null,
   defaultPlanTier: "free",
   paymentWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? process.env.PAYMENT_WEBHOOK_SECRET,
@@ -12500,6 +13884,11 @@ var { app } = createCaseQuillApiApp({
     console.log(JSON.stringify(entry));
   }
 });
+var app = express4();
+app.disable("x-powered-by");
+app.use(express4.json({ limit: "512kb" }));
+app.use("/api/clinical", createClinicalAiRouter());
+app.use(coreApp);
 var caseQuillVercelApp = app;
 function handler(req, res) {
   return app(req, res);
