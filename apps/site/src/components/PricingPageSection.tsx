@@ -20,8 +20,53 @@ import {
   Minus,
   ShieldCheck,
   Sparkles,
+  Tag,
 } from 'lucide-react';
 import { usePublishedPricingState } from '../../../app/src/lib/pricing-store.ts';
+
+type MedicalStage = 'early_mbbs' | 'final_mbbs' | 'crri_pg';
+
+const MEDICAL_STAGE_OPTIONS: Array<{
+  id: MedicalStage;
+  label: string;
+  recommendedPlan: PlanTierId;
+  hint: string;
+}> = [
+  {
+    id: 'early_mbbs',
+    label: '2nd–3rd Yr MBBS',
+    recommendedPlan: 'starter',
+    hint: 'Daily ward postings on phone + hostel laptop (₹49/mo · less than 2 chai/wk)',
+  },
+  {
+    id: 'final_mbbs',
+    label: 'Final Yr & Practicals',
+    recommendedPlan: 'plus',
+    hint: 'Long & short case viva packets, 5 devices & 90-day restore points',
+  },
+  {
+    id: 'crri_pg',
+    label: 'CRRI Intern / Resident',
+    recommendedPlan: 'plus',
+    hint: '1,000-case archive, bulk ZIP/A4 study sheets & CRRI200 yearly saving',
+  },
+];
+
+function getDailyAnchorCopy(plan: DynamicPlanConfig, interval: BillingInterval): string {
+  if (plan.id === 'free') return '₹0 forever · No card, ever';
+  const totalInr =
+    interval === 'yearly' ? plan.pricing.yearlyPriceInr : plan.pricing.monthlyPriceInr;
+  const days = interval === 'yearly' ? 365 : 30;
+  const perDay = totalInr / days;
+  const perDayLabel = perDay < 2 ? `₹${perDay.toFixed(1)}/day` : `₹${Math.round(perDay)}/day`;
+  if (plan.id === 'starter') {
+    return `≈ ${perDayLabel} · Less than 2 canteen chai a week`;
+  }
+  if (plan.id === 'plus') {
+    return `≈ ${perDayLabel} · Complete exam & residency shield`;
+  }
+  return `≈ ${perDayLabel}`;
+}
 
 export interface PricingPageSectionProps {
   bundleOverride?: PricingCatalogueBundle;
@@ -141,6 +186,8 @@ export const HomePricingPreviewSection: React.FC<{
   const { catalogue } = usePublishedPricingState();
   const [interval, setInterval] = useState<BillingInterval>('monthly');
 
+  const [activeStage, setActiveStage] = useState<MedicalStage>('final_mbbs');
+
   const visiblePlans = useMemo(
     () =>
       catalogue.plans
@@ -149,23 +196,29 @@ export const HomePricingPreviewSection: React.FC<{
     [catalogue.plans],
   );
 
+  const stageMeta =
+    MEDICAL_STAGE_OPTIONS.find((s) => s.id === activeStage) ?? MEDICAL_STAGE_OPTIONS[1];
+
   return (
     <section
       aria-label="CaseQuill plans and transparent INR pricing"
       data-testid="home-pricing-section"
-      className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-6 sm:p-8 space-y-6"
+      className="rounded-3xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 sm:p-7 space-y-5"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <div className="text-xs font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
-            Transparent INR Plans · No Card Needed for Free
+            Built for MBBS &amp; Medical Postings · ₹0 / ₹49 / ₹149
           </div>
-          <h2 className="font-headline text-2xl sm:text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-            Free offline ward notes — upgrade only when you want cloud backup
+          <h2 className="font-headline text-2xl sm:text-[28px] font-bold text-[#172B36] dark:text-[#E2ECEF] leading-tight">
+            Free offline ward notes — cloud backup for less than 2 chai a week
           </h2>
           <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-            Every plan includes full manual case capture, deterministic Case Sheets, ISBAR, viva cue
-            cards, and portable SHA-256 JSON exports.
+            Pick only what fits your posting. Use code{' '}
+            <span className="font-mono-code font-bold text-[#0F6B66] dark:text-[#72C8C0]">WARD15</span>{' '}
+            for 15% off Starter or Plus, or{' '}
+            <span className="font-mono-code font-bold text-[#0F6B66] dark:text-[#72C8C0]">CRRI200</span>{' '}
+            for ₹200 off yearly Plus.
           </p>
         </div>
 
@@ -203,42 +256,98 @@ export const HomePricingPreviewSection: React.FC<{
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+      {/* Compact Stage Picker Hook */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+        <div
+          role="group"
+          aria-label="Select your medical training stage"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <span className="text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE] mr-1">
+            I am a:
+          </span>
+          {MEDICAL_STAGE_OPTIONS.map((opt) => {
+            const active = activeStage === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setActiveStage(opt.id)}
+                data-testid={`home-stage-${opt.id}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0F6B66] text-white border-[#0F6B66]'
+                    : 'bg-[#F7F9F8] dark:bg-[#0B171D] text-[#364954] dark:text-[#CBD7DD] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66]/60'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[11px] text-[#0F6B66] dark:text-[#72C8C0] font-medium">
+          Best fit: {stageMeta.hint}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {visiblePlans.map((plan) => {
           const price = getEffectivePlanPrice(plan, interval);
+          const isStagePick = stageMeta.recommendedPlan === plan.id;
+          const isPlus = plan.recommended;
           return (
             <article
               key={plan.id}
               data-testid={`home-plan-card-${plan.id}`}
               className={`rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-all ${
-                plan.recommended
-                  ? 'bg-[#F0FAF8] dark:bg-[#0B2E2D]/70 border-[#0EA5A0] shadow-[0_12px_30px_-14px_rgba(14,165,160,0.45)]'
-                  : 'bg-[#F7F9F8] dark:bg-[#0B171D] border-[#DFE7E7] dark:border-[#263B46]'
+                isPlus
+                  ? 'bg-[#F0FAF8] dark:bg-[#0B2E2D]/70 border-[#0EA5A0] shadow-[0_14px_32px_-16px_rgba(14,165,160,0.5)]'
+                  : isStagePick
+                    ? 'bg-[#F7FCFB] dark:bg-[#0E2627] border-[#0F6B66]/70 ring-1 ring-[#0F6B66]/20'
+                    : 'bg-[#F7F9F8] dark:bg-[#0B171D] border-[#DFE7E7] dark:border-[#263B46]'
               }`}
             >
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 min-h-[22px]">
-                  <span className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                <div className="flex items-center justify-between gap-2 min-h-[24px]">
+                  <span className="font-headline text-lg font-bold text-[#172B36] dark:text-[#E2ECEF]">
                     {plan.shortLabel}
                   </span>
                   {plan.badgeLabel && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#0F6B66] text-white text-[10px] font-bold uppercase tracking-wide">
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide shrink-0 ${
+                        isPlus
+                          ? 'bg-[#0F6B66] text-white'
+                          : plan.id === 'starter'
+                            ? 'bg-[#FFF4DF] dark:bg-[#5C3804] text-[#6B4208] dark:text-[#FFF4DF]'
+                            : 'bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE]'
+                      }`}
+                    >
                       {plan.badgeLabel}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-baseline gap-1.5 tabular-nums">
-                  <span className="font-headline text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                    {formatInr(price.discountedInr)}
-                  </span>
-                  <span className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                    {plan.id === 'free'
-                      ? 'forever'
-                      : interval === 'yearly'
-                        ? '/year'
-                        : '/month'}
-                  </span>
+                <div className="space-y-0.5">
+                  <div className="flex items-baseline gap-1.5 tabular-nums">
+                    <span className="font-headline text-3xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                      {formatInr(price.discountedInr)}
+                    </span>
+                    <span className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+                      {plan.id === 'free'
+                        ? 'forever'
+                        : interval === 'yearly'
+                          ? '/year'
+                          : '/month'}
+                    </span>
+                    {interval === 'yearly' && price.hasAnnualSavings && (
+                      <span className="ml-auto font-mono-code text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE]">
+                        Save {price.savingsPct}%
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] tabular-nums">
+                    {getDailyAnchorCopy(plan, interval)}
+                  </div>
                 </div>
 
                 <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-snug">
@@ -246,7 +355,7 @@ export const HomePricingPreviewSection: React.FC<{
                 </p>
 
                 <ul className="space-y-1.5 pt-1 text-xs text-[#172B36] dark:text-[#CBD7DD]">
-                  {plan.highlights.slice(0, 3).map((item) => (
+                  {plan.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <Check
                         className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5"
@@ -263,12 +372,20 @@ export const HomePricingPreviewSection: React.FC<{
                 onClick={() => onSelectPlan(plan.id, interval)}
                 data-testid={`home-plan-cta-${plan.id}`}
                 className={`cq-press min-h-[42px] w-full px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                  plan.recommended
+                  isPlus
                     ? 'bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734]'
-                    : 'bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66]'
+                    : plan.id === 'starter'
+                      ? 'bg-[#172B36] dark:bg-[#E2ECEF] text-white dark:text-[#0B171D]'
+                      : 'bg-white dark:bg-[#112028] border border-[#0F6B66]/45 text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]/40'
                 }`}
               >
-                <span>{plan.ctaLabel}</span>
+                <span>
+                  {plan.id === 'starter'
+                    ? interval === 'yearly'
+                      ? `Start Starter · ${formatInr(price.discountedInr)}/yr`
+                      : `Start Starter · ${formatInr(price.discountedInr)}/mo`
+                    : plan.ctaLabel}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </article>
@@ -289,6 +406,7 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
   const catalogue = bundleOverride ?? publishedCatalogue;
 
   const [interval, setInterval] = useState<BillingInterval>('yearly');
+  const [activeStage, setActiveStage] = useState<MedicalStage>('final_mbbs');
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     catalogue.displayCopy.faqs[0]?.id ?? null,
   );
@@ -401,18 +519,56 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
         </div>
       </section>
 
+      {/* Real Launch Coupon Strip */}
+      <div className="rounded-2xl bg-[#E6F3F1]/70 dark:bg-[#0B2E2D]/60 border border-[#0F6B66]/25 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+        <div className="flex items-center gap-2 text-[#084E4A] dark:text-[#D2F2EE] min-w-0">
+          <Tag className="w-4 h-4 text-[#0F6B66] dark:text-[#5EEAD4] shrink-0" aria-hidden="true" />
+          <span className="leading-snug">
+            <strong>Student Offer:</strong>{' '}
+            <code className="font-mono-code font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#0B171D] border border-[#0F6B66]/25">
+              WARD15
+            </code>{' '}
+            15% off Starter &amp; Plus ·{' '}
+            <code className="font-mono-code font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#0B171D] border border-[#0F6B66]/25">
+              CRRI200
+            </code>{' '}
+            ₹200 off yearly Plus
+          </span>
+        </div>
+        <div role="group" aria-label="Choose your stage" className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {MEDICAL_STAGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setActiveStage(opt.id)}
+              data-testid={`pricing-stage-${opt.id}`}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                activeStage === opt.id
+                  ? 'bg-[#0F6B66] text-white'
+                  : 'bg-white/80 dark:bg-[#0B171D]/70 text-[#172B36] dark:text-[#CBD7DD] border border-[#0F6B66]/20 hover:border-[#0F6B66]/50'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Dynamic Plan Cards */}
       <section aria-label="CaseQuill subscription plans">
         <div
           className={`grid gap-5 items-stretch ${
             compactPreview
               ? 'grid-cols-1 md:grid-cols-2'
-              : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
+              : 'grid-cols-1 md:grid-cols-3'
           }`}
         >
           {activePlans.map((plan) => {
             const price = getEffectivePlanPrice(plan, interval);
             const isFree = plan.id === 'free';
+            const isStagePick =
+              (MEDICAL_STAGE_OPTIONS.find((s) => s.id === activeStage)?.recommendedPlan ?? 'plus') ===
+              plan.id;
             const monthlyEquivalent =
               interval === 'yearly' && !isFree
                 ? Math.round(price.discountedInr / 12)
@@ -425,7 +581,9 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
                 className={`rounded-3xl p-6 flex flex-col justify-between gap-5 border transition-all ${
                   plan.recommended
                     ? 'bg-gradient-to-b from-[#EFFAF8] to-white dark:from-[#0C3535] dark:to-[#112028] border-[#0EA5A0] dark:border-[#2DD4BF] shadow-[0_18px_40px_-18px_rgba(14,165,160,0.45)]'
-                    : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46]'
+                    : isStagePick
+                      ? 'bg-[#F7FCFB] dark:bg-[#0E2627] border-[#0F6B66]/70 ring-1 ring-[#0F6B66]/20'
+                      : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46]'
                 }`}
               >
                 <div className="space-y-4">
@@ -447,7 +605,7 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-relaxed min-h-[32px]">
+                    <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-relaxed md:min-h-[40px]">
                       {plan.audienceSubtitle}
                     </p>
                   </div>
@@ -475,9 +633,12 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
                       </span>
                     </div>
 
-                    <div className="text-xs text-[#526571] dark:text-[#A3B4BE] min-h-[18px] tabular-nums">
+                    <div className="text-xs text-[#526571] dark:text-[#A3B4BE] md:min-h-[38px] tabular-nums space-y-0.5">
+                      <div className="font-semibold text-[#0F6B66] dark:text-[#72C8C0]">
+                        {getDailyAnchorCopy(plan, interval)}
+                      </div>
                       {isFree ? (
-                        <span>Local device IndexedDB · No card required</span>
+                        <span>Local device IndexedDB · Zero card required</span>
                       ) : interval === 'yearly' ? (
                         <span>
                           ≈ {formatInr(monthlyEquivalent)}/month
@@ -487,7 +648,8 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
                         </span>
                       ) : (
                         <span>
-                          Billed monthly · Or {formatInr(plan.pricing.yearlyPriceInr)}/year
+                          Or {formatInr(plan.pricing.yearlyPriceInr)}/year
+                          {price.hasAnnualSavings ? ` (save ${price.savingsPct}%)` : ''}
                         </span>
                       )}
                     </div>
@@ -538,7 +700,13 @@ export const PricingPageSection: React.FC<PricingPageSectionProps> = ({
                         : 'bg-[#172B36] dark:bg-[#E2ECEF] text-white dark:text-[#0B171D] hover:opacity-95'
                   }`}
                 >
-                  <span>{plan.ctaLabel}</span>
+                  <span>
+                    {plan.id === 'starter'
+                      ? interval === 'yearly'
+                        ? `Start Starter · ${formatInr(price.discountedInr)}/yr`
+                        : `Start Starter · ${formatInr(price.discountedInr)}/mo`
+                      : plan.ctaLabel}
+                  </span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </article>

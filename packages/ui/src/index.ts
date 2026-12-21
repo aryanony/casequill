@@ -51,6 +51,17 @@ export {
   type ToggleSwitchProps,
 } from './FormControls.tsx';
 export {
+  BloodPressureInput,
+  CheckboxGroup,
+  CompactRangeInput,
+  RadioInlineGroup,
+  type BloodPressureInputProps,
+  type CheckboxGroupProps,
+  type ChoiceItem,
+  type CompactRangeInputProps,
+  type RadioInlineGroupProps,
+} from './ClinicalControls.tsx';
+export {
   AppInitLoader,
   CaseQuillSplashScreen,
   CaseQuillWorkflowSvg,

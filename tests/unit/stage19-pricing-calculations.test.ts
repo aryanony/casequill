@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACTIVE_MVP_PLANS,
   DEFAULT_COUPONS,
   DEFAULT_DYNAMIC_PLANS,
   GB,
@@ -44,14 +45,9 @@ describe('Stage 19 — Dynamic Pricing Engine, GST Breakdown, Coupons & Bundle V
     expect(plus.backupRetentionDays).toBe(90);
     expect(plus.bulkExportEnabled).toBe(true);
 
-    expect(pro.pricing.monthlyPriceInr).toBe(299);
-    expect(pro.pricing.yearlyPriceInr).toBe(2999);
-    expect(pro.maxActiveCases).toBe(5000);
-    expect(pro.cloudStorageQuotaBytes).toBe(10 * GB);
-    expect(pro.maxActiveDevices).toBe(10);
-    expect(pro.backupRetentionDays).toBe(180);
-    expect(pro.advancedExportsEnabled).toBe(true);
-    expect(pro.prioritySupportEnabled).toBe(false); // Planned feature until live SLA staffed
+    expect(pro.isEnabledInMvp).toBe(false);
+    expect(pro.visibility).toBe('archived');
+    expect(ACTIVE_MVP_PLANS.map((p) => p.id)).toEqual(['free', 'starter', 'plus']);
 
     expect(future.isEnabledInMvp).toBe(false);
     expect(future.visibility).toBe('archived');
@@ -138,7 +134,7 @@ describe('Stage 19 — Dynamic Pricing Engine, GST Breakdown, Coupons & Bundle V
     broken.plans[1].pricing.monthlyPriceInr = -1;
     broken.plans[1].recommended = true;
     broken.plans[2].slug = 'starter';
-    broken.plans[3].pricing.yearlyPriceInr = broken.plans[3].pricing.monthlyPriceInr * 13;
+    broken.plans[2].pricing.yearlyPriceInr = broken.plans[2].pricing.monthlyPriceInr * 13;
     broken.features.find((f) => f.key === 'priority_support')!.enabled = true;
 
     const validation = validatePricingCatalogueBundle(broken);

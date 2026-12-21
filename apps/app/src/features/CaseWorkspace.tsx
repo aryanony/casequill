@@ -5,7 +5,7 @@ import type {
   SectionFeedback,
   TemplateDefinition,
 } from '@casequill/schemas';
-import { HelpTooltip, ProgressStepper, SaveStateIndicator, SkeletonBlock } from '@casequill/ui';
+import { HelpTooltip, SaveStateIndicator, SkeletonBlock } from '@casequill/ui';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -193,10 +193,10 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
 
   return (
     <div className="min-h-app-screen flex flex-col">
-      {/* Compact Sticky Workspace Header (<=15% mobile height) */}
+      {/* Compact Sticky Workspace Header */}
       <header className="sticky top-0 z-30 safe-pt cq-glass-bar border-b border-[#DFE7E7]/85 dark:border-[#263B46]/85">
-        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -260,11 +260,11 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Mode Tab Bar */}
-        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 flex items-center justify-between gap-2">
+        {/* Compact Mode Tab Bar */}
+        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 border-t border-[#DFE7E7]/60 dark:border-[#263B46]/60 flex items-center justify-between gap-2">
           <nav
             aria-label="Case workspace modes"
-            className="flex items-center gap-1.5 overflow-x-auto cq-scroller-x pt-2 pb-2.5"
+            className="flex items-center gap-1 overflow-x-auto cq-scroller-x py-1.5"
           >
             {tabs.map(({ id, label, Icon }) => {
               const active = activeTab === id;
@@ -275,7 +275,7 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
                   onClick={() => handleTabChange(id)}
                   data-testid={`workspace-tab-${id}`}
                   aria-current={active ? 'page' : undefined}
-                  className={`cq-press min-h-[40px] px-3 rounded-[10px] border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all ${
+                  className={`cq-press h-8 px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                     active
                       ? 'cq-tab-active'
                       : 'border-transparent text-[#526571] dark:text-[#A3B4BE] hover:bg-[#EEF5F5]/90 dark:hover:bg-[#182A33] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
@@ -296,11 +296,26 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
             />
           </div>
         </div>
+        {/* Razor-thin capture section progress strip */}
+        {activeTab === 'capture' && template.sections.length > 1 && (
+          <div className="w-full h-[3px] bg-[#DCE7E9]/70 dark:bg-[#182A33] overflow-hidden" aria-hidden="true">
+            <div
+              className="h-full bg-gradient-to-r from-[#0F6B66] to-[#38BDF8] dark:from-[#5EEAD4] dark:to-[#38BDF8] transition-all duration-300"
+              style={{
+                width: `${Math.round(
+                  (Math.max(1, template.sections.findIndex((s) => s.id === activeSectionId) + 1) /
+                    Math.max(1, template.sections.length)) *
+                    100,
+                )}%`,
+              }}
+            />
+          </div>
+        )}
       </header>
 
       {/* Main Workspace Body (Edge-Safe Horizontal Swipe on Non-Input Areas) */}
       <main
-        className="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 safe-pb"
+        className="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 safe-pb"
         onTouchStart={(e) => {
           if (activeTab === 'presentation' || isEditableEventTarget(e.target)) return;
           const t = e.touches[0];
@@ -366,27 +381,13 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
           </div>
         )}
         {activeTab === 'capture' && (
-          <div className="space-y-4">
-            <div className="cq-glass-surface rounded-2xl px-4 py-3">
-              <ProgressStepper
-                label="Case capture section progress"
-                completedCount={Math.max(
-                  1,
-                  template.sections.findIndex((s) => s.id === activeSectionId) + 1,
-                )}
-                totalCount={template.sections.length}
-                currentStepLabel={`Section: ${
-                  template.sections.find((s) => s.id === activeSectionId)?.title ?? 'Capture'
-                }`}
-              />
-            </div>
-            <div
-              className={
-                showLiveSheetSplit
-                  ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] gap-7 items-start'
-                  : 'block'
-              }
-            >
+          <div
+            className={
+              showLiveSheetSplit
+                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] gap-6 items-start'
+                : 'block'
+            }
+          >
             <CaptureSectionView
               record={record}
               template={template}
@@ -422,7 +423,6 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
                 </Suspense>
               </aside>
             )}
-          </div>
           </div>
         )}
 

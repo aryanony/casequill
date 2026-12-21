@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { ConflictResolverModal } from '../components/ConflictResolverModal.tsx';
 import { ContextActionMenu } from '../components/interactions/ContextActionMenu.tsx';
-import { InteractionHintBanner } from '../components/interactions/InteractionHintBanner.tsx';
 import { useInteractionPreferences } from '../hooks/useInteractionPreferences.ts';
 import {
   evaluateHorizontalSwipe,
@@ -298,7 +297,7 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
   onRefreshList,
   onOpenShortcutsGuide,
 }) => {
-  const { caps, prefs, dismissHint } = useInteractionPreferences();
+  const { prefs } = useInteractionPreferences();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -528,66 +527,53 @@ export const CasesListView: React.FC<CasesListViewProps> = ({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex-1 min-w-0">
-          <h1 className="font-headline text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
+          <h1 className="font-headline text-xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
             Your Cases
           </h1>
-          <p className="text-sm text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-relaxed">
-            Saved on this phone. Use study codes only — never enter real patient names or phone
-            numbers.
+          <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+            Saved locally · use de-identified study codes only
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {onRefreshList && (
             <button
               type="button"
               onClick={() => void triggerListRefresh()}
               aria-label="Refresh saved cases list"
+              title="Refresh"
               data-testid="cases-refresh-btn"
-              className="cq-press min-h-[40px] px-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] inline-flex items-center gap-1.5"
+              className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] inline-flex items-center justify-center cursor-pointer"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Refresh</span>
             </button>
           )}
           {onOpenDepartmentPicker && (
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={onOpenDepartmentPicker}
               data-testid="cases-open-departments-btn"
             >
               Departments (9)
             </Button>
           )}
-          <Button variant="secondary" size="md" onClick={() => onCreateCase('quick')}>
-            + Quick Note
+          <Button variant="secondary" size="sm" onClick={() => onCreateCase('quick')}>
+            + Quick
           </Button>
-          <Button variant="secondary" size="md" onClick={() => onCreateCase('short')}>
-            + Short Case
+          <Button variant="secondary" size="sm" onClick={() => onCreateCase('short')}>
+            + Short
           </Button>
-          <Button variant="primary" size="md" onClick={() => onCreateCase('long')}>
-            <FilePlus2 className="w-4 h-4" aria-hidden="true" />
-            <span>New Long Case</span>
+          <Button variant="primary" size="sm" onClick={() => onCreateCase('long')}>
+            <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>New Case</span>
           </Button>
         </div>
       </div>
-
-      {onOpenShortcutsGuide && (
-        <InteractionHintBanner
-          hintId="cases-gestures"
-          caps={caps}
-          prefs={prefs}
-          onDismiss={dismissHint}
-          onOpenGuide={onOpenShortcutsGuide}
-          touchText="Tip: Swipe left on a case card for quick Copy/Archive, press & hold for a quick menu, or pull down to refresh."
-          desktopText="Tip: Right-click any case card for quick actions, double-click to open, or press ? for all shortcuts."
-        />
-      )}
 
       {/* Search, Sort & Filters */}
       <div className="flex flex-col gap-3">

@@ -194,6 +194,7 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
     updatePrefs: updateInteractionPrefs,
     resetHints: resetInteractionHints,
   } = useInteractionPreferences();
+  const [settingsTab, setSettingsTab] = useState<'basics' | 'alerts' | 'privacy' | 'advanced'>('basics');
   const [confirmClear, setConfirmClear] = useState(false);
   const stagingConfig = getStagingAuthConfig();
   const [authSession, setAuthSession] = useState<AuthSessionSummary | null>(null);
@@ -370,21 +371,55 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
-          Settings, App Install &amp; Privacy
-        </p>
-        <h1 className="font-headline text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-          Account, Display &amp; Your Saved Notes
-        </h1>
-        <p className="text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-          Your drafts save right away on this phone — no sign-in needed. Syncing across devices
-          turns on only after staging setup and eligibility checks are complete.
-        </p>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-0.5 flex-1 min-w-0">
+          <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
+            Settings
+          </h1>
+          <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+            Everything saved locally by default — advanced options tucked neatly into categories.
+          </p>
+        </div>
+
+        {/* Compact Parent Category Tabs */}
+        <div
+          role="tablist"
+          aria-label="Settings categories"
+          className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EEF3F4] dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] overflow-x-auto cq-scroller-x shrink-0"
+        >
+          {(
+            [
+              { id: 'basics', label: 'Basics' },
+              { id: 'alerts', label: 'Alerts' },
+              { id: 'privacy', label: 'Privacy & Backup' },
+              { id: 'advanced', label: 'Advanced' },
+            ] as const
+          ).map((tab) => {
+            const active = settingsTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`settings-tab-${tab.id}`}
+                onClick={() => setSettingsTab(tab.id)}
+                className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white dark:bg-[#1A2F3A] text-[#0F6B66] dark:text-[#72C8C0] shadow-xs'
+                    : 'text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Staging Cloud Account & Sync Readiness (Always Visible Login UI) */}
+      {/* Staging Cloud Account & Sync Readiness (Always Visible in Basics) */}
+      {settingsTab === 'basics' && (
       <section
         aria-label="Account and cloud sync"
         data-testid="staging-auth-card"
@@ -488,8 +523,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </p>
         )}
       </section>
+      )}
 
       {/* Display Theme Switcher */}
+      {settingsTab === 'basics' && (
       <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
@@ -601,8 +638,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           })}
         </div>
       </section>
+      )}
 
       {/* Cross-Platform PWA Installation & iPhone/Android Readiness (Stage 9B) */}
+      {settingsTab === 'basics' && (
       <section
         aria-label="Cross-platform PWA installation"
         data-testid="pwa-install-card"
@@ -660,8 +699,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Smart Notifications, Quiet Hours & Web Audio Sound Controls (Zero Clinical Text) */}
+      {settingsTab === 'alerts' && (
       <section
         aria-label="Notifications, quiet hours, and sound preferences"
         data-testid="notifications-capability-card"
@@ -1020,8 +1061,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Granular Purpose-Specific Consent Controls (Un-ticked by default, revocable) */}
+      {settingsTab === 'privacy' && (
       <section
         aria-label="Granular consent controls"
         className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
@@ -1127,8 +1170,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </p>
         )}
       </section>
+      )}
 
       {/* Stage 12: Live Device, Browser Compatibility & Explicit One-Shot Location Check */}
+      {settingsTab === 'advanced' && (
       <section
         aria-label="Device and browser compatibility self-check"
         data-testid="device-intelligence-card"
@@ -1245,8 +1290,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </button>
         </div>
       </section>
+      )}
 
       {/* AI & Sync Feature Flag Transparency */}
+      {settingsTab === 'advanced' && (
       <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Lock className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
@@ -1272,8 +1319,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           ))}
         </dl>
       </section>
+      )}
 
       {/* Stage 18 & 19: Storage, Backup, Trash Recovery & Dynamic Subscription Centre */}
+      {settingsTab === 'privacy' && (
       <StorageDataCentreView
         localCaseCount={localCaseCount}
         pendingSyncCount={pendingSyncCount}
@@ -1291,8 +1340,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           )
         }
       />
+      )}
 
       {/* Local Data Backup, Storage Persistence Telemetry & Shared-Device Wipe */}
+      {settingsTab === 'privacy' && (
       <section className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
@@ -1400,14 +1451,18 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </div>
         )}
       </section>
+      )}
 
       {/* Auth, Session & Recovery States Showcase */}
+      {settingsTab === 'advanced' && (
       <AuthStatesView
         pendingSyncCount={pendingSyncCount}
         onDownloadLocalBackup={onDownloadLocalBackup}
       />
+      )}
 
       {/* Smart Gestures, Keyboard Shortcuts & Input Preferences */}
+      {settingsTab === 'advanced' && (
       <section
         aria-label="Smart gestures and keyboard shortcuts preferences"
         data-testid="account-shortcuts-preferences"
@@ -1548,12 +1603,15 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           )}
         </div>
       </section>
+      )}
 
       {/* Settings -> AI Settings -> Connect Your AI (BYOK + Gate 0 Safety Lock) */}
+      {settingsTab === 'advanced' && (
       <AiSettingsView accessToken={authSession?.accessToken ?? null} onNotify={onNotify} />
+      )}
 
       {/* Public Website, Knowledge Hub & System States Links */}
-      {(onOpenPublicSite || onOpenKnowledgeHub || onOpenSystemStates) && (
+      {settingsTab === 'advanced' && (onOpenPublicSite || onOpenKnowledgeHub || onOpenSystemStates) && (
         <section
           aria-label="Product website, docs, and system states"
           className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
@@ -1602,7 +1660,7 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
       )}
 
       {/* Separate Admin Control Plane Link (Never mixed into clinical workflow) */}
-      {onOpenAdmin && (
+      {settingsTab === 'advanced' && onOpenAdmin && (
         <section
           aria-label="Separate platform administration surface"
           className="rounded-xl bg-[#EEF3F4] dark:bg-[#182A33] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"

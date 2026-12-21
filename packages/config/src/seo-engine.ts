@@ -398,7 +398,7 @@ const ROUTE_DIRECT_ANSWERS: Record<string, { primaryKeyword: string; intent: Sea
     primaryKeyword: 'casequill pricing plans india mbbs medical notes app',
     intent: 'commercial',
     answer:
-      'CaseQuill is free forever on your own device (up to 15 active cases and portable SHA-256 JSON backups). Optional encrypted cloud storage, cross-device sync, and automated restore points start at ₹49/month (Starter), ₹149/month (Plus), and ₹299/month (Pro) with clear annual discounts.',
+      'CaseQuill is free forever on your own device (up to 15 active cases and portable SHA-256 JSON backups). Optional encrypted cloud storage, cross-device sync, and automated restore points start at ₹49/month (Starter) and ₹149/month (Plus) with clear annual discounts.',
   },
   '/for-students': {
     primaryKeyword: 'mbbs clinical case presentation study workspace',
@@ -678,13 +678,6 @@ export function buildRouteJsonLdGraph(
                 '@type': 'Offer',
                 name: 'Plus Monthly',
                 price: '149',
-                priceCurrency: 'INR',
-                url: `${cleanOrigin}/pricing`,
-              },
-              {
-                '@type': 'Offer',
-                name: 'Pro Monthly',
-                price: '299',
                 priceCurrency: 'INR',
                 url: `${cleanOrigin}/pricing`,
               },

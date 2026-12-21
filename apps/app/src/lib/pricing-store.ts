@@ -33,9 +33,9 @@ import {
   readGrowthState,
 } from './growth-store.ts';
 
-const PUBLISHED_CATALOGUE_KEY = 'casequill.pricing.published.v1';
-const DRAFT_CATALOGUE_KEY = 'casequill.pricing.draft.v1';
-const COUPONS_STORAGE_KEY = 'casequill.pricing.coupons.v1';
+const PUBLISHED_CATALOGUE_KEY = 'casequill.pricing.published.v2';
+const DRAFT_CATALOGUE_KEY = 'casequill.pricing.draft.v2';
+const COUPONS_STORAGE_KEY = 'casequill.pricing.coupons.v2';
 const ACCOUNT_SUBSCRIPTION_KEY = 'casequill.account.subscription.v1';
 const SUBSCRIBER_LEDGER_KEY = 'casequill.admin.subscribers_ledger.v1';
 const PRICING_CHANNEL_NAME = 'casequill-pricing-sync';

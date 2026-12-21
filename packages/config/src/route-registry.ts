@@ -122,7 +122,7 @@ export const PRODUCT_ROUTE_REGISTRY: ReadonlyArray<ProductRouteDefinition> = [
     path: '/pricing',
     title: 'Pricing & Plans (INR) — Free Offline Workspace & Cloud Sync',
     description:
-      'Transparent student-friendly INR pricing: Free forever local workspace, Starter (₹49/mo), Plus (₹149/mo), and Pro (₹299/mo) cloud sync and backup.',
+      'Transparent MBBS-friendly INR pricing: Free forever offline workspace, Starter (₹49/mo) cloud backup, and Plus (₹149/mo) multi-device exam & residency continuity.',
     taxonomy: 'Product',
     access: 'public',
     indexable: true,

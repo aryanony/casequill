@@ -32,6 +32,8 @@ import {
   AlertTriangle,
   Bell,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Compass,
   CreditCard,
   Download,
@@ -55,7 +57,6 @@ import {
 import type { PrintMode } from './components/PrintDocument.tsx';
 import type { CommandPaletteItem } from './components/interactions/CommandPaletteModal.tsx';
 import { GlobalSearchBar } from './components/GlobalSearchBar.tsx';
-import { InteractionHintBanner } from './components/interactions/InteractionHintBanner.tsx';
 import { TodayView } from './features/TodayView.tsx';
 import { useOnlineStatus } from './hooks/useOnlineStatus.ts';
 import { usePWAInstall } from './hooks/usePWAInstall.ts';
@@ -185,8 +186,6 @@ const ShortcutsGesturesModal = lazy(() =>
   })),
 );
 import {
-  formatShortcutForPlatform,
-  getActiveComboForAction,
   matchShortcutAction,
   triggerHapticFeedback,
 } from './lib/interaction-manager.ts';
@@ -301,6 +300,7 @@ export default function App() {
     interval?: BillingInterval;
   }>({ open: false, mode: 'checkout', planTier: 'plus', interval: 'monthly' });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarMoreOpen, setSidebarMoreOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [authSession, setAuthSession] = useState<AuthSessionSummary | null>(null);
@@ -319,7 +319,6 @@ export default function App() {
     caps: interactionCaps,
     prefs: interactionPrefs,
     updatePrefs: updateInteractionPrefs,
-    dismissHint: dismissInteractionHint,
     resetHints: resetInteractionHints,
   } = useInteractionPreferences();
 
@@ -1060,9 +1059,9 @@ export default function App() {
     { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
     { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
     { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
-    { id: 'plans', label: 'Plans & Pricing', mobileLabel: 'Plans', Icon: CreditCard },
-    { id: 'referrals', label: 'Referrals & Wallet', mobileLabel: 'Refer', Icon: Gift },
-    { id: 'account', label: 'Account', mobileLabel: 'Account', Icon: UserCheck },
+    { id: 'plans', label: 'Plans', mobileLabel: 'Plans', Icon: CreditCard },
+    { id: 'referrals', label: 'Referrals', mobileLabel: 'Refer', Icon: Gift },
+    { id: 'account', label: 'Settings', mobileLabel: 'Settings', Icon: UserCheck },
   ];
 
   const mobileNavItems = navItems.filter((item) => item.id !== 'plans');
@@ -1773,62 +1772,98 @@ export default function App() {
               </div>
 
               <div
-                className={`flex flex-col gap-2 w-full pt-3 border-t border-[#DFE7E7]/80 dark:border-[#263B46]/80 ${
+                className={`flex flex-col gap-1.5 w-full pt-3 border-t border-[#DFE7E7]/80 dark:border-[#263B46]/80 ${
                   sidebarCollapsed ? 'items-center' : ''
                 }`}
               >
-                {!sidebarCollapsed && (
-                  <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs text-[#526571] dark:text-[#A3B4BE] space-y-1 mb-0.5">
-                    <div className="font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                      Manual-First · Zero AI
-                    </div>
-                    <p className="leading-snug">
-                      Practice safely. Your drafts save right on this device.
+                {sidebarCollapsed ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => switchSurface('site', '/')}
+                      data-testid="sidebar-site-link"
+                      aria-label="Public Website"
+                      title="Open Public Website & Legal Policies"
+                      className="cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center justify-center w-11 h-11 cursor-pointer"
+                    >
+                      <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchSurface('docs', '/docs')}
+                      data-testid="sidebar-docs-link"
+                      aria-label="Knowledge Hub (/docs)"
+                      title="Open Visual Knowledge Hub (/docs)"
+                      className="cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center justify-center w-11 h-11 cursor-pointer"
+                    >
+                      <LifeBuoy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchSurface('admin')}
+                      data-testid="sidebar-admin-link"
+                      aria-label="Admin Control Centre"
+                      title="Open separate Admin Control Centre"
+                      className="cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center justify-center w-11 h-11 cursor-pointer"
+                    >
+                      <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSidebarMoreOpen((v) => !v)}
+                      aria-expanded={sidebarMoreOpen}
+                      data-testid="sidebar-more-toggle"
+                      className="w-full min-h-[36px] px-3 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    >
+                      <span>More · Site, Docs &amp; Admin</span>
+                      {sidebarMoreOpen ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
+                    {sidebarMoreOpen && (
+                      <div className="flex flex-col gap-1 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => switchSurface('site', '/')}
+                          data-testid="sidebar-site-link"
+                          title="Open Public Website & Legal Policies"
+                          className="cq-press rounded-lg border border-transparent hover:border-[#DFE7E7] dark:hover:border-[#263B46] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] text-xs font-medium text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center w-full min-h-[34px] px-3 gap-2.5 transition-all cursor-pointer"
+                        >
+                          <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">Public Website</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => switchSurface('docs', '/docs')}
+                          data-testid="sidebar-docs-link"
+                          title="Open Visual Knowledge Hub (/docs)"
+                          className="cq-press rounded-lg border border-transparent hover:border-[#DFE7E7] dark:hover:border-[#263B46] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] text-xs font-medium text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center w-full min-h-[34px] px-3 gap-2.5 transition-all cursor-pointer"
+                        >
+                          <LifeBuoy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">Knowledge Hub</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => switchSurface('admin')}
+                          data-testid="sidebar-admin-link"
+                          title="Open separate Admin Control Centre"
+                          className="cq-press rounded-lg border border-transparent hover:border-[#DFE7E7] dark:hover:border-[#263B46] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] text-xs font-medium text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center w-full min-h-[34px] px-3 gap-2.5 transition-all cursor-pointer"
+                        >
+                          <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">Admin Centre</span>
+                        </button>
+                      </div>
+                    )}
+                    <p className="px-3 pt-1 text-[10px] text-[#7B8D98] dark:text-[#6E8591]">
+                      Offline-first · Zero AI
                     </p>
-                  </div>
+                  </>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => switchSurface('site', '/')}
-                  data-testid="sidebar-site-link"
-                  aria-label={sidebarCollapsed ? 'Public Website' : undefined}
-                  title="Open Public Website & Legal Policies"
-                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
-                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
-                  }`}
-                >
-                  <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  {!sidebarCollapsed && <span className="truncate">Public Website</span>}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => switchSurface('docs', '/docs')}
-                  data-testid="sidebar-docs-link"
-                  aria-label={sidebarCollapsed ? 'Knowledge Hub (/docs)' : undefined}
-                  title="Open Visual Knowledge Hub (/docs)"
-                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
-                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
-                  }`}
-                >
-                  <LifeBuoy className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  {!sidebarCollapsed && <span className="truncate">Knowledge Hub (/docs)</span>}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => switchSurface('admin')}
-                  data-testid="sidebar-admin-link"
-                  aria-label={sidebarCollapsed ? 'Admin Control Centre' : undefined}
-                  title="Open separate Admin Control Centre"
-                  className={`cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] hover:border-[#0EA5A0]/55 flex items-center transition-all cursor-pointer ${
-                    sidebarCollapsed ? 'w-11 h-11 px-0 justify-center' : 'w-full min-h-[38px] px-3 gap-2.5'
-                  }`}
-                >
-                  <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  {!sidebarCollapsed && <span className="truncate">Admin Control Centre</span>}
-                </button>
               </div>
             </aside>
 
@@ -1942,16 +1977,15 @@ export default function App() {
                     type="button"
                     onClick={() => setInboxOpen(true)}
                     data-testid="desktop-notifications-btn"
-                    title="Notification Centre & Alerts"
-                    className="cq-press relative min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    aria-label="Notification Centre & Alerts"
+                    title="Inbox & Alerts"
+                    className="cq-press relative w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#172B36] dark:text-[#E2ECEF] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <Bell className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
-                    <span className="hidden xl:inline">Inbox</span>
-                    <span className="sr-only"> Notification Centre</span>
+                    <Bell className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
                     {unreadNotifCount > 0 && (
                       <span
                         data-testid="desktop-notifications-badge"
-                        className="min-w-[18px] h-[18px] px-1 rounded-full cq-tab-active cq-badge-glow font-mono-code tabular-nums text-[10px] font-bold inline-flex items-center justify-center"
+                        className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full cq-tab-active cq-badge-glow font-mono-code tabular-nums text-[9px] font-bold inline-flex items-center justify-center"
                       >
                         <span className="sr-only"> (</span>
                         {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
@@ -1964,12 +1998,12 @@ export default function App() {
                     type="button"
                     onClick={() => setShortcutsModalOpen(true)}
                     data-testid="topbar-shortcuts-btn"
-                    title="Keyboard Shortcuts & Touch Gestures (?)"
-                    className="cq-press min-h-[36px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    aria-label="Keyboard Shortcuts & Touch Gestures"
+                    title="Shortcuts (?)"
+                    className="cq-press h-9 px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden lg:inline">Shortcuts</span>
-                    <kbd className="cq-keycap font-mono-code text-[10px] px-1.5 py-0.5 rounded text-[#172B36] dark:text-[#D2F2EE]">
+                    <Keyboard className="w-4 h-4" aria-hidden="true" />
+                    <kbd className="hidden xl:inline cq-keycap font-mono-code text-[10px] px-1 py-0.5 rounded text-[#172B36] dark:text-[#D2F2EE]">
                       ?
                     </kbd>
                   </button>
@@ -1978,12 +2012,11 @@ export default function App() {
                     type="button"
                     onClick={() => setTourOpen(true)}
                     data-testid="topbar-tour-btn"
-                    title="Take Quick 1-Min Tour"
+                    title="Quick 1-Min Tour"
                     aria-label="Take Quick 1-Min Tour"
-                    className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0EA5A0] inline-flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="hidden lg:inline">Tour</span>
+                    <Compass className="w-4 h-4" aria-hidden="true" />
                   </button>
 
                   {!pwa.isInstalled && (
@@ -1993,10 +2026,9 @@ export default function App() {
                       data-testid="desktop-install-guide-trigger"
                       title="Install CaseQuill App"
                       aria-label="Install CaseQuill App"
-                      className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 backdrop-blur-sm text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0] inline-flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span className="hidden lg:inline">Install App</span>
+                      <Download className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
 
@@ -2004,8 +2036,8 @@ export default function App() {
                     type="button"
                     onClick={() => setSignInModalOpen(true)}
                     data-testid="topbar-signin-btn"
-                    title={authSession ? `Signed in as ${authSession.emailMasked}` : 'Sign in with Google or Email Magic Link'}
-                    className="cq-press min-h-[36px] px-2.5 lg:px-3 rounded-lg border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] hover:border-[#0F6B66] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    title={authSession ? `Signed in as ${authSession.emailMasked}` : 'Sign in or create account'}
+                    className="cq-press h-9 px-3 rounded-lg border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] hover:border-[#0F6B66] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {authSession ? (
                       <>
@@ -2022,13 +2054,10 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => void handleCreateCase('long')}
+                    onClick={() => setDepartmentPickerOpen(true)}
                     data-testid="topbar-new-case-btn"
-                    title={`New Long Case (${formatShortcutForPlatform(
-                      getActiveComboForAction('new_case', interactionPrefs),
-                      interactionCaps,
-                    )} or Alt+N)`}
-                    className="cq-press cq-tab-active min-h-[36px] px-3 lg:px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    title="Start a new case in any department"
+                    className="cq-press cq-tab-active h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>New Case</span>
@@ -2040,17 +2069,7 @@ export default function App() {
                 {isLoading ? (
                   <AppInitLoader />
                 ) : navTab === 'today' ? (
-                  <>
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 empty:hidden">
-                      <InteractionHintBanner
-                        hintId="clinical-home-shortcuts"
-                        caps={interactionCaps}
-                        prefs={interactionPrefs}
-                        onDismiss={dismissInteractionHint}
-                        onOpenGuide={() => setShortcutsModalOpen(true)}
-                      />
-                    </div>
-                    <TodayView
+                  <TodayView
                       localCases={localCases}
                       isOnline={isOnline}
                       pendingSyncCount={pendingSyncCount}
@@ -2080,7 +2099,6 @@ export default function App() {
                       onNavigateTab={(tab) => setNavTab(tab)}
                       onOpenTour={() => setTourOpen(true)}
                     />
-                  </>
                 ) : navTab === 'cases' ? (
                   <Suspense fallback={<AppInitLoader label="Loading your cases…" />}>
                     <CasesListView

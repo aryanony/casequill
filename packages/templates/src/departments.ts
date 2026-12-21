@@ -113,6 +113,11 @@ function mkField(
     importance?: FieldImportance;
     unit?: string;
     durationUnits?: string[];
+    min?: number;
+    max?: number;
+    step?: number;
+    milestones?: number[];
+    quickPresets?: string[];
     options?: FieldOption[];
     conditionalRule?: TemplateField['conditionalRule'];
     sensitive?: boolean;
@@ -133,10 +138,12 @@ function mkField(
   const defaultStates =
     inputType === 'fact_sign'
       ? SIGN_STATES
-      : inputType === 'number'
+      : inputType === 'number' || inputType === 'range_slider' || inputType === 'bp_pair'
         ? VITAL_STATES
         : inputType === 'segmented' ||
+            inputType === 'radio_inline' ||
             inputType === 'radio_cards' ||
+            inputType === 'checkbox_group' ||
             inputType === 'multi_chips' ||
             inputType === 'select' ||
             inputType === 'laterality' ||
@@ -173,6 +180,11 @@ function mkField(
     ...(opts?.placeholder ? { placeholder: opts.placeholder } : {}),
     ...(opts?.unit ? { unit: opts.unit } : {}),
     ...(opts?.durationUnits ? { durationUnits: opts.durationUnits } : {}),
+    ...(opts?.min !== undefined ? { min: opts.min } : {}),
+    ...(opts?.max !== undefined ? { max: opts.max } : {}),
+    ...(opts?.step !== undefined ? { step: opts.step } : {}),
+    ...(opts?.milestones ? { milestones: opts.milestones } : {}),
+    ...(opts?.quickPresets ? { quickPresets: opts.quickPresets } : {}),
     ...(opts?.options ? { options: opts.options } : {}),
     ...(opts?.conditionalRule ? { conditionalRule: opts.conditionalRule } : {}),
     ...(opts?.sensitive ? { sensitive: true } : {}),
@@ -222,13 +234,34 @@ export const SURGERY_LONG_CASE_V1: TemplateDefinition = buildTemplate({
       helpText: 'Use study codes only — never enter patient names or hospital IDs.',
       outputMappings: ['case_sheet', 'isbar_situation', 'cue_complaints', 'presentation'],
     }),
-    mkField('history.hpi_course', 'History of presenting illness (entered by you)', 'hpi', 'textarea', 2, {
+    mkField('history.onset_pattern', 'Onset pattern', 'hpi', 'radio_inline', 2, {
+      importance: 'recommended',
+      options: [
+        { value: 'sudden', label: 'Sudden' },
+        { value: 'gradual', label: 'Gradual' },
+        { value: 'recurrent', label: 'Recurrent' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('history.associated_sx', 'Associated symptoms', 'hpi', 'checkbox_group', 3, {
+      importance: 'recommended',
+      options: [
+        { value: 'pain', label: 'Pain' },
+        { value: 'fever', label: 'Fever' },
+        { value: 'vomiting', label: 'Vomiting' },
+        { value: 'swelling_growth', label: 'Swelling growth' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'weight_change', label: 'Weight change' },
+      ],
+    }),
+    mkField('history.hpi_course', 'History of presenting illness (entered by you)', 'hpi', 'textarea', 4, {
       requirement: 'required',
       importance: 'essential',
+      quickPresets: ['Onset', 'Site', 'Progression', 'Aggravating', 'Relieving'],
       placeholder: 'Onset, site, progression, aggravating/relieving factors...',
       outputMappings: ['case_sheet', 'isbar_situation', 'presentation'],
     }),
-    mkField('history.surgical_red_flag_type', 'Primary surgical presentation category', 'hpi', 'radio_cards', 3, {
+    mkField('history.surgical_red_flag_type', 'Primary surgical presentation category', 'hpi', 'radio_cards', 5, {
       importance: 'recommended',
       options: [
         { value: 'swelling', label: 'Swelling / Lump', helpText: 'Unlocks swelling-specific history note' },
@@ -237,35 +270,66 @@ export const SURGERY_LONG_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'other', label: 'Other surgical concern' },
       ],
     }),
-    mkField('history.swelling_details', 'Swelling progression details', 'hpi', 'textarea', 4, {
+    mkField('history.swelling_details', 'Swelling progression details', 'hpi', 'textarea', 6, {
       requirement: 'conditional',
       importance: 'conditional',
       placeholder: 'Rate of growth, changes with posture/cough, pain history...',
       conditionalRule: { fieldId: 'history.surgical_red_flag_type', equals: 'swelling' },
     }),
-    mkField('history.ulcer_details', 'Ulcer / wound discharge & duration details', 'hpi', 'textarea', 5, {
+    mkField('history.ulcer_details', 'Ulcer / wound discharge & duration details', 'hpi', 'textarea', 7, {
       requirement: 'conditional',
       importance: 'conditional',
       placeholder: 'Onset, discharge reported, trauma or pressure history...',
       conditionalRule: { fieldId: 'history.surgical_red_flag_type', equals: 'ulcer_wound' },
     }),
-    mkField('history.past_history', 'Previous medical & surgical history', 'past_med_surg', 'textarea', 6, {
+    mkField('history.past_history', 'Previous medical & surgical history', 'past_med_surg', 'textarea', 8, {
       requirement: 'required',
       importance: 'essential',
       placeholder: 'Previous surgeries, anaesthesia events if known, chronic illness...',
       outputMappings: ['case_sheet', 'isbar_background', 'presentation'],
     }),
-    mkField('history.allergy_history', 'Medication & allergy history', 'past_med_surg', 'textarea', 7, {
+    mkField('history.allergy_history', 'Medication & allergy history', 'past_med_surg', 'textarea', 9, {
       requirement: 'required',
       importance: 'essential',
       placeholder: 'Current medicines and reported drug allergies...',
       outputMappings: ['case_sheet', 'isbar_background', 'presentation'],
     }),
-    mkField('exam.vital_pulse', 'Pulse', 'general_exam', 'number', 8, { unit: '/min', importance: 'recommended', outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'] }),
-    mkField('exam.vital_bp', 'Blood pressure (BP)', 'general_exam', 'text', 9, { unit: 'mmHg', importance: 'recommended', placeholder: 'e.g., 120/80', outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'] }),
-    mkField('exam.sign_pallor', 'Pallor', 'general_exam', 'fact_sign', 10, { allowDetailNote: true, outputMappings: ['case_sheet', 'cue_positives', 'cue_negatives', 'presentation'] }),
-    mkField('exam.local_laterality', 'Laterality / side', 'local_exam', 'laterality', 11, { importance: 'recommended' }),
-    mkField('exam.local_region', 'Anatomical region', 'local_exam', 'region_select', 12, {
+    mkField('exam.vital_pulse', 'Pulse', 'general_exam', 'range_slider', 10, {
+      unit: '/min',
+      min: 30,
+      max: 200,
+      step: 1,
+      milestones: [60, 80, 100, 130],
+      importance: 'recommended',
+      outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_bp', 'Blood pressure (BP)', 'general_exam', 'bp_pair', 11, {
+      unit: 'mmHg',
+      importance: 'recommended',
+      placeholder: 'e.g., 120/80',
+      outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_temp', 'Temperature', 'general_exam', 'range_slider', 12, {
+      unit: '°F',
+      min: 94,
+      max: 106,
+      step: 0.2,
+      milestones: [97, 98.6, 100.4, 103],
+      importance: 'optional',
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.pain_score', 'Pain score (reported)', 'general_exam', 'range_slider', 13, {
+      unit: '/10',
+      min: 0,
+      max: 10,
+      step: 1,
+      milestones: [0, 3, 6, 9],
+      importance: 'recommended',
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.sign_pallor', 'Pallor', 'general_exam', 'fact_sign', 14, { allowDetailNote: true, outputMappings: ['case_sheet', 'cue_positives', 'cue_negatives', 'presentation'] }),
+    mkField('exam.local_laterality', 'Laterality / side', 'local_exam', 'laterality', 15, { importance: 'recommended' }),
+    mkField('exam.local_region', 'Anatomical region', 'local_exam', 'select', 16, {
       importance: 'recommended',
       options: [
         { value: 'head_neck', label: 'Head & Neck' },
@@ -278,24 +342,56 @@ export const SURGERY_LONG_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'other', label: 'Other site' },
       ],
     }),
-    mkField('exam.local_inspection', 'Local inspection findings', 'local_exam', 'textarea', 13, {
+    mkField('exam.local_size_cm', 'Approx. size (optional)', 'local_exam', 'number', 17, {
+      unit: 'cm',
+      min: 0,
+      max: 100,
+      step: 0.5,
+      importance: 'optional',
+    }),
+    mkField('exam.local_consistency', 'Consistency (if palpated)', 'local_exam', 'select', 18, {
+      importance: 'optional',
+      options: [
+        { value: 'soft', label: 'Soft' },
+        { value: 'firm', label: 'Firm' },
+        { value: 'hard', label: 'Hard' },
+        { value: 'cystic', label: 'Cystic' },
+        { value: 'variable', label: 'Variable' },
+        { value: 'not_assessed', label: 'Not assessed' },
+      ],
+    }),
+    mkField('exam.local_signs', 'Local signs checked', 'local_exam', 'checkbox_group', 19, {
+      importance: 'recommended',
+      options: [
+        { value: 'swelling', label: 'Swelling' },
+        { value: 'tenderness', label: 'Tenderness' },
+        { value: 'redness', label: 'Redness' },
+        { value: 'warmth', label: 'Warmth' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'scar', label: 'Scar' },
+      ],
+    }),
+    mkField('exam.local_inspection', 'Local inspection findings', 'local_exam', 'textarea', 20, {
       placeholder: 'Size, shape, skin changes, scars, visible pulsations if examined...',
-      importance: 'recommended',
+      quickPresets: ['Size/shape', 'Skin changes', 'Scars', 'Visible pulsation'],
+      importance: 'optional',
     }),
-    mkField('exam.local_palpation', 'Local palpation findings', 'local_exam', 'textarea', 14, {
+    mkField('exam.local_palpation', 'Local palpation findings', 'local_exam', 'textarea', 21, {
       placeholder: 'Temperature, tenderness, consistency, margins, mobility if examined...',
-      importance: 'recommended',
+      quickPresets: ['Temp', 'Tenderness', 'Consistency', 'Margins', 'Mobility'],
+      importance: 'optional',
     }),
-    mkField('exam.system_other', 'Relevant systemic examination', 'systemic_exam', 'textarea', 15, {
+    mkField('exam.system_other', 'Relevant systemic examination', 'systemic_exam', 'textarea', 22, {
       placeholder: 'Abdomen / respiratory / CVS / lymph node findings as examined...',
+      quickPresets: ['Abdomen', 'CVS', 'Respiratory', 'Lymph nodes'],
     }),
-    mkField('investigations.entries', 'Manual investigations & imaging summary', 'investigations', 'investigations_list', 16),
-    mkField('assessment.user_assessment', 'Your clinical summary (written by you)', 'assessment_plan', 'textarea', 17, {
+    mkField('investigations.entries', 'Manual investigations & imaging summary', 'investigations', 'investigations_list', 23),
+    mkField('assessment.user_assessment', 'Your clinical summary (written by you)', 'assessment_plan', 'textarea', 24, {
       applicableFactStates: USER_ONLY_STATES,
       helpText: 'CaseQuill never auto-generates surgical diagnoses or operative plans.',
       outputMappings: ['case_sheet', 'isbar_assessment', 'presentation'],
     }),
-    mkField('assessment.user_request_plan', 'Your presentation / discussion points', 'assessment_plan', 'textarea', 18, {
+    mkField('assessment.user_request_plan', 'Your presentation / discussion points', 'assessment_plan', 'textarea', 25, {
       applicableFactStates: USER_ONLY_STATES,
       outputMappings: ['case_sheet', 'isbar_request', 'presentation'],
     }),
@@ -324,9 +420,39 @@ export const SURGERY_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
     mkField('exam.local_laterality', 'Laterality / side', 'presenting_complaints', 'laterality', 2, { importance: 'recommended' }),
-    mkField('exam.local_inspection', 'Inspection findings', 'local_exam', 'textarea', 3, { importance: 'recommended' }),
-    mkField('exam.local_palpation', 'Palpation & special test findings', 'local_exam', 'textarea', 4, { importance: 'recommended' }),
-    mkField('assessment.user_assessment', 'Your impression / viva note (written by you)', 'assessment_plan', 'textarea', 5, {
+    mkField('exam.local_region', 'Region', 'presenting_complaints', 'select', 3, {
+      importance: 'recommended',
+      options: [
+        { value: 'head_neck', label: 'Head & Neck' },
+        { value: 'breast_chest', label: 'Breast / Chest' },
+        { value: 'abdomen', label: 'Abdomen' },
+        { value: 'groin', label: 'Inguinal / Groin' },
+        { value: 'limb', label: 'Upper / Lower limb' },
+        { value: 'other', label: 'Other site' },
+      ],
+    }),
+    mkField('exam.local_size_cm', 'Approx. size', 'local_exam', 'number', 4, { unit: 'cm', min: 0, max: 100, step: 0.5, importance: 'recommended' }),
+    mkField('exam.local_consistency', 'Consistency', 'local_exam', 'radio_inline', 5, {
+      importance: 'recommended',
+      options: [
+        { value: 'soft', label: 'Soft' },
+        { value: 'firm', label: 'Firm' },
+        { value: 'hard', label: 'Hard' },
+        { value: 'cystic', label: 'Cystic' },
+      ],
+    }),
+    mkField('exam.local_signs', 'Local signs checked', 'local_exam', 'checkbox_group', 6, {
+      importance: 'recommended',
+      options: [
+        { value: 'swelling', label: 'Swelling' },
+        { value: 'tenderness', label: 'Tenderness' },
+        { value: 'redness', label: 'Redness' },
+        { value: 'discharge', label: 'Discharge' },
+      ],
+    }),
+    mkField('exam.local_inspection', 'Inspection findings', 'local_exam', 'textarea', 7, { importance: 'optional', quickPresets: ['Site', 'Shape', 'Skin', 'Scar'] }),
+    mkField('exam.local_palpation', 'Palpation & special test findings', 'local_exam', 'textarea', 8, { importance: 'optional', quickPresets: ['Temp', 'Tenderness', 'Margins', 'Mobility'] }),
+    mkField('assessment.user_assessment', 'Your impression / viva note (written by you)', 'assessment_plan', 'textarea', 9, {
       applicableFactStates: USER_ONLY_STATES,
       outputMappings: ['case_sheet', 'isbar_assessment', 'presentation'],
     }),
@@ -361,46 +487,119 @@ export const OBGYN_OBSTETRIC_CASE_V1: TemplateDefinition = buildTemplate({
       importance: 'essential',
       outputMappings: ['case_sheet', 'isbar_situation', 'cue_complaints', 'presentation'],
     }),
-    mkField('obgyn.parity_summary', 'Recorded obstetric index (e.g., G/P summary)', 'menstrual_obstetric', 'text', 2, {
+    mkField('obgyn.trimester', 'Trimester (optional)', 'menstrual_obstetric', 'segmented', 2, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: '1st', label: '1st' },
+        { value: '2nd', label: '2nd' },
+        { value: '3rd', label: '3rd' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('obgyn.gestational_weeks', 'Gestational age (optional)', 'menstrual_obstetric', 'range_slider', 3, {
+      sensitive: true,
+      importance: 'optional',
+      unit: 'wks',
+      min: 4,
+      max: 42,
+      step: 1,
+      milestones: [12, 24, 32, 38],
+    }),
+    mkField('obgyn.cycle_regularity', 'Prior cycle regularity (optional)', 'menstrual_obstetric', 'radio_inline', 4, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'regular', label: 'Regular' },
+        { value: 'irregular', label: 'Irregular' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('obgyn.parity_summary', 'Recorded obstetric index (e.g., G/P summary)', 'menstrual_obstetric', 'text', 5, {
       sensitive: true,
       importance: 'optional',
       placeholder: 'Enter only if recorded and appropriate (optional)',
     }),
-    mkField('obgyn.lmp_date', 'Reported LMP date', 'menstrual_obstetric', 'date', 3, {
+    mkField('obgyn.lmp_date', 'Reported LMP date', 'menstrual_obstetric', 'date', 6, {
       sensitive: true,
       importance: 'optional',
       helpText: 'Optional; avoid pairing with identifying dates or names.',
     }),
-    mkField('obgyn.menstrual_history', 'Menstrual history notes', 'menstrual_obstetric', 'textarea', 4, {
+    mkField('obgyn.menstrual_history', 'Menstrual history notes', 'menstrual_obstetric', 'textarea', 7, {
       sensitive: true,
       importance: 'optional',
       placeholder: 'Cycle regularity/duration as reported (optional)...',
     }),
-    mkField('obgyn.previous_obstetric_hx', 'Previous obstetric history notes', 'menstrual_obstetric', 'textarea', 5, {
+    mkField('obgyn.previous_obstetric_hx', 'Previous obstetric history notes', 'menstrual_obstetric', 'textarea', 8, {
       sensitive: true,
       importance: 'optional',
     }),
-    mkField('obgyn.antenatal_notes', 'Antenatal visits & reported pregnancy history', 'antenatal', 'textarea', 6, {
+    mkField('obgyn.anc_visits', 'Reported ANC visits (optional)', 'antenatal', 'number', 9, {
+      sensitive: true,
+      importance: 'optional',
+      unit: 'visits',
+      min: 0,
+      max: 30,
+      step: 1,
+    }),
+    mkField('obgyn.reported_symptoms', 'Reported antenatal symptoms (optional)', 'antenatal', 'checkbox_group', 10, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'nausea', label: 'Nausea' },
+        { value: 'pain', label: 'Pain' },
+        { value: 'bleeding', label: 'Bleeding' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'oedema', label: 'Oedema' },
+        { value: 'headache', label: 'Headache' },
+      ],
+    }),
+    mkField('obgyn.antenatal_notes', 'Antenatal visits & reported pregnancy history', 'antenatal', 'textarea', 11, {
       sensitive: true,
       importance: 'optional',
     }),
-    mkField('history.past_history', 'Relevant medical & surgical history', 'past_med_history', 'textarea', 7, {
+    mkField('history.past_history', 'Relevant medical & surgical history', 'past_med_history', 'textarea', 12, {
       importance: 'recommended',
       outputMappings: ['case_sheet', 'isbar_background', 'presentation'],
     }),
-    mkField('history.allergy_history', 'Medication & allergy history', 'past_med_history', 'textarea', 8, {
+    mkField('history.allergy_history', 'Medication & allergy history', 'past_med_history', 'textarea', 13, {
       importance: 'recommended',
       outputMappings: ['case_sheet', 'isbar_background', 'presentation'],
     }),
-    mkField('exam.vital_bp', 'Blood pressure (BP)', 'obstetric_exam', 'text', 9, { unit: 'mmHg', importance: 'recommended', outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'] }),
-    mkField('exam.vital_pulse', 'Pulse', 'obstetric_exam', 'number', 10, { unit: '/min', importance: 'recommended', outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'] }),
-    mkField('exam.sign_pallor', 'Pallor', 'obstetric_exam', 'fact_sign', 11, { allowDetailNote: true }),
-    mkField('exam.sign_pedal_oedema', 'Pedal oedema', 'obstetric_exam', 'fact_sign', 12, { allowDetailNote: true }),
-    mkField('obgyn.abdominal_exam', 'Obstetric / abdominal examination findings', 'obstetric_exam', 'textarea', 13, {
+    mkField('exam.vital_bp', 'Blood pressure (BP)', 'obstetric_exam', 'bp_pair', 14, { unit: 'mmHg', importance: 'recommended', outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'] }),
+    mkField('exam.vital_pulse', 'Pulse', 'obstetric_exam', 'range_slider', 15, {
+      unit: '/min',
+      min: 40,
+      max: 180,
+      step: 1,
+      milestones: [60, 80, 100, 120],
+      importance: 'recommended',
+      outputMappings: ['case_sheet', 'isbar_situation', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_temp', 'Temperature', 'obstetric_exam', 'range_slider', 16, {
+      unit: '°F',
+      min: 94,
+      max: 106,
+      step: 0.2,
+      milestones: [97, 98.6, 100.4, 103],
+      importance: 'optional',
+    }),
+    mkField('obgyn.fundal_height_cm', 'Fundal height (optional)', 'obstetric_exam', 'number', 17, {
+      sensitive: true,
+      importance: 'optional',
+      unit: 'cm',
+      min: 0,
+      max: 50,
+      step: 1,
+    }),
+    mkField('exam.sign_pallor', 'Pallor', 'obstetric_exam', 'fact_sign', 18, { allowDetailNote: true }),
+    mkField('exam.sign_pedal_oedema', 'Pedal oedema', 'obstetric_exam', 'fact_sign', 19, { allowDetailNote: true }),
+    mkField('obgyn.abdominal_exam', 'Obstetric / abdominal examination findings', 'obstetric_exam', 'textarea', 20, {
       placeholder: 'Record only measurements/findings you actually performed...',
+      quickPresets: ['Inspection', 'Height', 'Lie/Presentation', 'Auscultation'],
     }),
-    mkField('investigations.entries', 'Manual investigations summary', 'investigations', 'investigations_list', 14),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 15, {
+    mkField('investigations.entries', 'Manual investigations summary', 'investigations', 'investigations_list', 21),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 22, {
       applicableFactStates: USER_ONLY_STATES,
       outputMappings: ['case_sheet', 'isbar_assessment', 'presentation'],
     }),
@@ -429,11 +628,45 @@ export const OBGYN_GYNAE_CASE_V1: TemplateDefinition = buildTemplate({
       importance: 'essential',
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
-    mkField('obgyn.menstrual_history', 'Menstrual history', 'menstrual_hx', 'textarea', 2, { sensitive: true }),
-    mkField('obgyn.gynae_history', 'Associated gynaecological history', 'menstrual_hx', 'textarea', 3, { sensitive: true }),
-    mkField('exam.general_findings', 'General examination findings', 'exam', 'textarea', 4),
-    mkField('exam.abdominal_pelvic_notes', 'Abdominal / focused exam notes (optional)', 'exam', 'textarea', 5, { sensitive: true }),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 6, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('obgyn.reported_symptoms', 'Associated symptoms (optional)', 'presenting_complaints', 'checkbox_group', 2, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'pelvic_pain', label: 'Pelvic pain' },
+        { value: 'bleeding', label: 'Abnormal bleeding' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'mass', label: 'Mass / swelling' },
+        { value: 'urinary', label: 'Urinary sx' },
+      ],
+    }),
+    mkField('obgyn.cycle_regularity', 'Cycle regularity (optional)', 'menstrual_hx', 'radio_inline', 3, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'regular', label: 'Regular' },
+        { value: 'irregular', label: 'Irregular' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('obgyn.bleeding_pattern', 'Flow pattern (optional)', 'menstrual_hx', 'select', 4, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'regular_flow', label: 'Regular flow' },
+        { value: 'heavy_flow', label: 'Heavy flow' },
+        { value: 'light_flow', label: 'Light flow' },
+        { value: 'intermenstrual', label: 'Intermenstrual' },
+        { value: 'postmenopausal', label: 'Postmenopausal' },
+        { value: 'not_reported', label: 'Not reported' },
+      ],
+    }),
+    mkField('obgyn.menstrual_history', 'Menstrual history', 'menstrual_hx', 'textarea', 5, { sensitive: true }),
+    mkField('obgyn.gynae_history', 'Associated gynaecological history', 'menstrual_hx', 'textarea', 6, { sensitive: true }),
+    mkField('exam.vital_pulse', 'Pulse', 'exam', 'range_slider', 7, { unit: '/min', min: 40, max: 180, step: 1, milestones: [60, 80, 100, 120] }),
+    mkField('exam.vital_bp', 'Blood pressure (BP)', 'exam', 'bp_pair', 8, { unit: 'mmHg' }),
+    mkField('exam.general_findings', 'General examination findings', 'exam', 'textarea', 9),
+    mkField('exam.abdominal_pelvic_notes', 'Abdominal / focused exam notes (optional)', 'exam', 'textarea', 10, { sensitive: true }),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 11, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 
@@ -484,26 +717,120 @@ export const PAEDIATRICS_LONG_CASE_V1: TemplateDefinition = buildTemplate({
       importance: 'essential',
       outputMappings: ['case_sheet', 'isbar_situation', 'presentation'],
     }),
-    mkField('paed.birth_perinatal', 'Birth & perinatal history', 'birth_dev', 'textarea', 5, {
-      placeholder: 'Antenatal/birth/NICU history as reported...',
+    mkField('paed.term_status', 'Term status (as reported)', 'birth_dev', 'radio_inline', 5, {
       importance: 'recommended',
-    }),
-    mkField('paed.developmental_hx', 'Developmental milestones (as reported)', 'birth_dev', 'textarea', 6),
-    mkField('paed.immunisation_status', 'Immunisation status (as reported)', 'imm_nutrition', 'segmented', 7, {
       options: [
-        { value: 'up_to_date_reported', label: 'Reported up to date' },
-        { value: 'incomplete_reported', label: 'Reported incomplete' },
+        { value: 'term', label: 'Term' },
+        { value: 'preterm', label: 'Preterm' },
+        { value: 'post_term', label: 'Post-term' },
         { value: 'unknown', label: 'Unknown' },
       ],
     }),
-    mkField('paed.nutrition_hx', 'Nutrition & feeding history', 'imm_nutrition', 'textarea', 8),
-    mkField('paed.weight_kg', 'Weight entered by you', 'growth_exam', 'number', 9, { unit: 'kg', importance: 'recommended' }),
-    mkField('paed.height_cm', 'Height / length entered by you', 'growth_exam', 'number', 10, { unit: 'cm' }),
-    mkField('exam.vital_pulse', 'Heart rate / pulse', 'growth_exam', 'number', 11, { unit: '/min', outputMappings: ['case_sheet', 'cue_vitals', 'presentation'] }),
-    mkField('exam.vital_temp', 'Temperature', 'growth_exam', 'number', 12, { unit: '°F', outputMappings: ['case_sheet', 'cue_vitals', 'presentation'] }),
-    mkField('exam.systemic_findings', 'Systemic examination findings', 'systemic_exam', 'textarea', 13),
-    mkField('investigations.entries', 'Manual investigations summary', 'investigations', 'investigations_list', 14),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 15, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('paed.delivery_mode', 'Delivery mode (as reported)', 'birth_dev', 'select', 6, {
+      importance: 'recommended',
+      options: [
+        { value: 'vaginal', label: 'Vaginal delivery' },
+        { value: 'lscs', label: 'LSCS' },
+        { value: 'assisted', label: 'Assisted' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('paed.milestone_domains', 'Milestone domains reviewed', 'birth_dev', 'checkbox_group', 7, {
+      importance: 'recommended',
+      options: [
+        { value: 'gross_motor', label: 'Gross motor' },
+        { value: 'fine_motor', label: 'Fine motor' },
+        { value: 'language', label: 'Language' },
+        { value: 'social', label: 'Social' },
+      ],
+    }),
+    mkField('paed.birth_perinatal', 'Birth & perinatal history', 'birth_dev', 'textarea', 8, {
+      placeholder: 'Antenatal/birth/NICU history as reported...',
+      importance: 'optional',
+    }),
+    mkField('paed.developmental_hx', 'Developmental milestones (as reported)', 'birth_dev', 'textarea', 9),
+    mkField('paed.immunisation_status', 'Immunisation status (as reported)', 'imm_nutrition', 'radio_inline', 10, {
+      importance: 'recommended',
+      options: [
+        { value: 'up_to_date_reported', label: 'Up to date' },
+        { value: 'incomplete_reported', label: 'Incomplete' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('paed.feeding_mode', 'Feeding mode (as reported)', 'imm_nutrition', 'segmented', 11, {
+      importance: 'recommended',
+      options: [
+        { value: 'exclusive_bf', label: 'Exclusive BF' },
+        { value: 'formula', label: 'Formula' },
+        { value: 'complementary', label: 'Complementary' },
+        { value: 'family_diet', label: 'Family diet' },
+      ],
+    }),
+    mkField('paed.nutrition_hx', 'Nutrition & feeding history', 'imm_nutrition', 'textarea', 12, {
+      quickPresets: ['Exclusive BF', 'Complementary', 'Family diet'],
+    }),
+    mkField('paed.weight_kg', 'Weight entered by you', 'growth_exam', 'range_slider', 13, {
+      unit: 'kg',
+      min: 1,
+      max: 80,
+      step: 0.5,
+      milestones: [5, 15, 30, 50],
+      importance: 'recommended',
+    }),
+    mkField('paed.height_cm', 'Height / length entered by you', 'growth_exam', 'range_slider', 14, {
+      unit: 'cm',
+      min: 40,
+      max: 190,
+      step: 1,
+      milestones: [75, 110, 145, 175],
+      importance: 'recommended',
+    }),
+    mkField('paed.muac_cm', 'MUAC (if measured)', 'growth_exam', 'number', 15, {
+      unit: 'cm',
+      min: 5,
+      max: 35,
+      step: 0.1,
+      importance: 'optional',
+    }),
+    mkField('exam.vital_pulse', 'Heart rate / pulse', 'growth_exam', 'range_slider', 16, {
+      unit: '/min',
+      min: 40,
+      max: 210,
+      step: 1,
+      milestones: [80, 110, 140, 170],
+      importance: 'recommended',
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_rr', 'Respiratory rate (RR)', 'growth_exam', 'range_slider', 17, {
+      unit: '/min',
+      min: 10,
+      max: 80,
+      step: 1,
+      milestones: [20, 30, 40, 60],
+      importance: 'recommended',
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_spo2', 'SpO2', 'growth_exam', 'range_slider', 18, {
+      unit: '%',
+      min: 60,
+      max: 100,
+      step: 1,
+      milestones: [88, 92, 95, 100],
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.vital_temp', 'Temperature', 'growth_exam', 'range_slider', 19, {
+      unit: '°F',
+      min: 94,
+      max: 106,
+      step: 0.2,
+      milestones: [97, 98.6, 100.4, 103],
+      outputMappings: ['case_sheet', 'cue_vitals', 'presentation'],
+    }),
+    mkField('exam.systemic_findings', 'Systemic examination findings', 'systemic_exam', 'textarea', 20, {
+      quickPresets: ['CVS', 'Respiratory', 'Abdomen', 'CNS'],
+    }),
+    mkField('investigations.entries', 'Manual investigations summary', 'investigations', 'investigations_list', 21),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 22, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 
@@ -551,7 +878,7 @@ export const ORTHOPAEDICS_TRAUMA_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'foot', label: 'Foot' },
       ],
     }),
-    mkField('ortho.trauma_present', 'Injury / trauma involved?', 'injury_history', 'segmented', 4, {
+    mkField('ortho.trauma_present', 'Injury / trauma involved?', 'injury_history', 'radio_inline', 4, {
       importance: 'recommended',
       options: [
         { value: 'yes', label: 'Yes — trauma/injury' },
@@ -559,22 +886,73 @@ export const ORTHOPAEDICS_TRAUMA_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'unknown', label: 'Not known' },
       ],
     }),
-    mkField('ortho.injury_mechanism', 'Mechanism of injury', 'injury_history', 'textarea', 5, {
+    mkField('ortho.open_closed', 'Open vs closed injury', 'injury_history', 'radio_inline', 5, {
+      requirement: 'conditional',
+      importance: 'conditional',
+      conditionalRule: { fieldId: 'ortho.trauma_present', equals: 'yes' },
+      options: [
+        { value: 'closed', label: 'Closed' },
+        { value: 'open', label: 'Open wound' },
+        { value: 'uncertain', label: 'Uncertain' },
+      ],
+    }),
+    mkField('ortho.injury_mechanism', 'Mechanism of injury', 'injury_history', 'textarea', 6, {
       requirement: 'conditional',
       importance: 'conditional',
       placeholder: 'Describe fall/impact/twisting mechanism as reported...',
       conditionalRule: { fieldId: 'ortho.trauma_present', equals: 'yes' },
     }),
-    mkField('ortho.pain_function', 'Pain & functional limitation notes', 'injury_history', 'textarea', 6),
-    mkField('history.past_history', 'Previous injuries, surgeries & medical history', 'past_history', 'textarea', 7, { importance: 'recommended' }),
-    mkField('history.allergy_history', 'Medication & allergy history', 'past_history', 'textarea', 8, { importance: 'recommended' }),
-    mkField('ortho.look_feel_move', 'Inspection, palpation & range of motion', 'msk_exam', 'textarea', 9, { importance: 'recommended' }),
-    mkField('ortho.neurovascular_check', 'Distal neurovascular status (recorded by you)', 'msk_exam', 'textarea', 10, {
+    mkField('ortho.pain_score', 'Pain score (reported)', 'injury_history', 'range_slider', 7, {
+      unit: '/10',
+      min: 0,
+      max: 10,
+      step: 1,
+      milestones: [0, 3, 6, 9],
       importance: 'recommended',
+    }),
+    mkField('ortho.weight_bearing', 'Weight bearing (as reported)', 'injury_history', 'segmented', 8, {
+      importance: 'recommended',
+      options: [
+        { value: 'full', label: 'Full' },
+        { value: 'with_aid', label: 'With aid' },
+        { value: 'unable', label: 'Unable' },
+        { value: 'not_assessed', label: 'Not assessed' },
+      ],
+    }),
+    mkField('ortho.pain_function', 'Pain & functional limitation notes', 'injury_history', 'textarea', 9),
+    mkField('history.past_history', 'Previous injuries, surgeries & medical history', 'past_history', 'textarea', 10, { importance: 'recommended' }),
+    mkField('history.allergy_history', 'Medication & allergy history', 'past_history', 'textarea', 11, { importance: 'recommended' }),
+    mkField('ortho.msk_signs', 'MSK signs checked', 'msk_exam', 'checkbox_group', 12, {
+      importance: 'recommended',
+      options: [
+        { value: 'swelling', label: 'Swelling' },
+        { value: 'deformity', label: 'Deformity' },
+        { value: 'tenderness', label: 'Tenderness' },
+        { value: 'restricted_rom', label: 'Restricted ROM' },
+        { value: 'crepitus', label: 'Crepitus' },
+        { value: 'ecchymosis', label: 'Ecchymosis' },
+      ],
+    }),
+    mkField('ortho.distal_pulse', 'Distal pulse check', 'msk_exam', 'radio_inline', 13, {
+      importance: 'recommended',
+      options: [
+        { value: 'palpable', label: 'Palpable' },
+        { value: 'diminished', label: 'Diminished' },
+        { value: 'absent', label: 'Absent' },
+        { value: 'not_checked', label: 'Not checked' },
+      ],
+    }),
+    mkField('ortho.look_feel_move', 'Inspection, palpation & range of motion', 'msk_exam', 'textarea', 14, {
+      importance: 'optional',
+      quickPresets: ['Look', 'Feel', 'Move', 'Deformity', 'Tenderness'],
+    }),
+    mkField('ortho.neurovascular_check', 'Distal neurovascular status (recorded by you)', 'msk_exam', 'textarea', 15, {
+      importance: 'optional',
+      quickPresets: ['Pulses', 'Cap refill', 'Sensation', 'Motor'],
       placeholder: 'Pulses, capillary refill, sensation, motor check if examined...',
     }),
-    mkField('investigations.entries', 'Manual X-ray / lab text summary', 'investigations', 'investigations_list', 11),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 12, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('investigations.entries', 'Manual X-ray / lab text summary', 'investigations', 'investigations_list', 16),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 17, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 
@@ -604,23 +982,101 @@ export const PSYCHIATRY_MSE_CASE_V1: TemplateDefinition = buildTemplate({
       sensitive: true,
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
-    mkField('history.hpi_course', 'History of presenting concerns', 'presenting_concerns', 'textarea', 2, {
+    mkField('psych.onset_pattern', 'Onset / course (optional)', 'presenting_concerns', 'select', 2, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'acute', label: 'Acute (<1 wk)' },
+        { value: 'subacute', label: 'Subacute' },
+        { value: 'gradual', label: 'Gradual' },
+        { value: 'episodic', label: 'Episodic' },
+        { value: 'chronic', label: 'Chronic' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('history.hpi_course', 'History of presenting concerns', 'presenting_concerns', 'textarea', 3, {
       sensitive: true,
       importance: 'recommended',
     }),
-    mkField('psych.past_history', 'Relevant past & medical history', 'background_history', 'textarea', 3, { sensitive: true }),
-    mkField('psych.med_substance_hx', 'Medication & substance-use history (optional)', 'background_history', 'textarea', 4, { sensitive: true }),
-    mkField('psych.family_social_hx', 'Family, developmental & social history (optional)', 'background_history', 'textarea', 5, { sensitive: true }),
-    mkField('psych.mse_appearance_speech', 'Appearance, behaviour & speech', 'mse', 'textarea', 6, { sensitive: true, importance: 'recommended' }),
-    mkField('psych.mse_mood_affect', 'Mood & affect (reported / observed)', 'mse', 'textarea', 7, { sensitive: true, importance: 'recommended' }),
-    mkField('psych.mse_thought_perception', 'Thought & perception notes', 'mse', 'textarea', 8, { sensitive: true }),
-    mkField('psych.mse_cognition_insight', 'Cognition & insight notes', 'mse', 'textarea', 9, { sensitive: true }),
-    mkField('psych.human_safety_notes', 'Human-entered safety / supervision note (optional)', 'safety_summary', 'textarea', 10, {
+    mkField('psych.sleep_pattern', 'Sleep pattern (reported)', 'background_history', 'radio_inline', 4, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'unchanged', label: 'Unchanged' },
+        { value: 'reduced', label: 'Reduced' },
+        { value: 'increased', label: 'Increased' },
+        { value: 'disturbed', label: 'Disturbed' },
+        { value: 'not_asked', label: 'Not asked' },
+      ],
+    }),
+    mkField('psych.appetite_pattern', 'Appetite pattern (reported)', 'background_history', 'radio_inline', 5, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'unchanged', label: 'Unchanged' },
+        { value: 'reduced', label: 'Reduced' },
+        { value: 'increased', label: 'Increased' },
+        { value: 'not_asked', label: 'Not asked' },
+      ],
+    }),
+    mkField('psych.past_history', 'Relevant past & medical history', 'background_history', 'textarea', 6, { sensitive: true }),
+    mkField('psych.med_substance_hx', 'Medication & substance-use history (optional)', 'background_history', 'textarea', 7, { sensitive: true }),
+    mkField('psych.family_social_hx', 'Family, developmental & social history (optional)', 'background_history', 'textarea', 8, { sensitive: true }),
+    mkField('psych.mse_speech_rate', 'Speech rate (observed)', 'mse', 'segmented', 9, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'slow', label: 'Slow' },
+        { value: 'regular', label: 'Regular' },
+        { value: 'fast', label: 'Fast' },
+        { value: 'not_observed', label: 'Not observed' },
+      ],
+    }),
+    mkField('psych.mse_orientation', 'Orientation checked (observed)', 'mse', 'checkbox_group', 10, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'time', label: 'Time' },
+        { value: 'place', label: 'Place' },
+        { value: 'person', label: 'Person' },
+        { value: 'not_assessed', label: 'Not assessed' },
+      ],
+    }),
+    mkField('psych.mse_insight_level', 'Insight (observer-entered)', 'mse', 'select', 11, {
+      sensitive: true,
+      importance: 'optional',
+      options: [
+        { value: 'full', label: 'Full' },
+        { value: 'partial', label: 'Partial' },
+        { value: 'limited', label: 'Limited' },
+        { value: 'absent', label: 'Absent' },
+        { value: 'not_assessed', label: 'Not assessed' },
+      ],
+    }),
+    mkField('psych.mse_appearance_speech', 'Appearance, behaviour & speech', 'mse', 'textarea', 12, {
+      sensitive: true,
+      importance: 'optional',
+      quickPresets: ['Appearance', 'Behaviour', 'Speech rate', 'Speech tone'],
+    }),
+    mkField('psych.mse_mood_affect', 'Mood & affect (reported / observed)', 'mse', 'textarea', 13, {
+      sensitive: true,
+      importance: 'optional',
+      quickPresets: ['Mood (reported)', 'Affect (observed)', 'Range', 'Congruence'],
+    }),
+    mkField('psych.mse_thought_perception', 'Thought & perception notes', 'mse', 'textarea', 14, {
+      sensitive: true,
+      quickPresets: ['Form', 'Content', 'Perceptual notes'],
+    }),
+    mkField('psych.mse_cognition_insight', 'Cognition & insight notes', 'mse', 'textarea', 15, {
+      sensitive: true,
+      quickPresets: ['Orientation', 'Attention', 'Memory', 'Insight'],
+    }),
+    mkField('psych.human_safety_notes', 'Human-entered safety / supervision note (optional)', 'safety_summary', 'textarea', 16, {
       sensitive: true,
       applicableFactStates: USER_ONLY_STATES,
       helpText: 'Documented solely by you. CaseQuill never computes psychiatric risk scores.',
     }),
-    mkField('assessment.user_assessment', 'Your case summary (written by you)', 'safety_summary', 'textarea', 11, {
+    mkField('assessment.user_assessment', 'Your case summary (written by you)', 'safety_summary', 'textarea', 17, {
       sensitive: true,
       applicableFactStates: USER_ONLY_STATES,
     }),
@@ -651,7 +1107,7 @@ export const ENT_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
       importance: 'essential',
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
-    mkField('ent.primary_area', 'Primary ENT area', 'ent_history', 'multi_chips', 2, {
+    mkField('ent.primary_area', 'Primary ENT area', 'ent_history', 'checkbox_group', 2, {
       importance: 'recommended',
       options: [
         { value: 'ear', label: 'Ear / Hearing' },
@@ -659,11 +1115,47 @@ export const ENT_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'throat', label: 'Throat / Neck' },
       ],
     }),
-    mkField('ent.laterality', 'Side / laterality', 'ent_history', 'laterality', 3),
-    mkField('ent.ear_notes', 'Ear examination notes', 'ent_exam', 'textarea', 4, { placeholder: 'Pinna, canal, tympanic membrane if examined...' }),
-    mkField('ent.nose_notes', 'Nose & sinus examination notes', 'ent_exam', 'textarea', 5),
-    mkField('ent.throat_notes', 'Oral cavity, throat & neck notes', 'ent_exam', 'textarea', 6),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 7, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('ent.laterality', 'Side / laterality', 'ent_history', 'laterality', 3, { importance: 'recommended' }),
+    mkField('ent.onset_pattern', 'Onset pattern', 'ent_history', 'radio_inline', 4, {
+      importance: 'recommended',
+      options: [
+        { value: 'acute', label: 'Acute' },
+        { value: 'subacute', label: 'Subacute' },
+        { value: 'chronic', label: 'Chronic' },
+        { value: 'recurrent', label: 'Recurrent' },
+      ],
+    }),
+    mkField('ent.symptoms', 'Reported symptoms', 'ent_history', 'checkbox_group', 5, {
+      importance: 'recommended',
+      options: [
+        { value: 'pain', label: 'Pain' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'hearing_change', label: 'Hearing change' },
+        { value: 'blockage', label: 'Blockage' },
+        { value: 'vertigo', label: 'Vertigo' },
+        { value: 'hoarseness', label: 'Hoarseness' },
+      ],
+    }),
+    mkField('ent.exam_method', 'Exam performed', 'ent_exam', 'checkbox_group', 6, {
+      importance: 'recommended',
+      options: [
+        { value: 'otoscopy', label: 'Otoscopy' },
+        { value: 'rhinoscopy', label: 'Anterior rhinoscopy' },
+        { value: 'throat_insp', label: 'Throat inspection' },
+        { value: 'neck_palp', label: 'Neck palpation' },
+      ],
+    }),
+    mkField('ent.ear_notes', 'Ear examination notes', 'ent_exam', 'textarea', 7, {
+      placeholder: 'Pinna, canal, tympanic membrane if examined...',
+      quickPresets: ['Pinna', 'Canal', 'Tympanic membrane'],
+    }),
+    mkField('ent.nose_notes', 'Nose & sinus examination notes', 'ent_exam', 'textarea', 8, {
+      quickPresets: ['Septum', 'Turbinates', 'Discharge'],
+    }),
+    mkField('ent.throat_notes', 'Oral cavity, throat & neck notes', 'ent_exam', 'textarea', 9, {
+      quickPresets: ['Tonsils', 'Pharynx', 'Neck nodes'],
+    }),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 10, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 
@@ -692,11 +1184,79 @@ export const OPHTHALMOLOGY_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
     mkField('ophth.laterality', 'Eye affected (laterality)', 'eye_history', 'laterality', 2, { importance: 'recommended' }),
-    mkField('ophth.va_right', 'Visual acuity — Right eye (entered by you)', 'eye_exam', 'text', 3, { placeholder: 'e.g., 6/6 or Not examined' }),
-    mkField('ophth.va_left', 'Visual acuity — Left eye (entered by you)', 'eye_exam', 'text', 4, { placeholder: 'e.g., 6/6 or Not examined' }),
-    mkField('ophth.anterior_segment', 'Anterior segment / external exam notes', 'eye_exam', 'textarea', 5),
-    mkField('ophth.posterior_segment', 'Fundus / posterior segment notes', 'eye_exam', 'textarea', 6),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 7, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('ophth.symptoms', 'Reported eye symptoms', 'eye_history', 'checkbox_group', 3, {
+      importance: 'recommended',
+      options: [
+        { value: 'blurred_vision', label: 'Blurred vision' },
+        { value: 'redness', label: 'Redness' },
+        { value: 'pain', label: 'Pain' },
+        { value: 'watering', label: 'Watering' },
+        { value: 'discharge', label: 'Discharge' },
+        { value: 'photophobia', label: 'Photophobia' },
+      ],
+    }),
+    mkField('ophth.va_right', 'Visual acuity — Right eye', 'eye_exam', 'select', 4, {
+      importance: 'recommended',
+      options: [
+        { value: '6/6', label: '6/6' },
+        { value: '6/9', label: '6/9' },
+        { value: '6/12', label: '6/12' },
+        { value: '6/18', label: '6/18' },
+        { value: '6/24', label: '6/24' },
+        { value: '6/36', label: '6/36' },
+        { value: '6/60', label: '6/60' },
+        { value: 'CF', label: 'Counting fingers (CF)' },
+        { value: 'HM', label: 'Hand movements (HM)' },
+        { value: 'PL+', label: 'Perception of light (PL+)' },
+        { value: 'NPL', label: 'No PL (NPL)' },
+      ],
+    }),
+    mkField('ophth.va_left', 'Visual acuity — Left eye', 'eye_exam', 'select', 5, {
+      importance: 'recommended',
+      options: [
+        { value: '6/6', label: '6/6' },
+        { value: '6/9', label: '6/9' },
+        { value: '6/12', label: '6/12' },
+        { value: '6/18', label: '6/18' },
+        { value: '6/24', label: '6/24' },
+        { value: '6/36', label: '6/36' },
+        { value: '6/60', label: '6/60' },
+        { value: 'CF', label: 'Counting fingers (CF)' },
+        { value: 'HM', label: 'Hand movements (HM)' },
+        { value: 'PL+', label: 'Perception of light (PL+)' },
+        { value: 'NPL', label: 'No PL (NPL)' },
+      ],
+    }),
+    mkField('ophth.pupil_reaction', 'Pupil reaction (if checked)', 'eye_exam', 'select', 6, {
+      importance: 'recommended',
+      options: [
+        { value: 'equal_reactive', label: 'Equal & reactive' },
+        { value: 'sluggish', label: 'Sluggish' },
+        { value: 'asymmetric', label: 'Asymmetric' },
+        { value: 'not_examined', label: 'Not examined' },
+      ],
+    }),
+    mkField('ophth.iop_right', 'IOP — Right eye (optional)', 'eye_exam', 'range_slider', 7, {
+      unit: 'mmHg',
+      min: 5,
+      max: 60,
+      step: 1,
+      milestones: [12, 16, 21, 30],
+    }),
+    mkField('ophth.iop_left', 'IOP — Left eye (optional)', 'eye_exam', 'range_slider', 8, {
+      unit: 'mmHg',
+      min: 5,
+      max: 60,
+      step: 1,
+      milestones: [12, 16, 21, 30],
+    }),
+    mkField('ophth.anterior_segment', 'Anterior segment / external exam notes', 'eye_exam', 'textarea', 9, {
+      quickPresets: ['Lids', 'Conjunctiva', 'Cornea', 'Anterior chamber', 'Lens'],
+    }),
+    mkField('ophth.posterior_segment', 'Fundus / posterior segment notes', 'eye_exam', 'textarea', 10, {
+      quickPresets: ['Optic disc', 'Macula', 'Vessels', 'Not dilated'],
+    }),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 11, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 
@@ -724,7 +1284,27 @@ export const DERMATOLOGY_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
       importance: 'essential',
       outputMappings: ['case_sheet', 'cue_complaints', 'presentation'],
     }),
-    mkField('derm.distribution', 'Distribution / body areas', 'skin_exam', 'multi_chips', 2, {
+    mkField('derm.course_pattern', 'Course pattern', 'skin_history', 'select', 2, {
+      importance: 'recommended',
+      options: [
+        { value: 'acute', label: 'Acute' },
+        { value: 'subacute', label: 'Subacute' },
+        { value: 'chronic', label: 'Chronic' },
+        { value: 'recurrent', label: 'Recurrent' },
+        { value: 'unknown', label: 'Unknown' },
+      ],
+    }),
+    mkField('derm.symptom_quality', 'Symptom quality', 'skin_history', 'radio_inline', 3, {
+      importance: 'recommended',
+      options: [
+        { value: 'itchy', label: 'Itchy' },
+        { value: 'painful', label: 'Painful' },
+        { value: 'both', label: 'Both' },
+        { value: 'asymptomatic', label: 'Asymptomatic' },
+        { value: 'not_asked', label: 'Not asked' },
+      ],
+    }),
+    mkField('derm.distribution', 'Distribution / body areas', 'skin_exam', 'checkbox_group', 4, {
       importance: 'recommended',
       options: [
         { value: 'face_scalp', label: 'Face / Scalp' },
@@ -737,12 +1317,33 @@ export const DERMATOLOGY_SHORT_CASE_V1: TemplateDefinition = buildTemplate({
         { value: 'mucosal', label: 'Mucosal' },
       ],
     }),
-    mkField('derm.exposure_hx', 'Exposure, drug & family skin history', 'skin_history', 'textarea', 3),
-    mkField('derm.lesion_description', 'Morphology & exam description (text only)', 'skin_exam', 'textarea', 4, {
+    mkField('derm.morphology', 'Lesion morphology', 'skin_exam', 'checkbox_group', 5, {
       importance: 'recommended',
+      options: [
+        { value: 'macule', label: 'Macule' },
+        { value: 'papule', label: 'Papule' },
+        { value: 'plaque', label: 'Plaque' },
+        { value: 'vesicle', label: 'Vesicle' },
+        { value: 'pustule', label: 'Pustule' },
+        { value: 'nodule', label: 'Nodule' },
+        { value: 'scale', label: 'Scale' },
+        { value: 'ulcer', label: 'Ulcer' },
+        { value: 'crust', label: 'Crust' },
+      ],
+    }),
+    mkField('derm.lesion_size_cm', 'Largest lesion size (optional)', 'skin_exam', 'number', 6, {
+      unit: 'cm',
+      min: 0,
+      max: 50,
+      step: 0.1,
+    }),
+    mkField('derm.exposure_hx', 'Exposure, drug & family skin history', 'skin_history', 'textarea', 7),
+    mkField('derm.lesion_description', 'Morphology & exam description (text only)', 'skin_exam', 'textarea', 8, {
+      importance: 'optional',
+      quickPresets: ['Site', 'Size', 'Shape', 'Colour', 'Surface', 'Border'],
       helpText: 'Do not upload patient photographs. Describe findings in text only.',
     }),
-    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 5, { applicableFactStates: USER_ONLY_STATES }),
+    mkField('assessment.user_assessment', 'Your summary (written by you)', 'assessment_plan', 'textarea', 9, { applicableFactStates: USER_ONLY_STATES }),
   ],
 });
 

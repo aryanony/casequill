@@ -272,12 +272,12 @@ export const AdminMonetisationView: React.FC<AdminMonetisationViewProps> = ({
       action: 'pricing.reset_defaults',
       target: 'pricing_catalogue',
       environment: activeEnv,
-      reason: 'Restored default Free / Starter / Plus / Pro catalogue',
+      reason: 'Restored default Free / Starter / Plus catalogue',
       outcome: 'allowed',
     });
     onNotice({
       kind: 'ok',
-      message: 'Restored default INR plans (Free ₹0, Starter ₹49, Plus ₹149, Pro ₹299) and published live.',
+      message: 'Restored default INR plans (Free ₹0, Starter ₹49, Plus ₹149) and published live.',
     });
   };
 

@@ -486,7 +486,7 @@ export const AffiliateProgrammePublicPage: React.FC<GrowthPublicPageNavProps> = 
               options={[
                 { value: '49', label: 'Starter Monthly (₹49)' },
                 { value: '149', label: 'Plus Monthly (₹149)' },
-                { value: '299', label: 'Pro Monthly (₹299)' },
+                { value: '499', label: 'Starter Annual (₹499)' },
                 { value: '1499', label: 'Plus Annual (₹1,499)' },
               ]}
             />

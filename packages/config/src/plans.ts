@@ -186,24 +186,24 @@ export const DEFAULT_FEATURE_CATALOGUE: FeatureDefinition[] = [
 ];
 
 export const DEFAULT_PRICING_DISPLAY_COPY: PricingDisplayCopy = {
-  heroHeadline: 'Simple, student-friendly pricing with honest offline freedom.',
+  heroHeadline: 'Built for MBBS postings — less than two chai a week to never lose a case.',
   heroSubheadline:
-    'Capture cases, organise clinical notes, and prepare confidently for rounds and vivas — free forever on your own device, or add affordable encrypted cloud backup when you want multi-device continuity.',
+    'Draft cases offline in lifts & wards free forever, or pick ₹49 Starter or ₹149 Plus for instant phone-to-laptop backup, viva-ready packets, and residency-scale history.',
   valuePillars: [
-    'Capture cases',
-    'Organise clinical notes',
-    'Prepare confidently',
-    'Keep your work accessible',
+    '₹0 forever on device',
+    'No card for Free',
+    'Works offline in wards',
+    'Cancel anytime, keep notes',
   ],
   taxNotice:
-    'Prices shown in Indian Rupees (INR). Applicable GST (18% when invoicing entity registration completes) is displayed clearly before checkout confirmation.',
+    'Transparent INR pricing. Applicable GST (18% once invoicing registration completes) is shown before checkout confirmation.',
   trustNotice:
     'Gate 0 Zero-AI clinical honesty: CaseQuill never charges for or uses AI diagnosis or clinical advice. Payments remain in Sandbox / Pending Provider Credentials until live Razorpay production verification.',
   comparisonFootnote:
-    'Local JSON backups and read/export access to any data you created remain available even if you cancel or downgrade a paid plan.',
-  closingCtaHeadline: 'Start drafting on your phone in 30 seconds — no card required.',
+    'Your local JSON backups and read/export access stay unlocked forever — even if you cancel or downgrade.',
+  closingCtaHeadline: 'Ready before your next morning round — start in 30 seconds.',
   closingCtaSubtext:
-    'Begin with Free Local-First or try the interactive synthetic Medicine practice cases immediately.',
+    'Draft free with zero card, or explore a synthetic Medicine Long Case right away.',
   faqs: [
     {
       id: 'faq_free_forever',
@@ -214,10 +214,10 @@ export const DEFAULT_PRICING_DISPLAY_COPY: PricingDisplayCopy = {
     },
     {
       id: 'faq_local_vs_cloud',
-      question: 'What is the difference between Local-Only (Free) and Cloud Sync (Starter / Plus / Pro)?',
+      question: 'Should I pick Free, Starter (₹49), or Plus (₹149)?',
       answer:
-        'On Free, your notes stay strictly on this browser and never upload to CaseQuill servers. Upgrading to Starter, Plus, or Pro unlocks explicit-consent encrypted cloud storage, automatic conflict-safe sync across devices, and timed cloud restore points.',
-      category: 'Storage',
+        'Free (₹0) is great on one phone for initial ward postings. Starter (₹49/mo · ~₹1.6/day) adds encrypted sync between your ward phone and hostel laptop (2 devices, 250 cases). Plus (₹149/mo · ~₹5/day) is built for Final MBBS, CRRI interns & PG residents — 1,000 cases, 5 devices, 2 GB cloud vault, 90-day restore points, and bulk ZIP/A4 study packets.',
+      category: 'Plans',
     },
     {
       id: 'faq_cancel_downgrade',
@@ -249,14 +249,14 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     slug: 'free',
     name: 'Free · Local-First',
     shortLabel: 'Free',
-    tagline: 'Everything needed to capture bedside notes offline on this device — ₹0 forever.',
-    audienceSubtitle: 'Ideal for ward postings on one primary phone',
+    tagline: 'Your first ward notebook — draft cases offline on one phone, ₹0 forever.',
+    audienceSubtitle: 'Try CaseQuill on one phone · 1st–2nd Yr postings',
     badgeLabel: 'Forever Free',
     recommended: false,
     displayOrder: 1,
     visibility: 'published',
     isEnabledInMvp: true,
-    ctaLabel: 'Start Free',
+    ctaLabel: 'Start Free — ₹0',
     pricing: {
       currency: 'INR',
       monthlyPriceInr: 0,
@@ -282,10 +282,10 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     bulkExportEnabled: false,
     prioritySupportEnabled: false,
     highlights: [
-      'Up to 15 active cases stored offline on this device',
-      'Offline IndexedDB saving & basic case version history (10 milestones)',
-      'Manual JSON export & SHA-256 restore preview — zero paywall',
-      '100% local privacy (no card required, no cloud uploads)',
+      '15 active structured cases across all 9 clinical departments',
+      'Works 100% offline inside lifts & wards (IndexedDB saving)',
+      'Instant Case Sheet, source-only ISBAR & timed viva cue cards',
+      'Free SHA-256 JSON export & restore — zero card required',
     ],
     featureEntitlements: {
       local_workspace: { featureKey: 'local_workspace', enabled: true, quotaValue: null, quotaUnit: null, retentionDays: null, displayValue: 'Included' },
@@ -306,14 +306,14 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     slug: 'starter',
     name: 'Starter · Cloud Continuity',
     shortLabel: 'Starter',
-    tagline: 'Essential cloud sync across phone & laptop with 500 MB storage and 30-day recovery.',
-    audienceSubtitle: 'Built for MBBS learners wanting automatic backup',
-    badgeLabel: 'Student Entry',
+    tagline: 'Never lose a bedside case — auto-sync ward phone to hostel laptop for ~₹1.6/day.',
+    audienceSubtitle: 'For MBBS 2nd–Final Yr students in daily wards',
+    badgeLabel: 'Less than 2 Chai/Wk',
     recommended: false,
     displayOrder: 2,
     visibility: 'published',
     isEnabledInMvp: true,
-    ctaLabel: 'Choose Starter',
+    ctaLabel: 'Start Starter · ₹49',
     pricing: {
       currency: 'INR',
       monthlyPriceInr: 49,
@@ -339,10 +339,10 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     bulkExportEnabled: false,
     prioritySupportEnabled: false,
     highlights: [
-      'Everything in Free, expanded up to 250 active cases',
-      '500 MB account-linked cloud storage & automatic sync',
-      'Up to 2 registered devices (e.g. ward phone + hostel laptop)',
-      '30-day cloud recovery window & extended case history (25 snapshots)',
+      '250 active cases — covers every MBBS ward posting cleanly',
+      'Auto-backup & sync: ward phone + hostel laptop (2 devices)',
+      '500 MB encrypted cloud vault & 30-day accidental-delete safety',
+      '25 version snapshots per case — roll back edits anytime',
     ],
     featureEntitlements: {
       local_workspace: { featureKey: 'local_workspace', enabled: true, quotaValue: null, quotaUnit: null, retentionDays: null, displayValue: 'Included' },
@@ -363,14 +363,14 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     slug: 'plus',
     name: 'Plus · Multi-Device & Exam Ready',
     shortLabel: 'Plus',
-    tagline: '2 GB cloud storage, 5 devices, 90-day restore points & bulk export for clinical postings.',
-    audienceSubtitle: 'Recommended for CRRI interns & final-year postings',
+    tagline: 'Full practical, CRRI & PG residency shield — 1,000 cases, 5 devices & bulk exam packets.',
+    audienceSubtitle: 'Most chosen by Final Yr MBBS, CRRI interns & residents',
     badgeLabel: 'Recommended',
     recommended: true,
     displayOrder: 3,
     visibility: 'published',
     isEnabledInMvp: true,
-    ctaLabel: 'Upgrade to Plus',
+    ctaLabel: 'Go Plus · Exam Ready',
     pricing: {
       currency: 'INR',
       monthlyPriceInr: 149,
@@ -396,10 +396,10 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     bulkExportEnabled: true,
     prioritySupportEnabled: false,
     highlights: [
-      'Everything in Starter, expanded to 2 GB cloud storage & 1,000 active cases',
-      'Up to 5 registered devices with enhanced sync conflict monitoring',
-      '90-day restore-point retention & 50 version snapshots per case',
-      'Checksummed bulk export & multi-case study packets',
+      '1,000 active cases — full MBBS, CRRI & PG rotation archive',
+      'Up to 5 devices: ward phone, tablet, hostel laptop & home PC',
+      '2 GB encrypted cloud vault & 90-day restore-point protection',
+      'Bulk ZIP/JSON + multi-case viva & logbook study packets',
     ],
     featureEntitlements: {
       local_workspace: { featureKey: 'local_workspace', enabled: true, quotaValue: null, quotaUnit: null, retentionDays: null, displayValue: 'Included' },
@@ -421,13 +421,13 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
     name: 'Pro · High-Volume Clinician & PG',
     shortLabel: 'Pro',
     tagline: '10 GB cloud allowance, 10 devices, 180-day restore retention & full version management.',
-    audienceSubtitle: 'Designed for high-volume postings & multi-term archives',
-    badgeLabel: 'Maximum Continuity',
+    audienceSubtitle: 'Temporarily paused — consolidated into Starter (₹49) & Plus (₹149)',
+    badgeLabel: 'Paused',
     recommended: false,
     displayOrder: 4,
-    visibility: 'published',
-    isEnabledInMvp: true,
-    ctaLabel: 'Upgrade to Pro',
+    visibility: 'archived',
+    isEnabledInMvp: false,
+    ctaLabel: 'Paused',
     pricing: {
       currency: 'INR',
       monthlyPriceInr: 299,
@@ -521,10 +521,10 @@ export const DEFAULT_DYNAMIC_PLANS: DynamicPlanConfig[] = [
 export const DEFAULT_COUPONS: CouponDefinition[] = [
   {
     code: 'WARD15',
-    description: '15% introductory learner launch discount on Starter, Plus, or Pro',
+    description: '15% student launch discount on Starter (₹49) or Plus (₹149)',
     discountType: 'percent',
     discountValue: 15,
-    applicablePlans: ['starter', 'plus', 'pro'],
+    applicablePlans: ['starter', 'plus'],
     applicableIntervals: ['monthly', 'yearly'],
     active: true,
     maxRedemptions: 500,
@@ -534,10 +534,10 @@ export const DEFAULT_COUPONS: CouponDefinition[] = [
   },
   {
     code: 'CRRI200',
-    description: 'Flat ₹200 off yearly Plus or Pro plans for CRRI cohorts',
+    description: 'Flat ₹200 off yearly Plus plan (₹1,499/yr) for interns & residents',
     discountType: 'flat_inr',
     discountValue: 200,
-    applicablePlans: ['plus', 'pro'],
+    applicablePlans: ['plus'],
     applicableIntervals: ['yearly'],
     active: true,
     maxRedemptions: 250,
@@ -586,7 +586,6 @@ export const ACTIVE_MVP_PLANS: PlanEntitlementDefinition[] = [
   PLAN_CATALOG.free,
   PLAN_CATALOG.starter,
   PLAN_CATALOG.plus,
-  PLAN_CATALOG.pro,
 ];
 
 export function createDefaultPricingCatalogueBundle(): PricingCatalogueBundle {

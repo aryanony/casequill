@@ -59,7 +59,10 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
     initialMode,
   );
   const [selectedTier, setSelectedTier] = useState<PlanTierId>(
-    initialPlanTier && initialPlanTier !== 'free' && initialPlanTier !== 'institution_future'
+    initialPlanTier &&
+      initialPlanTier !== 'free' &&
+      initialPlanTier !== 'institution_future' &&
+      initialPlanTier !== 'pro'
       ? initialPlanTier
       : 'plus',
   );
@@ -85,7 +88,8 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
     if (
       initialPlanTier &&
       initialPlanTier !== 'free' &&
-      initialPlanTier !== 'institution_future'
+      initialPlanTier !== 'institution_future' &&
+      initialPlanTier !== 'pro'
     ) {
       setSelectedTier(initialPlanTier);
     }
@@ -359,7 +363,7 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
                   className="min-h-[40px] px-4 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Compare Starter / Plus / Pro Plans</span>
+                  <span>Compare ₹49 &amp; ₹149 Plans</span>
                 </button>
               </div>
             </div>
@@ -445,7 +449,7 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
               </div>
 
               {/* Tier Radio Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {paidPlans.map((plan) => {
                   const selected = plan.id === selectedPlan?.id;
                   const price =
@@ -456,6 +460,9 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
                     plan.pricing.monthlyPriceInr,
                     plan.pricing.yearlyPriceInr,
                   );
+                  const perDay = price / (interval === 'yearly' ? 365 : 30);
+                  const perDayLabel =
+                    perDay < 2 ? `₹${perDay.toFixed(1)}/day` : `₹${Math.round(perDay)}/day`;
                   return (
                     <button
                       key={plan.id}
@@ -465,27 +472,36 @@ export const UpgradeCheckoutModal: React.FC<UpgradeCheckoutModalProps> = ({
                         setCheckoutError(null);
                       }}
                       data-testid={`checkout-select-${plan.id}`}
-                      className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                      className={`text-left rounded-xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                         selected
-                          ? 'bg-[#E6F3F1]/75 dark:bg-[#084E4A]/55 border-[#0F6B66] dark:border-[#72C8C0]'
-                          : 'bg-[#F7F9F8] dark:bg-[#0B171D] border-[#DFE7E7] dark:border-[#263B46]'
+                          ? 'bg-[#E6F3F1]/75 dark:bg-[#084E4A]/55 border-[#0F6B66] dark:border-[#72C8C0] ring-1 ring-[#0F6B66]/25'
+                          : 'bg-[#F7F9F8] dark:bg-[#0B171D] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66]/50'
                       }`}
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-1">
+                        <div className="flex items-center justify-between gap-1.5">
                           <span className="font-headline font-bold text-sm text-[#172B36] dark:text-[#E2ECEF]">
                             {plan.shortLabel}
                           </span>
-                          {plan.recommended && (
+                          {plan.recommended ? (
                             <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#0F6B66] text-white">
-                              Best Value
+                              Most Popular
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FFF4DF] dark:bg-[#5C3804] text-[#6B4208] dark:text-[#FFF4DF]">
+                              &lt; 2 Chai/Wk
                             </span>
                           )}
                         </div>
-                        <div className="font-mono-code text-lg font-bold text-[#0F6B66] dark:text-[#72C8C0] tabular-nums">
-                          {formatInr(price)}
-                          <span className="text-[11px] font-normal text-[#526571] dark:text-[#A3B4BE]">
-                            /{interval === 'yearly' ? 'yr' : 'mo'}
+                        <div className="flex items-baseline gap-2 tabular-nums">
+                          <span className="font-mono-code text-xl font-bold text-[#0F6B66] dark:text-[#72C8C0]">
+                            {formatInr(price)}
+                            <span className="text-[11px] font-normal text-[#526571] dark:text-[#A3B4BE]">
+                              /{interval === 'yearly' ? 'yr' : 'mo'}
+                            </span>
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE]">
+                            ≈ {perDayLabel}
                           </span>
                         </div>
                         {interval === 'yearly' && savings.hasPositiveSavings && (
