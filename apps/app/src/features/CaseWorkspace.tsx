@@ -145,7 +145,7 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
         if (idx >= 0 && idx < sorted.length - 1) {
           setActiveSectionId(sorted[idx + 1].id);
         } else {
-          handleTabChange('case_sheet');
+          handleTabChange('export');
         }
       } else if (activeTab === 'completeness') {
         handleTabChange('case_sheet');
@@ -398,6 +398,7 @@ export const CaseWorkspace: React.FC<CaseWorkspaceProps> = ({
               onCloneSyntheticSample={onCloneSyntheticSample}
               onConvertQuickToLong={onConvertQuickToLong}
               onSubmitSectionFeedback={onSubmitSectionFeedback}
+              onProceedToExport={() => handleTabChange('export')}
             />
 
             {/* Optional XL+ Split-View Live Deterministic Case Sheet Preview */}

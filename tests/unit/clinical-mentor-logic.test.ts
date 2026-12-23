@@ -4,18 +4,22 @@ import {
   CLINICAL_DEPARTMENTS,
   ClinicalIntakeSchema,
   ClinicalReportResponseSchema,
+  DEPARTMENT_POSTING_SCHEMAS,
   QA_CLINICAL_SCENARIOS,
   detectDeterministicRedFlags,
   formatClinicalReportMarkdown,
   getClinicalDepartment,
+  getDepartmentPostingSchema,
   questionAsksForProhibitedVitalsOrLabs,
   sanitizeDeIdentifiedInput,
-} from '../../packages/config/src/clinical-reasoning.ts';
+  serializeSpecializedDetails,
+  validateRequiredDepartmentFields,
+} from '../../packages/config/src/index.ts';
 
-describe('Clinical Mentor — 13-Department Reasoning Definitions', () => {
-  it('defines all 13 independent clinical department pathways', () => {
-    expect(CLINICAL_DEPARTMENTS).toHaveLength(13);
-    expect(CLINICAL_DEPARTMENT_IDS).toHaveLength(13);
+describe('Clinical Mentor — 14-Department MBBS Posting Definitions', () => {
+  it('defines all 14 independent clinical posting department pathways (7 Core + 7 Specialty & Acute)', () => {
+    expect(CLINICAL_DEPARTMENTS).toHaveLength(14);
+    expect(CLINICAL_DEPARTMENT_IDS).toHaveLength(14);
 
     expect([...CLINICAL_DEPARTMENT_IDS]).toEqual([
       'general_medicine',
@@ -31,7 +35,11 @@ describe('Clinical Mentor — 13-Department Reasoning Definitions', () => {
       'cardiology',
       'neurology',
       'urology',
+      'emergency_medicine',
     ]);
+
+    let coreCount = 0;
+    let specialtyCount = 0;
 
     for (const dept of CLINICAL_DEPARTMENTS) {
       expect(dept.name.length).toBeGreaterThan(0);
@@ -42,15 +50,70 @@ describe('Clinical Mentor — 13-Department Reasoning Definitions', () => {
       expect(dept.forbiddenRoutinePrompts.length).toBeGreaterThanOrEqual(6);
       expect(dept.systemDirective.length).toBeGreaterThanOrEqual(80);
       expect(dept.exampleScenarios.length).toBeGreaterThanOrEqual(1);
+
+      const posting = DEPARTMENT_POSTING_SCHEMAS[dept.id];
+      expect(posting).toBeDefined();
+      expect(posting.postingUnits.length).toBeGreaterThanOrEqual(3);
+      expect(posting.fields.length).toBeGreaterThanOrEqual(6);
+      expect(posting.fields.some((f) => f.importance === 'required')).toBe(true);
+      expect(posting.fields.some((f) => f.importance === 'recommended')).toBe(true);
+      expect(posting.fields.some((f) => f.importance === 'optional')).toBe(true);
+
+      if (posting.postingCategory === 'core') coreCount += 1;
+      else specialtyCount += 1;
     }
+
+    expect(coreCount).toBe(7);
+    expect(specialtyCount).toBe(7);
   });
 
-  it('resolves unique directives for ENT vs General Medicine', () => {
+  it('uses specialized typed inputs distinct to each department (no generic copy-paste form)', () => {
+    const obgyn = getDepartmentPostingSchema('obgyn');
+    const paeds = getDepartmentPostingSchema('paediatrics');
+    const er = getDepartmentPostingSchema('emergency_medicine');
+    const pulm = getDepartmentPostingSchema('respiratory_medicine');
+
+    expect(obgyn.fields.some((f) => f.type === 'date' && f.key === 'lmp_date')).toBe(true);
+    expect(paeds.fields.some((f) => f.type === 'number' && f.key === 'child_age_months')).toBe(true);
+    expect(er.fields.some((f) => f.key === 'triage_urgency' && f.importance === 'required')).toBe(true);
+    expect(pulm.fields.some((f) => f.key === 'mmrc_grade' && f.type === 'range')).toBe(true);
+  });
+
+  it('validates required specialized fields and serializes typed values cleanly', () => {
+    const obgyn = getDepartmentPostingSchema('obgyn');
+    const emptyCheck = validateRequiredDepartmentFields(obgyn, {});
+    expect(emptyCheck.valid).toBe(false);
+    expect(emptyCheck.missingLabels.length).toBeGreaterThanOrEqual(1);
+
+    const filledCheck = validateRequiredDepartmentFields(obgyn, {
+      pregnancy_possibility: 'Missed period / possible',
+      pads_per_day: 6,
+      obgyn_warnings: ['Passing blood clots', 'Unilateral pelvic pain'],
+    });
+    expect(filledCheck.valid).toBe(true);
+
+    const serialized = serializeSpecializedDetails(obgyn, {
+      pregnancy_possibility: 'Missed period / possible',
+      bleeding_pattern: 'Heavy menstrual bleeding',
+      pads_per_day: 6,
+      obgyn_warnings: ['Passing blood clots', 'Unilateral pelvic pain'],
+    });
+    expect(serialized['Pregnancy Possibility / Missed Period']).toBe('Missed period / possible');
+    expect(serialized['Pad Soaking Intensity']).toBe('6 pads/d');
+    expect(serialized['Associated Gynae / Obstetric Warning Clues']).toBe(
+      'Passing blood clots, Unilateral pelvic pain',
+    );
+  });
+
+  it('resolves unique directives for ENT, General Medicine, and Emergency Medicine', () => {
     const ent = getClinicalDepartment('ent');
     const med = getClinicalDepartment('general_medicine');
+    const er = getClinicalDepartment('emergency_medicine');
     expect(ent.systemDirective).not.toBe(med.systemDirective);
+    expect(er.systemDirective).not.toBe(med.systemDirective);
     expect(ent.systemDirective.toLowerCase()).toContain('ear');
     expect(med.systemDirective.toLowerCase()).toContain('pyelonephritis');
+    expect(er.systemDirective.toLowerCase()).toContain('casualty');
   });
 
   it('validates all 10 mandatory QA clinical scenarios against ClinicalIntakeSchema', () => {
@@ -65,7 +128,7 @@ describe('Clinical Mentor — 13-Department Reasoning Definitions', () => {
 });
 
 describe('Clinical Mentor — Safety, Red Flags & History-Only Guards', () => {
-  it('triggers emergency red flags on ACS chest pain, stroke/SAH, suicidal risk, ectopic & airway/SJS emergencies', () => {
+  it('triggers emergency red flags on ACS chest pain, stroke/SAH, suicidal risk, ectopic & airway/SJS emergencies including specializedDetails', () => {
     expect(
       detectDeterministicRedFlags(
         {
@@ -91,7 +154,9 @@ describe('Clinical Mentor — Safety, Red Flags & History-Only Guards', () => {
         {
           departmentId: 'psychiatry',
           complaints: ['Low mood'],
-          additionalInfo: 'Reports thoughts of self-harm',
+          specializedDetails: {
+            'Safety / Self-Harm Screening': 'Active self-harm thoughts / intent',
+          },
         },
         [],
       )?.urgency,
@@ -112,6 +177,19 @@ describe('Clinical Mentor — Safety, Red Flags & History-Only Guards', () => {
         {
           departmentId: 'dermatology',
           complaints: ['Rash', 'Mucosal erosions in mouth'],
+        },
+        [],
+      )?.urgency,
+    ).toBe('emergency');
+
+    expect(
+      detectDeterministicRedFlags(
+        {
+          departmentId: 'emergency_medicine',
+          complaints: ['Lip swelling'],
+          specializedDetails: {
+            'Subjective Airway / Breathing / Alertness Clues': 'Stridor / lip or tongue swelling',
+          },
         },
         [],
       )?.urgency,
@@ -162,7 +240,7 @@ describe('Clinical Mentor — Safety, Red Flags & History-Only Guards', () => {
 });
 
 describe('Clinical Mentor — Report Formatting Contract', () => {
-  it('validates and formats all 6 numbered sections into copy-ready Markdown', () => {
+  it('validates and formats all 6 numbered sections plus Posting Unit and Department Intake Details into Markdown', () => {
     const sampleReport = {
       singleLineDiagnosis:
         '48-year-old female with right-sided acute pyelonephritis — possible complicated UTI requiring urgent evaluation.',
@@ -251,12 +329,18 @@ describe('Clinical Mentor — Report Formatting Contract', () => {
       'General Medicine',
       {
         departmentId: 'general_medicine',
+        postingUnit: 'Female Medical Ward',
         complaints: ['Right-sided abdominal pain', 'Dysuria', 'Fever'],
         duration: '4 days',
+        specializedDetails: {
+          'Symptom Onset & Course': 'Acute (1–7 days)',
+        },
       },
       sampleReport,
     );
 
+    expect(md).toContain('**Posting Unit / Ward:** Female Medical Ward');
+    expect(md).toContain('**Symptom Onset & Course:** Acute (1–7 days)');
     expect(md).toContain('## 1. Single-Line Clinical Diagnosis');
     expect(md).toContain('## 2. Complete HOPI');
     expect(md).toContain('## 3. Case Summary');

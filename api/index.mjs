@@ -1167,7 +1167,8 @@ var CLINICAL_DEPARTMENT_IDS = [
   "respiratory_medicine",
   "cardiology",
   "neurology",
-  "urology"
+  "urology",
+  "emergency_medicine"
 ];
 var SHARED_FORBIDDEN_ROUTINE_PROMPTS = [
   "blood pressure reading (mmHg)",
@@ -1835,6 +1836,63 @@ var CLINICAL_DEPARTMENTS = [
         ageSex: "34-year-old male"
       }
     ]
+  },
+  {
+    id: "emergency_medicine",
+    name: "Emergency Medicine (Casualty)",
+    shortName: "Emergency / ER",
+    iconKey: "siren",
+    accentHex: "#B91C1C",
+    tagline: "Triage, acute collapse, trauma, poisoning, anaphylaxis & life-threats",
+    reasoningFocus: "Think rapidly in ABCDE / immediate life-threat priority using history alone: triage impression, onset-to-peak tempo, trauma/poisoning/allergy context, subjective airway/breathing/consciousness clues, SAMPLE history (allergies, meds, past illness, last meal, events), and critical red flags.",
+    historyPhases: [
+      "Triage Urgency & Subjective Airway/Alertness",
+      "Onset-to-Peak Tempo & Event Mechanism",
+      "Life-Threatening Syndrome Differentiation",
+      "SAMPLE History (Allergies, Meds, Last Meal)",
+      "Time-Critical Complications & Red Flags",
+      "Acute Disposition & Diagnostic Impression"
+    ],
+    keyRiskFactors: [
+      "Anticoagulants / antiplatelets (bleeding risk in trauma or headache)",
+      "Known severe drug/food/insect allergies (anaphylaxis)",
+      "Diabetes, cardiac disease, epilepsy, asthma/COPD, immunosuppression",
+      "Toxic ingestion, snake/scorpion bite, occupational chemical exposure",
+      "Pregnancy possibility in acute collapse or abdominal pain",
+      "Recent surgery, immobilisation, or hospital discharge"
+    ],
+    complicationSignals: [
+      "Stridor, tongue/lip swelling, hoarseness, throat tightness (impending airway obstruction)",
+      "Struggling to speak in sentences or severe acute breathlessness",
+      "Sudden collapse, confusion, drowsiness, or active convulsions",
+      "Crushing chest pain with sweating or sudden tearing back pain",
+      "Severe active bleeding, head trauma on blood thinners, or suspected poisoning"
+    ],
+    vivaDomains: [
+      "Triage prioritisation (Red / Yellow / Green)",
+      "ABCDE primary survey & SAMPLE history",
+      "Acute shock, sepsis, anaphylaxis & toxidrome recognition",
+      "Time-critical stroke / ACS / trauma Golden Hour clues",
+      "Stabilisation principles & targeted emergency investigations"
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective: "Think as a senior Emergency Medicine attending managing Casualty / Triage. Prioritise immediate life threats FIRST (airway compromise, anaphylaxis, ACS, stroke/SAH, tension pneumothorax, septic shock, haemorrhage, ruptured ectopic, acute poisoning/toxidromes, severe trauma). Ask crisp, high-yield history questions using SAMPLE/event mechanism principles \u2014 NEVER ask for routine BP, PR, RR, SpO2, GCS numbers, or lab/imaging report values to continue!",
+    exampleScenarios: [
+      {
+        label: "Sudden lip swelling, wheeze & hives",
+        complaints: ["Sudden swelling of lips and tongue", "Difficulty breathing", "Hives"],
+        duration: "20 minutes",
+        associatedSymptoms: "Started shortly after taking a new painkiller tablet",
+        ageSex: "29-year-old female"
+      },
+      {
+        label: "Road traffic accident with chest & leg pain",
+        complaints: ["Pain over chest and right thigh after bike fall", "Dizziness"],
+        duration: "45 minutes",
+        associatedSymptoms: "Brief loss of consciousness reported by bystander",
+        ageSex: "26-year-old male"
+      }
+    ]
   }
 ];
 var CLINICAL_DEPARTMENT_MAP = Object.fromEntries(CLINICAL_DEPARTMENTS.map((d) => [d.id, d]));
@@ -1843,11 +1901,13 @@ function getClinicalDepartment(id) {
 }
 var ClinicalIntakeSchema = z.object({
   departmentId: z.enum(CLINICAL_DEPARTMENT_IDS),
+  postingUnit: z.string().trim().max(120).optional(),
   complaints: z.array(z.string().trim().min(1).max(160)).min(1).max(10),
   duration: z.string().trim().max(120).optional(),
   associatedSymptoms: z.string().trim().max(500).optional(),
   ageSex: z.string().trim().max(80).optional(),
-  additionalInfo: z.string().trim().max(1e3).optional()
+  additionalInfo: z.string().trim().max(1e3).optional(),
+  specializedDetails: z.record(z.string().max(120), z.string().max(600)).optional()
 });
 var ClinicalTurnSchema = z.object({
   id: z.string().min(1).max(80),
@@ -1984,10 +2044,13 @@ var EMERGENCY_PATTERNS = [
   }
 ];
 function detectDeterministicRedFlags(intake, turns, newSymptomsAdded) {
+  const specializedEntries = Object.entries(intake.specializedDetails ?? {}).map(([k, v]) => `${k}: ${v}`).join(" ");
   const combinedText = [
     ...intake.complaints,
+    intake.postingUnit ?? "",
     intake.associatedSymptoms ?? "",
     intake.additionalInfo ?? "",
+    specializedEntries,
     ...newSymptomsAdded ?? [],
     ...turns.map((t) => `${t.question} ${t.combinedAnswer}`)
   ].join(" ").toLowerCase();
@@ -13531,13 +13594,23 @@ var FINAL_REPORT_JSON_SCHEMA = {
   ]
 };
 function sanitizeIntake(intake) {
+  const cleanSpecialized = {};
+  if (intake.specializedDetails) {
+    for (const [key, val] of Object.entries(intake.specializedDetails)) {
+      const ck = sanitizeDeIdentifiedInput(key);
+      const cv = sanitizeDeIdentifiedInput(val);
+      if (ck && cv) cleanSpecialized[ck] = cv;
+    }
+  }
   return {
     departmentId: intake.departmentId,
+    postingUnit: intake.postingUnit ? sanitizeDeIdentifiedInput(intake.postingUnit) : void 0,
     complaints: intake.complaints.map(sanitizeDeIdentifiedInput).filter(Boolean),
     duration: intake.duration ? sanitizeDeIdentifiedInput(intake.duration) : void 0,
     associatedSymptoms: intake.associatedSymptoms ? sanitizeDeIdentifiedInput(intake.associatedSymptoms) : void 0,
     ageSex: intake.ageSex ? sanitizeDeIdentifiedInput(intake.ageSex) : void 0,
-    additionalInfo: intake.additionalInfo ? sanitizeDeIdentifiedInput(intake.additionalInfo) : void 0
+    additionalInfo: intake.additionalInfo ? sanitizeDeIdentifiedInput(intake.additionalInfo) : void 0,
+    specializedDetails: Object.keys(cleanSpecialized).length ? cleanSpecialized : void 0
   };
 }
 function sanitizeTurns(turns) {
@@ -13549,12 +13622,18 @@ function sanitizeTurns(turns) {
   }));
 }
 function formatHistoryContext(dept, intake, turns, newSymptomsAdded) {
+  const specializedLines = Object.entries(intake.specializedDetails ?? {}).map(
+    ([label, value]) => `  - ${label}: ${value}`
+  );
   const lines = [
     `SELECTED DEPARTMENT: ${dept.name}`,
+    intake.postingUnit ? `POSTING UNIT / WARD: ${intake.postingUnit}` : "",
     `PATIENT CONTEXT (age/sex if given): ${intake.ageSex || "Not provided"}`,
     `PRESENTING COMPLAINTS (analyse ALL together as a single clinical syndrome): ${intake.complaints.join("; ")}`,
     `DURATION: ${intake.duration || "Not provided"}`,
     intake.associatedSymptoms ? `ASSOCIATED SYMPTOMS ALREADY NOTED: ${intake.associatedSymptoms}` : "",
+    specializedLines.length ? `DEPARTMENT-SPECIFIC INTAKE DETAILS ALREADY RECORDED (do NOT re-ask these):
+${specializedLines.join("\n")}` : "",
     intake.additionalInfo ? `ADDITIONAL INFORMATION PROVIDED: ${intake.additionalInfo}` : "",
     newSymptomsAdded?.length ? `NEW SYMPTOMS ADDED DURING INTERVIEW: ${newSymptomsAdded.map(sanitizeDeIdentifiedInput).join("; ")}` : "",
     "",

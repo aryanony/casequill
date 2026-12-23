@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
   buildSafeExportFilename,
+  composeNarrativeParagraph,
+  extractPatientBasics,
   formatCaseSheetCsv,
+  formatCaseSheetDoc,
   formatCaseSheetJson,
   formatCaseSheetMarkdown,
   formatCaseSheetPrintHtml,
@@ -9,11 +12,14 @@ import {
   formatReportPlainText,
   formatWhatsAppText,
   getAvailableReportProfiles,
+  type NarrativeOutputStyleId,
   type ReportRenderOptions,
 } from '@casequill/composer';
 import { scanForLikelyIdentifiers } from '@casequill/domain';
 import type { LocalCaseRecord, ReportProfileId, TemplateDefinition } from '@casequill/schemas';
 import {
+  ChevronDown,
+  ChevronUp,
   Code2,
   Copy,
   Download,
@@ -33,6 +39,57 @@ export interface ExportViewProps {
   onPrintCaseSheet: () => void;
   onPrintCueCard: () => void;
 }
+
+type OutputChoiceId = NarrativeOutputStyleId | ReportProfileId;
+
+interface OutputChoiceMeta {
+  id: OutputChoiceId;
+  label: string;
+  audience: string;
+  description: string;
+  kind: 'narrative' | 'structured';
+}
+
+const PRIMARY_OUTPUT_CHOICES: OutputChoiceMeta[] = [
+  {
+    id: 'ward_presentation',
+    label: 'Ward Presentation Paragraph',
+    audience: 'MBBS / Rounds / Viva',
+    description: 'Continuous bedside paragraph ready for professor rounds and case presentation.',
+    kind: 'narrative',
+  },
+  {
+    id: 'full_case_sheet',
+    label: 'Full Case Sheet',
+    audience: 'College / Hospital Chart',
+    description: 'Complete structured case record arranged by standard department sections.',
+    kind: 'structured',
+  },
+  {
+    id: 'opd_crisp',
+    label: 'OPD / Intern Crisp Note',
+    audience: 'Interns / Residents',
+    description: 'Tight single-paragraph summary of key complaints, positives, negatives & plan.',
+    kind: 'narrative',
+  },
+  {
+    id: 'isbar_handover',
+    label: 'ISBAR Handover',
+    audience: 'Doctors / Shift Duty',
+    description: 'Source-only Identify–Situation–Background–Assessment–Request format.',
+    kind: 'structured',
+  },
+];
+
+const EXTRA_NARRATIVE_CHOICES: OutputChoiceMeta[] = [
+  {
+    id: 'discharge_referral',
+    label: 'Discharge / Referral Summary',
+    audience: 'Hospital / Referral',
+    description: 'Multi-paragraph formal referral or discharge summary from entered facts.',
+    kind: 'narrative',
+  },
+];
 
 function triggerBlobDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -54,41 +111,87 @@ export const ExportView: React.FC<ExportViewProps> = ({
   onPrintCueCard,
 }) => {
   const profiles = useMemo(() => getAvailableReportProfiles(template), [template]);
-  const [profileId, setProfileId] = useState<ReportProfileId>(
-    profiles[0]?.id ?? 'full_case_sheet',
-  );
-  const [includeEmptyOptional, setIncludeEmptyOptional] = useState(true);
+  const patientBasics = useMemo(() => extractPatientBasics(record), [record]);
+
+  const [selectedChoice, setSelectedChoice] = useState<OutputChoiceId>('ward_presentation');
+  const [showMoreStyles, setShowMoreStyles] = useState(false);
+  const [showAdvancedExport, setShowAdvancedExport] = useState(false);
+  const [defaultFormat, setDefaultFormat] = useState<'pdf' | 'doc'>('pdf');
+  const [includeEmptyOptional, setIncludeEmptyOptional] = useState(false);
   const [includeFactStateLabels, setIncludeFactStateLabels] = useState(true);
   const [pageSize, setPageSize] = useState<'A4' | 'Letter'>('A4');
   const [lastExportNotice, setLastExportNotice] = useState<string | null>(null);
+  const [editedNarratives, setEditedNarratives] = useState<Partial<Record<NarrativeOutputStyleId, string>>>({});
+
+  const isNarrative =
+    selectedChoice === 'ward_presentation' ||
+    selectedChoice === 'opd_crisp' ||
+    selectedChoice === 'discharge_referral';
+
+  const activeProfileId: ReportProfileId = isNarrative
+    ? 'full_case_sheet'
+    : (selectedChoice as ReportProfileId);
 
   const renderOptions: ReportRenderOptions = useMemo(
     () => ({
-      profileId,
+      profileId: activeProfileId,
       includeEmptyOptional,
       includeFactStateLabels,
       includeHeaderFooter: true,
       pageSize,
     }),
-    [profileId, includeEmptyOptional, includeFactStateLabels, pageSize],
+    [activeProfileId, includeEmptyOptional, includeFactStateLabels, pageSize],
   );
 
-  const plainText = useMemo(
+  const generatedNarrative = useMemo(() => {
+    if (!isNarrative) return '';
+    return composeNarrativeParagraph(record, template, selectedChoice as NarrativeOutputStyleId);
+  }, [isNarrative, record, template, selectedChoice]);
+
+  const activeNarrativeText = isNarrative
+    ? editedNarratives[selectedChoice as NarrativeOutputStyleId] ?? generatedNarrative
+    : '';
+
+  const structuredPlainText = useMemo(
     () => formatReportPlainText(record, template, renderOptions),
     [record, template, renderOptions],
   );
+
+  const activeOutputText = isNarrative ? activeNarrativeText : structuredPlainText;
   const whatsAppText = useMemo(() => formatWhatsAppText(record, template), [record, template]);
   const isbarText = useMemo(() => formatISBARPlainText(record, template), [record, template]);
-  const scan = useMemo(() => scanForLikelyIdentifiers(plainText), [plainText]);
+  const scan = useMemo(() => scanForLikelyIdentifiers(activeOutputText), [activeOutputText]);
 
-  const handleDownload = (ext: 'txt' | 'md' | 'json' | 'csv' | 'html') => {
-    const filename = buildSafeExportFilename(record.caseRef, profileId, ext);
-    if (ext === 'txt') {
-      triggerBlobDownload(filename, plainText, 'text/plain;charset=utf-8');
+  const extraChoices = useMemo<OutputChoiceMeta[]>(() => {
+    const profileExtras = profiles
+      .filter((p) => p.id !== 'full_case_sheet' && p.id !== 'isbar_handover')
+      .map((p) => ({
+        id: p.id as OutputChoiceId,
+        label: p.label,
+        audience: 'Structured',
+        description: p.description,
+        kind: 'structured' as const,
+      }));
+    return [...EXTRA_NARRATIVE_CHOICES, ...profileExtras];
+  }, [profiles]);
+
+  const allChoices = [...PRIMARY_OUTPUT_CHOICES, ...extraChoices];
+  const activeMeta = allChoices.find((c) => c.id === selectedChoice) ?? PRIMARY_OUTPUT_CHOICES[0];
+
+  const handleDownload = (ext: 'doc' | 'txt' | 'md' | 'json' | 'csv' | 'html') => {
+    const filename = buildSafeExportFilename(record.caseRef, selectedChoice, ext);
+    if (ext === 'doc') {
+      triggerBlobDownload(
+        filename,
+        formatCaseSheetDoc(record, template, renderOptions, isNarrative ? activeNarrativeText : undefined),
+        'application/msword;charset=utf-8',
+      );
+    } else if (ext === 'txt') {
+      triggerBlobDownload(filename, activeOutputText, 'text/plain;charset=utf-8');
     } else if (ext === 'md') {
       triggerBlobDownload(
         filename,
-        formatCaseSheetMarkdown(record, template, renderOptions),
+        isNarrative ? `# ${activeMeta.label}\n\n${activeNarrativeText}` : formatCaseSheetMarkdown(record, template, renderOptions),
         'text/markdown;charset=utf-8',
       );
     } else if (ext === 'json') {
@@ -113,290 +216,363 @@ export const ExportView: React.FC<ExportViewProps> = ({
     setLastExportNotice(`Downloaded ${filename}`);
   };
 
-  const activeProfile = profiles.find((p) => p.id === profileId) ?? profiles[0];
+  const handlePrimaryExport = () => {
+    if (defaultFormat === 'doc') {
+      handleDownload('doc');
+    } else {
+      onPrintCaseSheet();
+    }
+  };
 
   return (
     <div
       data-testid="export-view"
-      className="rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border border-[#DFE7E7] dark:border-[#263B46] p-5 sm:p-6 flex flex-col gap-6"
+      className="rounded-2xl bg-[#FCFAF5] dark:bg-[#16262F] border border-[#DFE7E7] dark:border-[#263B46] p-5 sm:p-6 flex flex-col gap-5"
     >
-      <div className="space-y-1 max-w-prose">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
-          Report Preview &amp; Export Centre · {template.departmentName}
-        </p>
-        <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-          Generate structured reports &amp; real downloadable files
-        </h2>
-        <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-          Every export is generated deterministically from your saved case record without altering
-          the source. Every copy action requires de-identification confirmation.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1 flex-1 min-w-0 max-w-prose">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
+            Output &amp; Export Studio · {template.departmentName}
+          </p>
+          <h2 className="font-headline text-xl sm:text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
+            Choose your summary style &amp; export format
+          </h2>
+          <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
+            Built strictly from the details you entered — ready for college rounds, hospital charts,
+            intern handovers, and MBBS exams.
+          </p>
+          {patientBasics.formattedLine && (
+            <p className="text-xs font-medium text-[#084E4A] dark:text-[#A6E3DC] pt-1">
+              Patient: {patientBasics.formattedLine}
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Live Local Identifier Check Status */}
+      {/* Subtle Identifier Privacy Reminder */}
       {scan.hasLikelyIdentifiers ? (
         <div
           role="alert"
           data-testid="export-identifier-banner"
-          className="rounded-xl bg-[#FCEDEA] dark:bg-[#7A2822]/40 border border-[#B64A42]/40 p-4 flex items-start gap-3"
+          className="rounded-xl bg-[#FCEDEA] dark:bg-[#7A2822]/40 border border-[#B64A42]/40 px-4 py-3 flex items-start gap-3"
         >
-          <ShieldAlert className="w-5 h-5 text-[#B64A42] dark:text-[#F29D96] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="flex-1 min-w-0 max-w-prose text-xs sm:text-sm text-[#7A2822] dark:text-[#FCEDEA] space-y-1">
+          <ShieldAlert className="w-4 h-4 text-[#B64A42] dark:text-[#F29D96] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex-1 min-w-0 text-xs text-[#7A2822] dark:text-[#FCEDEA] space-y-0.5">
             <p className="font-semibold">
-              Possible direct identifier detected ({scan.warnings.length} pattern
-              {scan.warnings.length === 1 ? '' : 's'})
+              Privacy check: possible identifier detected ({scan.warnings.map((w) => w.label).join(', ')}).
             </p>
-            <p className="text-xs opacity-95">
-              CaseQuill never silently edits your text. Review and remove identifying details in
-              Capture before exporting or printing.
+            <p className="opacity-90">
+              Use patient initials if sharing outside your hospital or college logbook.
             </p>
-            <ul className="list-disc pl-5 text-xs space-y-0.5">
-              {scan.warnings.map((w, idx) => (
-                <li key={`${w.category}-${idx}`}>
-                  <span className="font-semibold">{w.label}</span> ({w.matchedSample})
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       ) : (
-        <div className="rounded-xl bg-[#E7F4EC] dark:bg-[#0E4B3B]/35 border border-[#23856D]/25 p-4 flex items-start gap-3 text-xs sm:text-sm text-[#0E4B3B] dark:text-[#C8F5E6]">
-          <ShieldCheck className="w-5 h-5 text-[#23856D] dark:text-[#7DD7BB] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="flex-1 min-w-0 max-w-prose">
-            <p className="font-semibold">No obvious identifier pattern detected by local check</p>
-            <p className="text-xs opacity-90 mt-0.5">{scan.limitationNotice}</p>
-          </div>
+        <div className="rounded-xl bg-[#E7F4EC] dark:bg-[#0E4B3B]/35 border border-[#23856D]/25 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[#0E4B3B] dark:text-[#C8F5E6]">
+          <ShieldCheck className="w-4 h-4 text-[#23856D] dark:text-[#7DD7BB] shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            No obvious personal ID pattern detected. Always verify before sharing.
+          </span>
         </div>
       )}
 
-      {/* Report Profile Selector & Render Options */}
-      <section aria-label="Report profile and options" className="flex flex-col gap-3">
-        <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-          1. Choose Report Profile
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {profiles.map((p) => {
-            const active = p.id === profileId;
+      {/* Step 1 — Choose Output Purpose / Summary Style */}
+      <section aria-label="Output purpose and summary type" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
+            1. What type of output do you need?
+          </h3>
+          <button
+            type="button"
+            data-testid="toggle-more-output-styles"
+            aria-expanded={showMoreStyles}
+            onClick={() => setShowMoreStyles((v) => !v)}
+            className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1 hover:underline cursor-pointer"
+          >
+            <span>{showMoreStyles ? 'Fewer styles' : `+${extraChoices.length} more medical styles`}</span>
+            {showMoreStyles ? (
+              <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-stretch">
+          {(showMoreStyles ? allChoices : PRIMARY_OUTPUT_CHOICES).map((opt) => {
+            const active = opt.id === selectedChoice;
             return (
               <button
-                key={p.id}
+                key={opt.id}
                 type="button"
-                data-testid={`export-profile-${p.id}`}
-                onClick={() => setProfileId(p.id)}
-                className={`text-left p-3 rounded-xl border transition-colors ${
+                data-testid={`export-profile-${opt.id}`}
+                aria-pressed={active}
+                onClick={() => setSelectedChoice(opt.id)}
+                className={`text-left p-3 rounded-xl border transition-all flex flex-col gap-1 cursor-pointer ${
                   active
-                    ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/50 border-[#0F6B66] dark:border-[#72C8C0]'
+                    ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/55 border-[#0F6B66] dark:border-[#72C8C0] shadow-xs'
                     : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66]/60'
                 }`}
               >
-                <div className="font-headline text-xs sm:text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                  {p.label}
+                <div className="font-headline text-xs sm:text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF] leading-snug">
+                  {opt.label}
                 </div>
-                <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] mt-0.5 leading-snug">
-                  {p.description}
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#0F6B66] dark:text-[#72C8C0]">
+                  {opt.audience}
+                </div>
+                <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] leading-snug">
+                  {opt.description}
                 </div>
               </button>
             );
           })}
         </div>
+      </section>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-[#364B57] dark:text-[#A3B4BE]">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeEmptyOptional}
-              onChange={(e) => setIncludeEmptyOptional(e.target.checked)}
-              className="accent-[#0F6B66] w-4 h-4"
-            />
-            <span>Include blank optional fields</span>
-          </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeFactStateLabels}
-              onChange={(e) => setIncludeFactStateLabels(e.target.checked)}
-              className="accent-[#0F6B66] w-4 h-4"
-            />
-            <span>Show explicit fact-state labels</span>
-          </label>
-          <div className="inline-flex items-center gap-1.5">
-            <span>Page size:</span>
-            {(['A4', 'Letter'] as const).map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                aria-pressed={pageSize === sz}
-                onClick={() => setPageSize(sz)}
-                className={`px-2 py-0.5 rounded border font-semibold ${
-                  pageSize === sz
-                    ? 'bg-[#0F6B66] text-white border-[#0F6B66]'
-                    : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46]'
-                }`}
+      {/* Step 2 — Live Output Preview (Editable for paragraph styles) */}
+      <section aria-label="Live report preview" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
+            2. Preview — {activeMeta.label}
+          </h3>
+          <div className="flex items-center gap-2">
+            {lastExportNotice && (
+              <span
+                role="status"
+                data-testid="export-download-notice"
+                className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]"
               >
-                {sz}
-              </button>
-            ))}
+                {lastExportNotice}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => onRequestDeIdCopy(activeMeta.label, activeOutputText)}
+              data-testid="export-copy-plain-btn"
+              className="h-8 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+              <span>Copy</span>
+            </button>
           </div>
         </div>
+
+        {isNarrative ? (
+          <textarea
+            data-testid="export-live-preview"
+            aria-label={`Editable ${activeMeta.label}`}
+            rows={7}
+            value={activeNarrativeText}
+            onChange={(e) =>
+              setEditedNarratives((prev) => ({
+                ...prev,
+                [selectedChoice as NarrativeOutputStyleId]: e.target.value,
+              }))
+            }
+            className="w-full rounded-xl bg-white dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 text-xs sm:text-sm leading-relaxed text-[#172B36] dark:text-[#E2ECEF] focus:outline-none focus:border-[#0F6B66] resize-y"
+          />
+        ) : (
+          <pre
+            data-testid="export-live-preview"
+            className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl bg-white dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 font-mono-code text-xs leading-relaxed text-[#172B36] dark:text-[#E2ECEF]"
+          >
+            {structuredPlainText}
+          </pre>
+        )}
       </section>
 
-      {/* Live Preview */}
-      <section aria-label="Live report preview" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-            2. Live Preview — {activeProfile?.label}
-          </h3>
-          {lastExportNotice && (
-            <span
-              role="status"
-              data-testid="export-download-notice"
-              className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]"
-            >
-              {lastExportNotice}
-            </span>
-          )}
-        </div>
-        <pre
-          data-testid="export-live-preview"
-          className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl bg-white dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 font-mono-code text-xs leading-relaxed text-[#172B36] dark:text-[#E2ECEF]"
-        >
-          {plainText}
-        </pre>
-      </section>
-
-      {/* Real Downloadable File Exports */}
-      <section aria-label="Download formatted files" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-            3. Download Validated Files
-          </h3>
-          <span className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
-            Note: Native DOCX export is not enabled in this build (use Print-ready HTML or PDF Print).
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          {[
-            { ext: 'txt' as const, label: 'Plain Text', sub: '.txt file', Icon: FileText },
-            { ext: 'md' as const, label: 'Markdown', sub: '.md file', Icon: FileCode2 },
-            { ext: 'json' as const, label: 'JSON Snapshot', sub: '.json file', Icon: Code2 },
-            { ext: 'csv' as const, label: 'CSV Table', sub: '.csv file', Icon: FileSpreadsheet },
-            { ext: 'html' as const, label: 'Print HTML', sub: '.html A4/Letter', Icon: Download },
-          ].map(({ ext, label, sub, Icon }) => (
-            <button
-              key={ext}
-              type="button"
-              data-testid={`export-download-${ext}-btn`}
-              onClick={() => handleDownload(ext)}
-              className="cq-card-interactive cq-press min-h-[76px] p-3 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66] dark:hover:border-[#72C8C0] text-left flex flex-col justify-between gap-1.5"
-            >
-              <div className="flex items-center justify-between text-[#0F6B66] dark:text-[#72C8C0]">
-                <Icon className="w-4 h-4" aria-hidden="true" />
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="font-headline text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                  {label}
-                </div>
-                <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">{sub}</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Copy Actions (Gated by Mandatory De-ID Modal) */}
-      <section aria-label="Copy formatted text" className="flex flex-col gap-3">
+      {/* Step 3 — Minimal Default Export (PDF Default + Word .doc; rare formats inside Advanced) */}
+      <section aria-label="Export file format" className="flex flex-col gap-3">
         <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-          Copy to Clipboard (De-ID confirmation required)
+          3. Export File Format
         </h3>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
           <button
             type="button"
-            onClick={() => onRequestDeIdCopy(activeProfile?.label ?? 'Case Sheet', plainText)}
-            data-testid="export-copy-plain-btn"
-            className="cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] text-left hover:border-[#0F6B66] dark:hover:border-[#72C8C0] transition-colors flex flex-col justify-between gap-2 shadow-xs"
+            onClick={() => setDefaultFormat('pdf')}
+            aria-pressed={defaultFormat === 'pdf'}
+            data-testid="export-format-pdf-choice"
+            className={`cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl border text-left flex flex-col justify-between gap-2 shadow-xs cursor-pointer ${
+              defaultFormat === 'pdf'
+                ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/55 border-[#0F6B66] dark:border-[#72C8C0]'
+                : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66]'
+            }`}
+          >
+            <div className="flex items-center justify-between w-full text-[#0F6B66] dark:text-[#72C8C0]">
+              <Printer className="w-5 h-5" aria-hidden="true" />
+              <span className="text-[10px] font-bold uppercase tracking-wide">Default</span>
+            </div>
+            <div className="w-full">
+              <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
+                PDF Document
+              </div>
+              <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+                Best for print, viva &amp; logbook ({pageSize})
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDefaultFormat('doc')}
+            aria-pressed={defaultFormat === 'doc'}
+            data-testid="export-format-doc-choice"
+            className={`cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl border text-left flex flex-col justify-between gap-2 shadow-xs cursor-pointer ${
+              defaultFormat === 'doc'
+                ? 'bg-[#E6F3F1] dark:bg-[#084E4A]/55 border-[#0F6B66] dark:border-[#72C8C0]'
+                : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66]'
+            }`}
           >
             <div className="flex items-center justify-between w-full text-[#0F6B66] dark:text-[#72C8C0]">
               <FileText className="w-5 h-5" aria-hidden="true" />
-              <Copy className="w-4 h-4" aria-hidden="true" />
+              <Download className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="w-full">
               <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                Plain-text Case Sheet
+                Word (.doc)
               </div>
               <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Active profile with explicit gap states
+                Opens directly in MS Word &amp; Google Docs
               </div>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={() => onRequestDeIdCopy('WhatsApp-Formatted Note', whatsAppText)}
-            data-testid="export-copy-whatsapp-btn"
-            className="cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] text-left hover:border-[#0F6B66] dark:hover:border-[#72C8C0] transition-colors flex flex-col justify-between gap-2 shadow-xs"
+            onClick={handlePrimaryExport}
+            data-testid="export-print-sheet-btn"
+            className="cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-left flex flex-col justify-between gap-2 shadow-xs hover:bg-[#0B534F] cursor-pointer"
           >
-            <div className="flex items-center justify-between w-full text-[#0F6B66] dark:text-[#72C8C0]">
-              <MessageSquareText className="w-5 h-5" aria-hidden="true" />
-              <Copy className="w-4 h-4" aria-hidden="true" />
+            <div className="flex items-center justify-between w-full">
+              <Download className="w-5 h-5" aria-hidden="true" />
+              <span className="text-[10px] font-bold uppercase tracking-wide opacity-90">
+                {defaultFormat.toUpperCase()}
+              </span>
             </div>
             <div className="w-full">
-              <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                WhatsApp-formatted copy
+              <div className="font-headline text-sm font-bold">
+                Export as {defaultFormat === 'doc' ? 'Word (.doc)' : 'PDF / Print'}
               </div>
-              <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Bold headers &amp; bullets — copy only
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onRequestDeIdCopy('ISBAR Handover', isbarText)}
-            data-testid="export-copy-isbar-btn"
-            className="cq-card-interactive cq-press min-h-[92px] h-full p-4 rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] text-left hover:border-[#0F6B66] dark:hover:border-[#72C8C0] transition-colors flex flex-col justify-between gap-2 shadow-xs"
-          >
-            <div className="flex items-center justify-between w-full text-[#0F6B66] dark:text-[#72C8C0]">
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-              <Copy className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <div className="w-full">
-              <div className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-                ISBAR Handover copy
-              </div>
-              <div className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Source-only I-S-B-A-R with safety banner
+              <div className="text-xs opacity-90">
+                {activeMeta.label}
               </div>
             </div>
           </button>
         </div>
-      </section>
 
-      {/* Print Actions (Save as PDF via Browser Print) */}
-      <section aria-label="Print clinical documents" className="flex flex-col gap-3">
-        <h3 className="font-headline text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-          Clean Browser Print / Save as PDF ({pageSize})
-        </h3>
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Collapsible Advanced Export Options */}
+        <div className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white/75 dark:bg-[#112028]/75 overflow-hidden">
           <button
             type="button"
-            onClick={onPrintCaseSheet}
-            data-testid="export-print-sheet-btn"
-            className="min-h-[44px] px-4 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#084E4A]"
+            data-testid="toggle-advanced-export-btn"
+            aria-expanded={showAdvancedExport}
+            onClick={() => setShowAdvancedExport((v) => !v)}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#72C8C0] cursor-pointer"
           >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span>Print Full Case Sheet / PDF</span>
+            <span>Advanced export options (.txt, .md, .html, .csv, .json, WhatsApp, layout)</span>
+            {showAdvancedExport ? (
+              <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={onPrintCueCard}
-            data-testid="export-print-cue-btn"
-            className="min-h-[44px] px-4 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-sm font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-2 hover:border-[#0F6B66]"
-          >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span>Print 1-Page Viva Cue Card</span>
-          </button>
+          {showAdvancedExport && (
+            <div className="p-3.5 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#364B57] dark:text-[#A3B4BE]">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeEmptyOptional}
+                    onChange={(e) => setIncludeEmptyOptional(e.target.checked)}
+                    className="accent-[#0F6B66] w-4 h-4"
+                  />
+                  <span>Include blank optional fields</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeFactStateLabels}
+                    onChange={(e) => setIncludeFactStateLabels(e.target.checked)}
+                    className="accent-[#0F6B66] w-4 h-4"
+                  />
+                  <span>Show status labels</span>
+                </label>
+                <div className="inline-flex items-center gap-1.5">
+                  <span>Page size:</span>
+                  {(['A4', 'Letter'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      aria-pressed={pageSize === sz}
+                      onClick={() => setPageSize(sz)}
+                      className={`px-2 py-0.5 rounded border font-semibold cursor-pointer ${
+                        pageSize === sz
+                          ? 'bg-[#0F6B66] text-white border-[#0F6B66]'
+                          : 'bg-white dark:bg-[#0B171D] border-[#DFE7E7] dark:border-[#263B46]'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                {[
+                  { ext: 'txt' as const, label: 'Plain Text', sub: '.txt', Icon: FileText },
+                  { ext: 'md' as const, label: 'Markdown', sub: '.md', Icon: FileCode2 },
+                  { ext: 'html' as const, label: 'Print HTML', sub: '.html', Icon: Download },
+                  { ext: 'csv' as const, label: 'CSV Table', sub: '.csv', Icon: FileSpreadsheet },
+                  { ext: 'json' as const, label: 'JSON Backup', sub: '.json', Icon: Code2 },
+                ].map(({ ext, label, sub, Icon }) => (
+                  <button
+                    key={ext}
+                    type="button"
+                    data-testid={`export-download-${ext}-btn`}
+                    onClick={() => handleDownload(ext)}
+                    className="h-12 px-3 rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] hover:border-[#0F6B66] text-left flex items-center gap-2 cursor-pointer"
+                  >
+                    <Icon className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate">{label}</div>
+                      <div className="text-[10px] text-[#526571] dark:text-[#A3B4BE]">{sub}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onRequestDeIdCopy('WhatsApp-Formatted Note', whatsAppText)}
+                  data-testid="export-copy-whatsapp-btn"
+                  className="h-9 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <MessageSquareText className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                  <span>Copy for WhatsApp</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRequestDeIdCopy('ISBAR Handover', isbarText)}
+                  data-testid="export-copy-isbar-btn"
+                  className="h-9 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                  <span>Copy ISBAR</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onPrintCueCard}
+                  data-testid="export-print-cue-btn"
+                  className="h-9 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                  <span>Print 1-Page Viva Cue Card</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

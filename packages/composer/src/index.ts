@@ -689,6 +689,8 @@ export function formatReportPlainText(
   lines.push(`Template status: ${sheet.reviewNotice}`);
   lines.push(`Case Reference: ${sheet.caseRef}`);
   lines.push(`Title: ${sheet.title}`);
+  const basicsLine = extractPatientBasics(record).formattedLine;
+  if (basicsLine) lines.push(`Patient: ${basicsLine}`);
   lines.push('');
   for (const section of sheet.sections) {
     lines.push(section.title.toUpperCase());
@@ -732,6 +734,8 @@ export function formatCaseSheetMarkdown(
   }
   out.push(`# ${sheet.title}`);
   out.push(`**${sheet.departmentName}** · ${sheet.templateName} (v${sheet.templateVersion}) · \`${sheet.caseRef}\``);
+  const mdBasics = extractPatientBasics(record).formattedLine;
+  if (mdBasics) out.push(`**Patient:** ${mdBasics}`);
   out.push(`_${sheet.reviewNotice}_`);
   out.push('');
 
@@ -887,6 +891,7 @@ export function formatCaseSheetPrintHtml(
     </div>
     ${sheet.isSyntheticSample ? '<div class="synthetic">SYNTHETIC — NOT A REAL PATIENT</div>' : ''}
     <h1>${escapeHtml(sheet.title)}</h1>
+    ${extractPatientBasics(record).formattedLine ? `<p style="font-size:13px;color:#172B36;margin:4px 0;"><strong>Patient:</strong> ${escapeHtml(extractPatientBasics(record).formattedLine)}</p>` : ''}
     <p class="notice">${escapeHtml(sheet.reviewNotice)}</p>
   </header>
   ${sectionHtml}
@@ -897,8 +902,8 @@ export function formatCaseSheetPrintHtml(
 
 export function buildSafeExportFilename(
   caseRef: string,
-  profileId: ReportProfileId,
-  extension: 'txt' | 'md' | 'json' | 'csv' | 'html',
+  profileId: ReportProfileId | string,
+  extension: 'txt' | 'md' | 'json' | 'csv' | 'html' | 'doc',
   dateIso: string = new Date().toISOString().slice(0, 10),
 ): string {
   const safeRef = caseRef.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24) || 'case';
@@ -906,3 +911,241 @@ export function buildSafeExportFilename(
   const safeDate = dateIso.replace(/[^0-9-]/g, '').slice(0, 10) || 'export';
   return `${safeRef}_${safeProfile}_${safeDate}.${extension}`;
 }
+
+// ============================================================================
+// Patient Basics & Source-Only Clinical Paragraph Output Builders
+// ============================================================================
+
+export const PATIENT_BASIC_FIELD_IDS = {
+  name: 'patient.name_initials',
+  age: 'patient.age',
+  sex: 'patient.sex',
+  occupation: 'patient.occupation',
+  residence: 'patient.residence',
+  informant: 'patient.informant',
+} as const;
+
+export interface PatientBasicsSummary {
+  name?: string;
+  age?: string;
+  sex?: string;
+  occupation?: string;
+  residence?: string;
+  informant?: string;
+  formattedLine: string;
+}
+
+export function extractPatientBasics(record: LocalCaseRecord): PatientBasicsSummary {
+  const readVal = (fieldId: string): string | undefined => {
+    const f = record.facts[fieldId];
+    if (!f || f.factState === 'not_entered' || f.value === null || f.value === undefined) return undefined;
+    const s = String(f.value).trim();
+    return s.length > 0 ? s : undefined;
+  };
+  const name = readVal(PATIENT_BASIC_FIELD_IDS.name);
+  const age = readVal(PATIENT_BASIC_FIELD_IDS.age);
+  const sex = readVal(PATIENT_BASIC_FIELD_IDS.sex);
+  const occupation = readVal(PATIENT_BASIC_FIELD_IDS.occupation);
+  const residence = readVal(PATIENT_BASIC_FIELD_IDS.residence);
+  const informant = readVal(PATIENT_BASIC_FIELD_IDS.informant);
+
+  const parts: string[] = [];
+  if (name) parts.push(name);
+  if (age && sex) parts.push(`${age} / ${sex}`);
+  else if (age) parts.push(age);
+  else if (sex) parts.push(sex);
+  if (occupation) parts.push(occupation);
+  if (residence) parts.push(`from ${residence}`);
+  if (informant) parts.push(`Informant: ${informant}`);
+
+  return { name, age, sex, occupation, residence, informant, formattedLine: parts.join(' · ') };
+}
+
+export type NarrativeOutputStyleId =
+  | 'ward_presentation'
+  | 'opd_crisp'
+  | 'discharge_referral';
+
+export function composeNarrativeParagraph(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  style: NarrativeOutputStyleId,
+): string {
+  const basics = extractPatientBasics(record);
+  const sheet = composeCaseSheetWithOptions(record, template, {
+    profileId: 'concise_summary',
+    includeEmptyOptional: false,
+    includeFactStateLabels: false,
+  });
+
+  const complaintsField = record.facts['history.presenting_complaints'];
+  const complaintsText =
+    complaintsField?.factState === 'present' && isComplaintList(complaintsField.value)
+      ? complaintsField.value
+          .filter((c) => c.complaint.trim().length > 0)
+          .map((c) => `${c.complaint.trim()}${c.duration.trim() ? ` for ${c.duration.trim()}` : ''}`)
+          .join(', ')
+      : '';
+
+  const introBits: string[] = [];
+  if (basics.name) introBits.push(basics.name);
+  const ageSexPhrase =
+    basics.age && basics.sex
+      ? `${basics.age}-year-old ${basics.sex.toLowerCase()}`
+      : basics.age
+        ? `${basics.age}-year-old patient`
+        : basics.sex
+          ? `${basics.sex} patient`
+          : 'patient';
+  introBits.push(basics.name ? ` (${ageSexPhrase})` : `A ${ageSexPhrase}`);
+  if (basics.occupation) introBits.push(`, ${basics.occupation.toLowerCase()}`);
+  if (basics.residence) introBits.push(` residing in ${basics.residence}`);
+  const whoStr = introBits.join('').replace(' ,', ',');
+
+  const positiveEntries: string[] = [];
+  const negativeEntries: string[] = [];
+  const examEntries: string[] = [];
+  const invEntries: string[] = [];
+  const userSummaryEntries: string[] = [];
+
+  for (const sec of sheet.sections) {
+    const cat = inferSectionCategory(
+      template.sections.find((s) => s.id === sec.sectionId) ?? { id: sec.sectionId, order: 0, title: sec.title, shortTitle: sec.title, description: '' },
+    );
+    for (const line of sec.lines) {
+      if (line.fieldId === 'history.presenting_complaints' || line.factState === 'not_entered' || line.renderedText === '—') {
+        continue;
+      }
+      if (line.factState === 'negative') {
+        negativeEntries.push(line.label.toLowerCase());
+      } else if (cat === 'examination') {
+        examEntries.push(`${line.label}: ${line.renderedText}`);
+      } else if (cat === 'investigations') {
+        invEntries.push(`${line.label}: ${line.renderedText}`);
+      } else if (cat === 'summary') {
+        userSummaryEntries.push(`${line.renderedText}`);
+      } else if (line.factState === 'present') {
+        positiveEntries.push(`${line.label}: ${line.renderedText}`);
+      }
+    }
+  }
+
+  const informantClause = basics.informant ? ` History was provided by ${basics.informant}.` : '';
+  const ccClause = complaintsText
+    ? ` presented to ${template.departmentName} with chief complaints of ${complaintsText}.`
+    : ` presented to ${template.departmentName} (presenting complaints not yet entered).`;
+
+  if (style === 'opd_crisp') {
+    const parts: string[] = [`${whoStr}${ccClause}`];
+    if (positiveEntries.length > 0) parts.push(`Key history: ${positiveEntries.slice(0, 4).join('; ')}.`);
+    if (negativeEntries.length > 0) parts.push(`No history of ${negativeEntries.slice(0, 4).join(', ')}.`);
+    if (examEntries.length > 0) parts.push(`Exam: ${examEntries.slice(0, 4).join('; ')}.`);
+    if (invEntries.length > 0) parts.push(`Investigations: ${invEntries.slice(0, 3).join('; ')}.`);
+    if (userSummaryEntries.length > 0) parts.push(`Impression / note: ${userSummaryEntries.join(' ')}`);
+    return parts.join(' ');
+  }
+
+  if (style === 'discharge_referral') {
+    const referralCc = complaintsText
+      ? ` Chief complaints recorded were ${complaintsText}.`
+      : ' Presenting complaints were not yet entered.';
+    const p1 = `${whoStr} was evaluated under ${template.departmentName} (${template.name}, Ref ${record.caseRef}).${referralCc}${informantClause}`;
+    const p2 = [
+      positiveEntries.length > 0 ? `Pertinent clinical history recorded: ${positiveEntries.join('; ')}.` : '',
+      negativeEntries.length > 0 ? `Pertinent negatives: no ${negativeEntries.join(', ')}.` : '',
+      examEntries.length > 0 ? `Documented examination findings: ${examEntries.join('; ')}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const p3 = [
+      invEntries.length > 0 ? `Recorded investigations: ${invEntries.join('; ')}.` : '',
+      userSummaryEntries.length > 0
+        ? `Clinician/student summary: ${userSummaryEntries.join(' ')}`
+        : 'Clinician/student summary: Not entered.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return [p1, p2, p3].filter(Boolean).join('\n\n');
+  }
+
+  // Default: ward_presentation (classic medical college bedside paragraph)
+  const paragraphs: string[] = [];
+  paragraphs.push(`${whoStr}${ccClause}${informantClause}`);
+  if (positiveEntries.length > 0 || negativeEntries.length > 0) {
+    const hBits: string[] = [];
+    if (positiveEntries.length > 0) hBits.push(`Relevant history includes ${positiveEntries.join('; ')}.`);
+    if (negativeEntries.length > 0) hBits.push(`There is no reported ${negativeEntries.join(', ')}.`);
+    paragraphs.push(hBits.join(' '));
+  }
+  if (examEntries.length > 0) {
+    paragraphs.push(`On documented examination: ${examEntries.join('; ')}.`);
+  }
+  if (invEntries.length > 0) {
+    paragraphs.push(`Available investigations entered: ${invEntries.join('; ')}.`);
+  }
+  if (userSummaryEntries.length > 0) {
+    paragraphs.push(`Summary note (user-written): ${userSummaryEntries.join(' ')}`);
+  }
+  paragraphs.push('Note: Compiled strictly from your entered facts — verify before clinical presentation.');
+  return paragraphs.join('\n\n');
+}
+
+export function formatCaseSheetDoc(
+  record: LocalCaseRecord,
+  template: TemplateDefinition,
+  options: ReportRenderOptions = {},
+  customNarrative?: string,
+): string {
+  const basics = extractPatientBasics(record);
+  const sheet = composeCaseSheetWithOptions(record, template, options);
+  const narrativeBlock = customNarrative
+    ? `<section style="margin-bottom:16px;padding:12px;border:1px solid #CFDCE0;background:#F7F9F8;">
+        <h2 style="font-size:12pt;color:#0F6B66;margin:0 0 6px;">Clinical Summary</h2>
+        ${customNarrative
+          .split(/\n{2,}/)
+          .map((p) => `<p style="margin:0 0 8px;line-height:1.5;">${escapeHtml(p)}</p>`)
+          .join('')}
+      </section>`
+    : '';
+  const patientRow = basics.formattedLine
+    ? `<p style="font-size:10.5pt;margin:6px 0 0;color:#172B36;"><strong>Patient:</strong> ${escapeHtml(basics.formattedLine)}</p>`
+    : '';
+
+  const sectionHtml = customNarrative
+    ? ''
+    : sheet.sections
+        .map(
+          (sec) => `
+          <section style="margin-bottom:14px;">
+            <h2 style="font-size:11pt;color:#0F6B66;border-bottom:1px solid #DFE7E7;padding-bottom:3px;margin:0 0 6px;text-transform:uppercase;">${escapeHtml(sec.title)}</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:10pt;">
+              <tbody>
+                ${sec.lines
+                  .map(
+                    (line) => `
+                  <tr>
+                    <th style="text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid #EDF2F2;width:36%;color:#364B57;">${escapeHtml(line.label)}</th>
+                    <td style="text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid #EDF2F2;">${escapeHtml(line.renderedText)}</td>
+                  </tr>`,
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </section>`,
+        )
+        .join('\n');
+
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8" /><title>${escapeHtml(sheet.caseRef)} — ${escapeHtml(sheet.title)}</title></head>
+<body style="font-family:Calibri,Arial,sans-serif;color:#172B36;font-size:10.5pt;line-height:1.45;">
+  <div style="border-bottom:2px solid #0F6B66;padding-bottom:8px;margin-bottom:14px;">
+    <div style="font-size:9pt;color:#0F6B66;font-weight:bold;text-transform:uppercase;">${escapeHtml(sheet.departmentName)} &bull; ${escapeHtml(sheet.templateName)} &bull; ${escapeHtml(sheet.caseRef)}</div>
+    <h1 style="font-size:16pt;margin:4px 0 2px;">${escapeHtml(sheet.title)}</h1>
+    ${patientRow}
+  </div>
+  ${narrativeBlock}
+  ${sectionHtml}
+  <p style="font-size:8.5pt;color:#526571;border-top:1px solid #DFE7E7;padding-top:6px;margin-top:18px;">${escapeHtml(sheet.disclaimer)}</p>
+</body></html>`;
+}
+

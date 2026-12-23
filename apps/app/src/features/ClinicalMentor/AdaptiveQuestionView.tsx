@@ -188,6 +188,11 @@ export const AdaptiveQuestionView: React.FC<AdaptiveQuestionViewProps> = ({
           >
             {department.shortName}
           </span>
+          {intake.postingUnit && (
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EEF3F3] dark:bg-[#1B2E38] text-[#364954] dark:text-[#CBD7DD] border border-[#DFE7E7] dark:border-[#2E4654]">
+              {intake.postingUnit}
+            </span>
+          )}
           <span className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate max-w-[320px]">
             {intake.complaints.join(' · ')}
             {intake.duration ? ` (${intake.duration})` : ''}

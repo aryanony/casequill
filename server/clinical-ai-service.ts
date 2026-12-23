@@ -143,6 +143,15 @@ const FINAL_REPORT_JSON_SCHEMA = {
       type: 'string',
       enum: ['Provisional — History-Based Clinical Impression'],
     },
+    icd11Hint: {
+      type: 'string',
+      description: 'Brief educational WHO ICD-11 syndromic code/category hint (e.g. "GB51 — Acute pyelonephritis (reference hint)"). Never claim confirmed coding.',
+    },
+    triageDisposition: {
+      type: 'string',
+      enum: ['routine_opd', 'same_day_urgent', 'emergency_casualty'],
+    },
+    triageRationale: { type: 'string' },
     urgentSafetyBanner: {
       type: ['object', 'null'],
       properties: {
@@ -154,6 +163,61 @@ const FINAL_REPORT_JSON_SCHEMA = {
     },
     hopi: { type: 'string' },
     caseSummary: { type: 'string' },
+    summaryParagraphs: {
+      type: 'object',
+      properties: {
+        wardPresentation: { type: 'string' },
+        opdCrisp: { type: 'string' },
+        isbarHandover: { type: 'string' },
+        dischargeReferral: { type: 'string' },
+        patientFriendly: { type: 'string' },
+      },
+      required: [
+        'wardPresentation',
+        'opdCrisp',
+        'isbarHandover',
+        'dischargeReferral',
+        'patientFriendly',
+      ],
+    },
+    differentialMatrix: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          diagnosis: { type: 'string' },
+          likelihood: { type: 'string', enum: ['high', 'moderate', 'low'] },
+          supportingClues: { type: 'array', items: { type: 'string' } },
+          againstClues: { type: 'array', items: { type: 'string' } },
+          keyNextDifferentiator: { type: 'string' },
+        },
+        required: [
+          'diagnosis',
+          'likelihood',
+          'supportingClues',
+          'againstClues',
+          'keyNextDifferentiator',
+        ],
+      },
+    },
+    diagnosticCriteriaCheck: {
+      type: 'object',
+      properties: {
+        frameworkName: { type: 'string' },
+        historyCriteriaMet: { type: 'array', items: { type: 'string' } },
+        pendingExamOrLabCriteria: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['frameworkName', 'historyCriteriaMet', 'pendingExamOrLabCriteria'],
+    },
+    managementPrinciples: {
+      type: 'object',
+      properties: {
+        initialPriorities: { type: 'array', items: { type: 'string' } },
+        counsellingPoints: { type: 'array', items: { type: 'string' } },
+        redFlagReturnPrecautions: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['initialPriorities', 'counsellingPoints', 'redFlagReturnPrecautions'],
+    },
     clinicalReasoning: {
       type: 'object',
       properties: {
@@ -248,9 +312,16 @@ const FINAL_REPORT_JSON_SCHEMA = {
   required: [
     'singleLineDiagnosis',
     'diagnosisBasisLabel',
+    'icd11Hint',
+    'triageDisposition',
+    'triageRationale',
     'urgentSafetyBanner',
     'hopi',
     'caseSummary',
+    'summaryParagraphs',
+    'differentialMatrix',
+    'diagnosticCriteriaCheck',
+    'managementPrinciples',
     'clinicalReasoning',
     'investigations',
     'vivaQuestions',
@@ -258,8 +329,17 @@ const FINAL_REPORT_JSON_SCHEMA = {
 };
 
 function sanitizeIntake(intake: ClinicalIntake): ClinicalIntake {
+  const cleanSpecialized: Record<string, string> = {};
+  if (intake.specializedDetails) {
+    for (const [key, val] of Object.entries(intake.specializedDetails)) {
+      const ck = sanitizeDeIdentifiedInput(key);
+      const cv = sanitizeDeIdentifiedInput(val);
+      if (ck && cv) cleanSpecialized[ck] = cv;
+    }
+  }
   return {
     departmentId: intake.departmentId,
+    postingUnit: intake.postingUnit ? sanitizeDeIdentifiedInput(intake.postingUnit) : undefined,
     complaints: intake.complaints.map(sanitizeDeIdentifiedInput).filter(Boolean),
     duration: intake.duration ? sanitizeDeIdentifiedInput(intake.duration) : undefined,
     associatedSymptoms: intake.associatedSymptoms
@@ -269,6 +349,7 @@ function sanitizeIntake(intake: ClinicalIntake): ClinicalIntake {
     additionalInfo: intake.additionalInfo
       ? sanitizeDeIdentifiedInput(intake.additionalInfo)
       : undefined,
+    specializedDetails: Object.keys(cleanSpecialized).length ? cleanSpecialized : undefined,
   };
 }
 
@@ -287,12 +368,19 @@ function formatHistoryContext(
   turns: ClinicalTurn[],
   newSymptomsAdded?: string[],
 ): string {
+  const specializedLines = Object.entries(intake.specializedDetails ?? {}).map(
+    ([label, value]) => `  - ${label}: ${value}`,
+  );
   const lines: string[] = [
     `SELECTED DEPARTMENT: ${dept.name}`,
+    intake.postingUnit ? `POSTING UNIT / WARD: ${intake.postingUnit}` : '',
     `PATIENT CONTEXT (age/sex if given): ${intake.ageSex || 'Not provided'}`,
     `PRESENTING COMPLAINTS (analyse ALL together as a single clinical syndrome): ${intake.complaints.join('; ')}`,
     `DURATION: ${intake.duration || 'Not provided'}`,
     intake.associatedSymptoms ? `ASSOCIATED SYMPTOMS ALREADY NOTED: ${intake.associatedSymptoms}` : '',
+    specializedLines.length
+      ? `DEPARTMENT-SPECIFIC INTAKE DETAILS ALREADY RECORDED (do NOT re-ask these):\n${specializedLines.join('\n')}`
+      : '',
     intake.additionalInfo ? `ADDITIONAL INFORMATION PROVIDED: ${intake.additionalInfo}` : '',
     newSymptomsAdded?.length
       ? `NEW SYMPTOMS ADDED DURING INTERVIEW: ${newSymptomsAdded.map(sanitizeDeIdentifiedInput).join('; ')}`
@@ -359,10 +447,20 @@ function buildFinalReportSystemInstruction(dept: ClinicalDepartmentPathway): str
     '4. diagnosisBasisLabel MUST be exactly "Provisional — History-Based Clinical Impression".',
     '5. hopi: Polished, chronological, professional clinical English ready for an MBBS case presentation. Organise onset -> progression -> associated positive findings -> pertinent negatives -> aggravating/relieving factors -> prior episodes & relevant risk factors.',
     '6. caseSummary: ONE simple, comprehensive paragraph that a medical student can read aloud confidently to a professor during clinical postings.',
-    '7. clinicalReasoning: Focused explanation (not a long textbook chapter) explaining why the leading diagnosis fits, 2–4 relevant alternatives considered and why each is less likely based on history, positive risk factors, specific complications to consider (e.g., if diabetic + recurrent UTI + flank pain + fever -> flag complicated pyelonephritis, renal/perinephric abscess, and emphysematous pyelonephritis risk to investigate — NEVER claim confirmed from history alone), and confirmationNote reminding that exam + investigations are required.',
-    '8. investigations: Tailored ONLY to the suspected diagnosis (not a generic bundle). Split into essentialInitial and conditionalAdvanced. For each item specify name, whyIndicated in THIS patient, and identifiesOrExcludes. NEVER require entering results.',
-    '9. vivaQuestions: Generate 10 to 12 high-yield, case-specific viva questions (never random textbook trivia) covering Diagnosis, Differentials, Anatomy, Pathophysiology, Aetiology & Risk Factors, Complications, Investigations, Management Principles, and Examiner Follow-Up. Keep answers concise, academically accurate, and add a short examinerTip.',
-    '10. Never prescribe exact patient-specific drug doses or claim automated certainty. Discuss management principles educationally only.',
+    '7. summaryParagraphs: Provide ALL 5 genuinely distinct, ready-to-use PARAGRAPH formats (each as a flowing, cohesive paragraph with zero bullet lists):',
+    '   - wardPresentation: Formal MBBS professor morning-rounds presentation paragraph.',
+    '   - opdCrisp: Tight 3–4 sentence OPD/bedside quick-reference paragraph.',
+    '   - isbarHandover: Cohesive Identify-Situation-Background-Assessment-Recommendation handover paragraph.',
+    '   - dischargeReferral: Formal inter-department/referral narrative with impression, pending tests, and precautions.',
+    '   - patientFriendly: Empathetic, jargon-free plain-language paragraph explaining likely cause and when to seek urgent care.',
+    '8. differentialMatrix: 3–4 ranked diagnoses (highest first) with likelihood (high/moderate/low), supportingClues, againstClues (history only — never fabricate negatives!), and keyNextDifferentiator.',
+    '9. diagnosticCriteriaCheck: Apply ONE relevant evidence-based clinical framework (e.g., Modified Alvarado, Wells, CURB-65 conceptually, PALM-COEIN, SNOOP10, Centor, Ottawa, IMNCI, SAMPLE, DSM-5 core domains). Clearly separate historyCriteriaMet from pendingExamOrLabCriteria (never fabricate exam/lab results!).',
+    '10. managementPrinciples: Educational bedside priorities, patient counselling points, and concrete redFlagReturnPrecautions. NEVER prescribe exact patient-specific drug doses.',
+    '11. icd11Hint & triageDisposition: Give a brief educational WHO ICD-11 syndromic reference hint and pick triageDisposition (routine_opd, same_day_urgent, or emergency_casualty) with a 1-sentence triageRationale.',
+    '12. clinicalReasoning: Focused explanation tying the leading diagnosis together, 2–4 alternatives considered, positive risk factors, complications to consider, unelicitedImportantHistory, and confirmationNote.',
+    '13. investigations: Tailored ONLY to the suspected diagnosis, split into essentialInitial and conditionalAdvanced. For each item specify name, whyIndicated in THIS patient, and identifiesOrExcludes.',
+    '14. vivaQuestions: Generate 8 to 12 high-yield, case-specific viva questions covering Diagnosis, Differentials, Anatomy, Pathophysiology, Aetiology & Risk Factors, Complications, Diagnostic Criteria, Investigations, Management Principles, and Examiner Follow-Up with concise accurate answers and examinerTip.',
+    '15. If zero follow-up Q&A turns are provided (instant intake-based report), rely strictly on the presenting complaints and department-specific intake fields, and explicitly record key unasked follow-up points inside unelicitedImportantHistory.',
   ].join('\n');
 }
 
@@ -570,9 +668,12 @@ export function createClinicalAiRouter(): Router {
 
     const promptInput = [
       formatHistoryContext(dept, intake, turns, parsed.data.newSymptomsAdded),
+      turns.length === 0
+        ? '\nNOTE: The student requested an Instant Diagnosis Report directly from the department-specific intake form before adaptive questioning. Do not invent missing answers; highlight key unasked history in unelicitedImportantHistory.'
+        : '',
       priorImpression,
       '',
-      'Generate the complete 6-section MBBS-ready clinical case report as strict JSON.',
+      'Generate the complete enriched clinical diagnosis report including ICD-11 hint, triage disposition, 5 paragraph summary styles, differential matrix, diagnostic criteria check, educational management principles, prioritised investigations, and examiner viva Q&As as strict JSON.',
     ].join('\n');
 
     try {

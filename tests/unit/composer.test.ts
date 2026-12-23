@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PATIENT_BASIC_FIELD_IDS,
+  buildSafeExportFilename,
   composeCaseSheet,
   composeCueCard,
   composeISBAR,
+  composeNarrativeParagraph,
   composePresentationSlides,
+  extractPatientBasics,
+  formatCaseSheetDoc,
   formatCaseSheetPlainText,
   formatISBARPlainText,
   formatWhatsAppText,
@@ -107,5 +112,51 @@ describe('@casequill/composer — deterministic clinical outputs (Zero AI)', () 
     const wa = formatWhatsAppText(PRIMARY_SYNTHETIC_CASE, MEDICINE_LONG_CASE_V1);
     expect(wa).toContain('*SYNTHETIC — NOT A REAL PATIENT*');
     expect(wa).toContain('*CaseQuill Note — CQ-SYN1-M*');
+  });
+
+  it('extracts patient basics, builds source-only narrative paragraphs, and exports Word .doc files', () => {
+    const emptyBasics = extractPatientBasics(makeEmptyLongCase());
+    expect(emptyBasics.formattedLine).toBe('');
+
+    const now = '2026-12-23T06:00:00.000Z';
+    const withBasics: LocalCaseRecord = {
+      ...PRIMARY_SYNTHETIC_CASE,
+      facts: {
+        ...PRIMARY_SYNTHETIC_CASE.facts,
+        [PATIENT_BASIC_FIELD_IDS.name]: { fieldId: PATIENT_BASIC_FIELD_IDS.name, factState: 'present', value: 'R.K.', source: 'user_manual', updatedAt: now },
+        [PATIENT_BASIC_FIELD_IDS.age]: { fieldId: PATIENT_BASIC_FIELD_IDS.age, factState: 'present', value: '45', source: 'user_manual', updatedAt: now },
+        [PATIENT_BASIC_FIELD_IDS.sex]: { fieldId: PATIENT_BASIC_FIELD_IDS.sex, factState: 'present', value: 'Male', source: 'user_manual', updatedAt: now },
+        [PATIENT_BASIC_FIELD_IDS.occupation]: { fieldId: PATIENT_BASIC_FIELD_IDS.occupation, factState: 'present', value: 'Teacher', source: 'user_manual', updatedAt: now },
+        [PATIENT_BASIC_FIELD_IDS.informant]: { fieldId: PATIENT_BASIC_FIELD_IDS.informant, factState: 'present', value: 'Self (reliable)', source: 'user_manual', updatedAt: now },
+      },
+    };
+
+    const basics = extractPatientBasics(withBasics);
+    expect(basics.formattedLine).toContain('R.K.');
+    expect(basics.formattedLine).toContain('45 / Male');
+    expect(basics.formattedLine).toContain('Teacher');
+    expect(basics.formattedLine).toContain('Informant: Self (reliable)');
+
+    const ward = composeNarrativeParagraph(withBasics, MEDICINE_LONG_CASE_V1, 'ward_presentation');
+    const opd = composeNarrativeParagraph(withBasics, MEDICINE_LONG_CASE_V1, 'opd_crisp');
+    const referral = composeNarrativeParagraph(withBasics, MEDICINE_LONG_CASE_V1, 'discharge_referral');
+
+    expect(ward).toContain('R.K. (45-year-old male), teacher');
+    expect(ward).toContain('History was provided by Self (reliable).');
+    expect(ward).toContain('Cyanosis: Not examined');
+    expect(ward).not.toContain('Cyanosis: Present');
+    expect(ward.toLowerCase()).not.toContain('no cyanosis');
+    expect(opd).toContain('R.K. (45-year-old male)');
+    expect(referral).toContain('was evaluated under');
+    expect(referral).not.toContain('. presented to');
+
+    const docHtml = formatCaseSheetDoc(withBasics, MEDICINE_LONG_CASE_V1, {}, ward);
+    expect(docHtml).toContain('schemas-microsoft-com:office:word');
+    expect(docHtml).toContain('<strong>Patient:</strong>');
+    expect(docHtml).toContain('R.K.');
+
+    expect(buildSafeExportFilename('CQ-SYN1-M', 'ward_presentation', 'doc', '2026-12-23')).toBe(
+      'CQ-SYN1-M_ward_presentation_2026-12-23.doc',
+    );
   });
 });

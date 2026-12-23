@@ -1,5 +1,5 @@
 /**
- * CaseQuill — 13-Department AI Clinical History-Taking & Diagnostic Reasoning Definitions.
+ * CaseQuill — 14-Department AI Clinical History-Taking & Diagnostic Reasoning Definitions.
  *
  * Pure shared domain contracts, department-specific reasoning frameworks, Zod schemas,
  * clinical red-flag guards, and realistic MBBS scenario starters.
@@ -26,6 +26,7 @@ export const CLINICAL_DEPARTMENT_IDS = [
   'cardiology',
   'neurology',
   'urology',
+  'emergency_medicine',
 ] as const;
 
 export type ClinicalDepartmentId = (typeof CLINICAL_DEPARTMENT_IDS)[number];
@@ -748,6 +749,65 @@ export const CLINICAL_DEPARTMENTS: ClinicalDepartmentPathway[] = [
       },
     ],
   },
+  {
+    id: 'emergency_medicine',
+    name: 'Emergency Medicine (Casualty)',
+    shortName: 'Emergency / ER',
+    iconKey: 'siren',
+    accentHex: '#B91C1C',
+    tagline: 'Triage, acute collapse, trauma, poisoning, anaphylaxis & life-threats',
+    reasoningFocus:
+      'Think rapidly in ABCDE / immediate life-threat priority using history alone: triage impression, onset-to-peak tempo, trauma/poisoning/allergy context, subjective airway/breathing/consciousness clues, SAMPLE history (allergies, meds, past illness, last meal, events), and critical red flags.',
+    historyPhases: [
+      'Triage Urgency & Subjective Airway/Alertness',
+      'Onset-to-Peak Tempo & Event Mechanism',
+      'Life-Threatening Syndrome Differentiation',
+      'SAMPLE History (Allergies, Meds, Last Meal)',
+      'Time-Critical Complications & Red Flags',
+      'Acute Disposition & Diagnostic Impression',
+    ],
+    keyRiskFactors: [
+      'Anticoagulants / antiplatelets (bleeding risk in trauma or headache)',
+      'Known severe drug/food/insect allergies (anaphylaxis)',
+      'Diabetes, cardiac disease, epilepsy, asthma/COPD, immunosuppression',
+      'Toxic ingestion, snake/scorpion bite, occupational chemical exposure',
+      'Pregnancy possibility in acute collapse or abdominal pain',
+      'Recent surgery, immobilisation, or hospital discharge',
+    ],
+    complicationSignals: [
+      'Stridor, tongue/lip swelling, hoarseness, throat tightness (impending airway obstruction)',
+      'Struggling to speak in sentences or severe acute breathlessness',
+      'Sudden collapse, confusion, drowsiness, or active convulsions',
+      'Crushing chest pain with sweating or sudden tearing back pain',
+      'Severe active bleeding, head trauma on blood thinners, or suspected poisoning',
+    ],
+    vivaDomains: [
+      'Triage prioritisation (Red / Yellow / Green)',
+      'ABCDE primary survey & SAMPLE history',
+      'Acute shock, sepsis, anaphylaxis & toxidrome recognition',
+      'Time-critical stroke / ACS / trauma Golden Hour clues',
+      'Stabilisation principles & targeted emergency investigations',
+    ],
+    forbiddenRoutinePrompts: SHARED_FORBIDDEN_ROUTINE_PROMPTS,
+    systemDirective:
+      'Think as a senior Emergency Medicine attending managing Casualty / Triage. Prioritise immediate life threats FIRST (airway compromise, anaphylaxis, ACS, stroke/SAH, tension pneumothorax, septic shock, haemorrhage, ruptured ectopic, acute poisoning/toxidromes, severe trauma). Ask crisp, high-yield history questions using SAMPLE/event mechanism principles — NEVER ask for routine BP, PR, RR, SpO2, GCS numbers, or lab/imaging report values to continue!',
+    exampleScenarios: [
+      {
+        label: 'Sudden lip swelling, wheeze & hives',
+        complaints: ['Sudden swelling of lips and tongue', 'Difficulty breathing', 'Hives'],
+        duration: '20 minutes',
+        associatedSymptoms: 'Started shortly after taking a new painkiller tablet',
+        ageSex: '29-year-old female',
+      },
+      {
+        label: 'Road traffic accident with chest & leg pain',
+        complaints: ['Pain over chest and right thigh after bike fall', 'Dizziness'],
+        duration: '45 minutes',
+        associatedSymptoms: 'Brief loss of consciousness reported by bystander',
+        ageSex: '26-year-old male',
+      },
+    ],
+  },
 ];
 
 export const CLINICAL_DEPARTMENT_MAP: Record<ClinicalDepartmentId, ClinicalDepartmentPathway> =
@@ -766,11 +826,13 @@ export function getClinicalDepartment(id: ClinicalDepartmentId): ClinicalDepartm
 
 export const ClinicalIntakeSchema = z.object({
   departmentId: z.enum(CLINICAL_DEPARTMENT_IDS),
+  postingUnit: z.string().trim().max(120).optional(),
   complaints: z.array(z.string().trim().min(1).max(160)).min(1).max(10),
   duration: z.string().trim().max(120).optional(),
   associatedSymptoms: z.string().trim().max(500).optional(),
   ageSex: z.string().trim().max(80).optional(),
   additionalInfo: z.string().trim().max(1000).optional(),
+  specializedDetails: z.record(z.string().max(120), z.string().max(600)).optional(),
 });
 
 export type ClinicalIntake = z.infer<typeof ClinicalIntakeSchema>;
@@ -870,12 +932,51 @@ export const VivaQuestionItemSchema = z.object({
   examinerTip: z.string().max(600).optional(),
 });
 
+export const DifferentialMatrixItemSchema = z.object({
+  diagnosis: z.string().min(1).max(220),
+  likelihood: z.enum(['high', 'moderate', 'low']),
+  supportingClues: z.array(z.string().max(300)).max(8),
+  againstClues: z.array(z.string().max(300)).max(8),
+  keyNextDifferentiator: z.string().min(1).max(400),
+});
+
+export const DiagnosticCriteriaCheckSchema = z.object({
+  frameworkName: z.string().min(1).max(160),
+  historyCriteriaMet: z.array(z.string().max(300)).max(10),
+  pendingExamOrLabCriteria: z.array(z.string().max(300)).max(10),
+});
+
+export const ManagementPrinciplesSchema = z.object({
+  initialPriorities: z.array(z.string().max(400)).max(8),
+  counsellingPoints: z.array(z.string().max(400)).max(8),
+  redFlagReturnPrecautions: z.array(z.string().max(400)).max(8),
+});
+
+export const SummaryParagraphsSchema = z.object({
+  wardPresentation: z.string().min(1).max(4000),
+  opdCrisp: z.string().min(1).max(2500),
+  isbarHandover: z.string().min(1).max(3500),
+  dischargeReferral: z.string().min(1).max(4000),
+  patientFriendly: z.string().min(1).max(3500),
+});
+
+export type SummaryParagraphKey = keyof z.infer<typeof SummaryParagraphsSchema>;
+
 export const ClinicalReportResponseSchema = z.object({
   singleLineDiagnosis: z.string().min(1).max(600),
   diagnosisBasisLabel: z.literal('Provisional — History-Based Clinical Impression'),
+  icd11Hint: z.string().max(180).optional(),
+  triageDisposition: z
+    .enum(['routine_opd', 'same_day_urgent', 'emergency_casualty'])
+    .optional(),
+  triageRationale: z.string().max(500).optional(),
   urgentSafetyBanner: RedFlagAlertSchema.nullable(),
   hopi: z.string().min(1).max(8000),
   caseSummary: z.string().min(1).max(4000),
+  summaryParagraphs: SummaryParagraphsSchema.optional(),
+  differentialMatrix: z.array(DifferentialMatrixItemSchema).max(6).optional(),
+  diagnosticCriteriaCheck: DiagnosticCriteriaCheckSchema.optional(),
+  managementPrinciples: ManagementPrinciplesSchema.optional(),
   clinicalReasoning: z.object({
     whyMostProbable: z.string().min(1).max(2200),
     supportingFindings: z.array(z.string().max(400)).max(16),
@@ -962,10 +1063,16 @@ export function detectDeterministicRedFlags(
   turns: ClinicalTurn[],
   newSymptomsAdded?: string[],
 ): DeterministicRedFlagHit | null {
+  const specializedEntries = Object.entries(intake.specializedDetails ?? {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(' ');
+
   const combinedText = [
     ...intake.complaints,
+    intake.postingUnit ?? '',
     intake.associatedSymptoms ?? '',
     intake.additionalInfo ?? '',
+    specializedEntries,
     ...(newSymptomsAdded ?? []),
     ...turns.map((t) => `${t.question} ${t.combinedAnswer}`),
   ]
@@ -994,11 +1101,17 @@ export function formatClinicalReportMarkdown(
   intake: ClinicalIntake,
   report: ClinicalReportResponse,
 ): string {
+  const specializedLines = Object.entries(intake.specializedDetails ?? {}).map(
+    ([label, value]) => `- **${label}:** ${value}`,
+  );
+
   const lines: string[] = [
     `# CaseQuill Clinical Reasoning Report — ${deptName}`,
     '',
+    intake.postingUnit ? `**Posting Unit / Ward:** ${intake.postingUnit}` : '',
     `**Presenting Complaints:** ${intake.complaints.join(', ')}${intake.duration ? ` (${intake.duration})` : ''}`,
     intake.ageSex ? `**Patient Context:** ${intake.ageSex}` : '',
+    specializedLines.length ? `**Department Intake Details:**\n${specializedLines.join('\n')}` : '',
     '',
     `## 1. Single-Line Clinical Diagnosis (${report.diagnosisBasisLabel})`,
     report.singleLineDiagnosis,

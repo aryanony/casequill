@@ -1,6 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DepartmentCaseModal } from './components/DepartmentCaseModal.tsx';
-import { PRODUCT_ROUTE_REGISTRY, type PlanTierId } from '@casequill/config';
+import { ActivePostingModal } from './components/ActivePostingModal.tsx';
+import {
+  PRODUCT_ROUTE_REGISTRY,
+  mapPostingToDefaultTemplateId,
+  mapPostingToTemplateDepartmentSlug,
+  type PlanTierId,
+} from '@casequill/config';
 import type {
   BillingInterval,
   CaseFact,
@@ -59,6 +65,7 @@ import type { PrintMode } from './components/PrintDocument.tsx';
 import type { CommandPaletteItem } from './components/interactions/CommandPaletteModal.tsx';
 import { GlobalSearchBar } from './components/GlobalSearchBar.tsx';
 import { TodayView } from './features/TodayView.tsx';
+import { useActivePosting } from './hooks/useActivePosting.ts';
 import { useOnlineStatus } from './hooks/useOnlineStatus.ts';
 import { usePWAInstall } from './hooks/usePWAInstall.ts';
 import { useServiceWorkerUpdate } from './hooks/useServiceWorkerUpdate.ts';
@@ -312,6 +319,8 @@ export default function App() {
   const [authSession, setAuthSession] = useState<AuthSessionSummary | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [departmentPickerOpen, setDepartmentPickerOpen] = useState(false);
+  const [postingModalOpen, setPostingModalOpen] = useState(false);
+  const activePosting = useActivePosting();
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutsModalOpen, setShortcutsModalOpen] = useState(false);
   const [splashOpen, setSplashOpen] = useState(() => shouldShowInitialSplash());
@@ -1884,6 +1893,22 @@ export default function App() {
                     <span className="font-headline text-[15px] sm:text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
                       CaseQuill
                     </span>
+                    {activePosting.department && (
+                      <button
+                        type="button"
+                        onClick={() => setPostingModalOpen(true)}
+                        data-testid="mobile-active-posting-chip"
+                        className="h-7 px-2 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/90 dark:bg-[#112028] text-[10px] font-bold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1 max-w-[116px] truncate shrink-0 cursor-pointer"
+                        title={`Active Posting: ${activePosting.department.name} · Tap to switch`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: activePosting.department.accentHex }}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{activePosting.department.shortName}</span>
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -1942,10 +1967,10 @@ export default function App() {
                         onClick={() => setInstallGuideOpen(true)}
                         aria-label="Install CaseQuill App"
                         data-testid="mobile-install-guide-trigger"
-                        className="min-h-[36px] px-2 rounded-lg border border-[#0F6B66]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        className="min-h-[36px] min-w-[36px] px-2 rounded-lg border border-[#0F6B66]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span className="hidden min-[380px]:inline">Install</span>
+                        <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span className="hidden sm:inline">Install</span>
                       </button>
                     )}
                     {!isOnline ? (
@@ -1973,6 +1998,39 @@ export default function App() {
                 />
 
                 <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPostingModalOpen(true)}
+                    data-testid="topbar-active-posting-btn"
+                    title={
+                      activePosting.department && activePosting.posting
+                        ? `Active Department: ${activePosting.department.name} — ${activePosting.posting.postingUnit}. Click to switch or view posting history.`
+                        : 'Set your current department (fixed or custom posting dates)'
+                    }
+                    className="cq-press h-9 px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] bg-white/92 dark:bg-[#112028]/92 text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {activePosting.department && activePosting.progress ? (
+                      <>
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: activePosting.department.accentHex }}
+                          aria-hidden="true"
+                        />
+                        <span className="max-w-[110px] truncate">
+                          {activePosting.department.shortName}
+                        </span>
+                        <span className="hidden xl:inline text-[10px] font-mono-code text-[#0F6B66] dark:text-[#72C8C0] bg-[#E6F3F1] dark:bg-[#084E4A] px-1.5 py-0.5 rounded tabular-nums">
+                          {activePosting.progress.shortChipLabel}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-[#0F6B66] shrink-0" aria-hidden="true" />
+                        <span>Set Dept</span>
+                      </>
+                    )}
+                  </button>
+
                   {!isOnline && (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6B4208] dark:text-[#F0B865]">
                       <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2061,9 +2119,19 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setDepartmentPickerOpen(true)}
+                    onClick={() => {
+                      if (activePosting.posting) {
+                        const tplId = mapPostingToDefaultTemplateId(
+                          activePosting.posting.departmentId,
+                          'long',
+                        );
+                        void handleCreateCase('long', tplId);
+                      } else {
+                        setDepartmentPickerOpen(true);
+                      }
+                    }}
                     data-testid="topbar-new-case-btn"
-                    title="Start a new case in any department"
+                    title="Start a new case straight into inputs"
                     className="cq-press cq-tab-active h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2081,6 +2149,10 @@ export default function App() {
                       isOnline={isOnline}
                       pendingSyncCount={pendingSyncCount}
                       authEmailMasked={authSession?.emailMasked ?? null}
+                      activePosting={activePosting.posting}
+                      activePostingDept={activePosting.department}
+                      activePostingProgress={activePosting.progress}
+                      onOpenSwitchPosting={() => setPostingModalOpen(true)}
                       onOpenSignIn={() => setSignInModalOpen(true)}
                       onOpenMentor={() => setNavTab('mentor')}
                       planQuotaSummary={{
@@ -2095,7 +2167,17 @@ export default function App() {
                             interval: interval ?? 'monthly',
                           }),
                       }}
-                      onCreateCase={handleCreateCase}
+                      onCreateCase={(type) => {
+                        if (activePosting.posting) {
+                          const tplId = mapPostingToDefaultTemplateId(
+                            activePosting.posting.departmentId,
+                            type,
+                          );
+                          void handleCreateCase(type, tplId);
+                        } else {
+                          void handleCreateCase(type);
+                        }
+                      }}
                       onOpenDepartmentPicker={() => setDepartmentPickerOpen(true)}
                       onOpenCase={(id) => openCaseWithHistory(id)}
                       onOpenSyntheticSample={(sampleId) =>
@@ -2188,7 +2270,19 @@ export default function App() {
                   </Suspense>
                 ) : navTab === 'mentor' ? (
                   <Suspense fallback={<AppInitLoader label="Loading AI Clinical Mentor…" />}>
-                    <ClinicalMentorView onNotify={(msg) => showToast(msg)} />
+                    <ClinicalMentorView
+                      activePosting={activePosting.posting}
+                      onSetActivePosting={(input) => {
+                        const saved = activePosting.savePosting(input);
+                        showToast(
+                          saved.timelineMode === 'dated' && saved.durationDays
+                            ? `Active posting set to ${saved.postingUnit} (${saved.durationDays} days)`
+                            : `Active department set to ${saved.postingUnit} (Ongoing)`,
+                        );
+                      }}
+                      onOpenSwitchPosting={() => setPostingModalOpen(true)}
+                      onNotify={(msg) => showToast(msg)}
+                    />
                   </Suspense>
                 ) : navTab === 'referrals' ? (
                   <Suspense fallback={<AppInitLoader label="Loading Referrals & Wallet…" />}>
@@ -2480,9 +2574,45 @@ export default function App() {
 
       <DepartmentCaseModal
         open={departmentPickerOpen}
+        defaultDepartmentSlug={
+          activePosting.posting
+            ? mapPostingToTemplateDepartmentSlug(activePosting.posting.departmentId)
+            : undefined
+        }
         onClose={() => setDepartmentPickerOpen(false)}
         onSelectTemplate={(type, templateId) => {
           void handleCreateCase(type, templateId);
+        }}
+      />
+
+      <ActivePostingModal
+        open={postingModalOpen}
+        currentPosting={activePosting.posting}
+        history={activePosting.history}
+        onClose={() => setPostingModalOpen(false)}
+        onSave={(input) => {
+          const saved = activePosting.savePosting(input);
+          showToast(
+            saved.timelineMode === 'dated' && saved.durationDays
+              ? `Department set to ${saved.postingUnit} (${saved.durationDays} days)`
+              : `Department set to ${saved.postingUnit} (Ongoing)`,
+          );
+        }}
+        onArchiveAndClear={() => {
+          const entry = activePosting.archiveAndClearPosting();
+          showToast(
+            entry
+              ? `Saved ${entry.postingUnit} (${entry.totalDays} days) to Posting History`
+              : 'Posting cleared',
+          );
+        }}
+        onClear={() => {
+          activePosting.clearPosting();
+          showToast('Cleared default department — choose freely anytime');
+        }}
+        onRemoveHistoryEntry={(id) => {
+          activePosting.removeHistoryEntry(id);
+          showToast('Removed entry from Posting History');
         }}
       />
 

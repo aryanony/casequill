@@ -112,4 +112,55 @@ export {
   type DeterministicRedFlagHit,
   type NextQuestionPayload,
 } from './clinical-reasoning.ts';
+export {
+  DEPARTMENT_POSTING_SCHEMAS,
+  FIELD_IMPORTANCE_META,
+  getDepartmentPostingSchema,
+  isIntakeFieldVisible,
+  serializeSpecializedDetails,
+  validateRequiredDepartmentFields,
+  type DepartmentIntakeField,
+  type DepartmentPostingMeta,
+  type FieldImportance,
+  type FieldShowCondition,
+  type IntakeFieldOption,
+  type IntakeFieldType,
+  type PostingCategory,
+  type SpecializedFieldValues,
+} from './department-intake-schemas.ts';
+export {
+  ACTIVE_POSTING_STORAGE_KEY,
+  POSTING_HISTORY_STORAGE_KEY,
+  POSTING_QUICK_DAYS_OPTIONS,
+  addDaysToIso,
+  computeDaysBetweenInclusive,
+  computePostingProgress,
+  createPostingHistoryEntry,
+  formatPostingDurationLabel,
+  getTodayIsoLocal,
+  isValidClinicalDepartmentId,
+  isValidIsoDate,
+  mapPostingToDefaultTemplateId,
+  mapPostingToTemplateDepartmentSlug,
+  type ActiveClinicalPosting,
+  type PostingHistoryEntry,
+  type PostingProgressSnapshot,
+  type PostingTimelineMode,
+} from './active-posting.ts';
+export {
+  CLINICAL_EXPORT_FORMATS,
+  SUMMARY_PARAGRAPH_TYPES,
+  buildClinicalExportArtifact,
+  buildClinicalReportCsv,
+  buildClinicalReportHtmlDocument,
+  buildClinicalReportMarkdownExtended,
+  buildClinicalReportPlainText,
+  formatTriageLabel,
+  resolveSummaryParagraphs,
+  type ClinicalExportFormat,
+  type ExportFormatMeta,
+  type SummaryParagraphMeta,
+} from './clinical-report-exports.ts';
+export type { SummaryParagraphKey } from './clinical-reasoning.ts';
+
 

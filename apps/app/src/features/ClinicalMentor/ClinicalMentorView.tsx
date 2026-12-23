@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   getClinicalDepartment,
+  getDepartmentPostingSchema,
+  type ActiveClinicalPosting,
   type ClinicalDepartmentId,
   type ClinicalDepartmentPathway,
   type ClinicalIntake,
@@ -28,25 +30,53 @@ import { DepartmentPicker } from './DepartmentPicker.tsx';
 import { ClinicalReportView } from './ClinicalReportView.tsx';
 
 export interface ClinicalMentorViewProps {
+  activePosting?: ActiveClinicalPosting | null;
+  onSetActivePosting?: (input: {
+    departmentId: ClinicalDepartmentId;
+    postingUnit?: string;
+    timelineMode?: 'ongoing' | 'dated';
+    endDateIso?: string;
+    durationDays?: number;
+  }) => void;
+  onOpenSwitchPosting?: () => void;
   onNotify?: (message: string) => void;
 }
 
-function emptyIntakeFor(departmentId: ClinicalDepartmentId): ClinicalIntake {
+function emptyIntakeFor(
+  departmentId: ClinicalDepartmentId,
+  overrideUnit?: string,
+): ClinicalIntake {
+  const schema = getDepartmentPostingSchema(departmentId);
   return {
     departmentId,
+    postingUnit:
+      overrideUnit && schema.postingUnits.includes(overrideUnit)
+        ? overrideUnit
+        : schema.defaultUnit,
     complaints: [],
     duration: '',
     associatedSymptoms: '',
     ageSex: '',
     additionalInfo: '',
+    specializedDetails: undefined,
   };
 }
 
-export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify }) => {
-  const [stage, setStage] = useState<MentorStage>('department');
+export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({
+  activePosting = null,
+  onSetActivePosting,
+  onOpenSwitchPosting,
+  onNotify,
+}) => {
+  const initialDeptId: ClinicalDepartmentId = activePosting?.departmentId ?? 'general_medicine';
+  const [stage, setStage] = useState<MentorStage>(() =>
+    activePosting ? 'intake' : 'department',
+  );
   const [sessionId, setSessionId] = useState<string>(() => createSessionId());
-  const [departmentId, setDepartmentId] = useState<ClinicalDepartmentId>('general_medicine');
-  const [intake, setIntake] = useState<ClinicalIntake>(() => emptyIntakeFor('general_medicine'));
+  const [departmentId, setDepartmentId] = useState<ClinicalDepartmentId>(initialDeptId);
+  const [intake, setIntake] = useState<ClinicalIntake>(() =>
+    emptyIntakeFor(initialDeptId, activePosting?.postingUnit),
+  );
   const [turns, setTurns] = useState<ClinicalTurn[]>([]);
   const [newSymptomsAdded, setNewSymptomsAdded] = useState<string[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState<NextQuestionPayload | null>(null);
@@ -73,6 +103,20 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
       alive = false;
     };
   }, []);
+
+  // Automatically reflect newly selected active posting when idle on department/intake screens
+  useEffect(() => {
+    if (!activePosting) return;
+    if (turns.length === 0 && !report && (stage === 'department' || stage === 'intake')) {
+      setDepartmentId(activePosting.departmentId);
+      setIntake((prev) =>
+        prev.departmentId === activePosting.departmentId && prev.complaints.length > 0
+          ? { ...prev, postingUnit: activePosting.postingUnit }
+          : emptyIntakeFor(activePosting.departmentId, activePosting.postingUnit),
+      );
+      if (stage === 'department') setStage('intake');
+    }
+  }, [activePosting?.departmentId, activePosting?.postingUnit]);
 
   const persistCurrent = useCallback(
     (overrides: Partial<ClinicalMentorSession>) => {
@@ -183,8 +227,10 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
     scenario: ClinicalDepartmentPathway['exampleScenarios'][number],
   ) => {
     const newId = createSessionId();
+    const schema = getDepartmentPostingSchema(dept.id);
     const prefilled: ClinicalIntake = {
       departmentId: dept.id,
+      postingUnit: schema.defaultUnit,
       complaints: [...scenario.complaints],
       duration: scenario.duration,
       associatedSymptoms: scenario.associatedSymptoms,
@@ -221,6 +267,47 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
       targetTurns: [],
       targetNewSymptoms: [],
     });
+  };
+
+  const handleInstantDiagnosis = async (submittedIntake: ClinicalIntake) => {
+    setIntake(submittedIntake);
+    setTurns([]);
+    setNewSymptomsAdded([]);
+    setCurrentQuestion(null);
+    setClinicalState(null);
+    setReadyForReport(false);
+    setStopReason(null);
+    setReport(null);
+    setReportLoading(true);
+    setErrorMessage(null);
+    setErrorCode(null);
+    try {
+      const generated = await requestClinicalReport({
+        intake: submittedIntake,
+        turns: [],
+        clinicalState: null,
+      });
+      setReport(generated);
+      setStage('report');
+      persistCurrent({
+        departmentId: submittedIntake.departmentId,
+        stage: 'report',
+        intake: submittedIntake,
+        turns: [],
+        report: generated,
+      });
+      onNotify?.('Instant AI Diagnosis Report & 5 summaries ready.');
+    } catch (err) {
+      if (err instanceof ClinicalApiError) {
+        setErrorCode(err.code);
+        setErrorMessage(err.message);
+      } else {
+        setErrorCode('NETWORK_ERROR');
+        setErrorMessage('Could not generate the instant diagnosis report. Please retry.');
+      }
+    } finally {
+      setReportLoading(false);
+    }
   };
 
   const handleSubmitAnswer = ({
@@ -352,7 +439,7 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
         >
           <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong>AI Service Setup Pending:</strong> All 13 department pathways are ready to
+            <strong>AI Service Setup Pending:</strong> All 14 clinical posting pathways are ready to
             browse. Live adaptive AI questioning requires <code>GEMINI_API_KEY</code> configured in
             the server environment (Settings &gt; Secrets).
           </span>
@@ -375,9 +462,25 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
           department={dept}
           initialIntake={intake}
           loading={loading}
+          instantLoading={reportLoading}
+          isDefaultPosting={activePosting?.departmentId === dept.id}
+          onPinAsDefaultPosting={
+            onSetActivePosting
+              ? (unit) =>
+                  onSetActivePosting({
+                    departmentId: dept.id,
+                    postingUnit: unit,
+                    timelineMode: activePosting?.timelineMode ?? 'ongoing',
+                    endDateIso: activePosting?.endDateIso,
+                    durationDays: activePosting?.durationDays,
+                  })
+              : undefined
+          }
+          onOpenSwitchPosting={onOpenSwitchPosting}
           errorMessage={errorMessage}
           onBackToDepartments={() => setStage('department')}
           onStartHistory={handleStartHistory}
+          onInstantDiagnosis={(submitted) => void handleInstantDiagnosis(submitted)}
         />
       )}
 
@@ -435,7 +538,20 @@ export const ClinicalMentorView: React.FC<ClinicalMentorViewProps> = ({ onNotify
               forceContinue: true,
             });
           }}
-          onNewCase={() => setStage('department')}
+          onNewCase={() => {
+            if (activePosting) {
+              setDepartmentId(activePosting.departmentId);
+              setIntake(emptyIntakeFor(activePosting.departmentId, activePosting.postingUnit));
+              setTurns([]);
+              setNewSymptomsAdded([]);
+              setReport(null);
+              setClinicalState(null);
+              setCurrentQuestion(null);
+              setStage('intake');
+            } else {
+              setStage('department');
+            }
+          }}
         />
       )}
     </div>

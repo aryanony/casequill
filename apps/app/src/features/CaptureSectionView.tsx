@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   evaluateCompleteness,
   getEffectiveImportance,
-  getFactStateLabel,
   isFieldConditionMet,
   resolveTextFactState,
   scanForLikelyIdentifiers,
@@ -46,6 +45,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
+import { PATIENT_BASIC_FIELD_IDS } from '@casequill/composer';
 import { useDebouncedFieldBuffer } from '../hooks/useDebouncedFieldBuffer.ts';
 import { reorderArrayItems, triggerHapticFeedback } from '../lib/interaction-manager.ts';
 
@@ -62,6 +62,7 @@ export interface CaptureSectionViewProps {
   onCloneSyntheticSample: () => void;
   onConvertQuickToLong: () => void;
   onSubmitSectionFeedback?: (input: Omit<SectionFeedback, 'id' | 'createdAt'>) => void;
+  onProceedToExport?: () => void;
 }
 
 function makeItemId(prefix: string): string {
@@ -223,6 +224,7 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
   onCloneSyntheticSample,
   onConvertQuickToLong,
   onSubmitSectionFeedback,
+  onProceedToExport,
 }) => {
   const isReadOnly = record.isSyntheticSample;
   const fieldBuffer = useDebouncedFieldBuffer(250);
@@ -242,6 +244,7 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
   const [showSectionRail, setShowSectionRail] = useState(true);
   const [showContextPanel, setShowContextPanel] = useState(false);
   const [densityMode, setDensityMode] = useState<'simple' | 'detailed'>('simple');
+  const [patientBasicsExpanded, setPatientBasicsExpanded] = useState(true);
   const [expandedOptionalBySection, setExpandedOptionalBySection] = useState<
     Record<string, boolean>
   >({});
@@ -392,30 +395,8 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
       canShowNoteBtn &&
       (openNoteIds[field.id] || Boolean(detailNoteDrafts[field.id] ?? existingFact?.detailNote));
 
-    const typeHint =
-      spec.mode === 'range_slider'
-        ? 'Slider'
-        : spec.mode === 'bp_pair'
-          ? 'BP'
-          : spec.mode === 'number'
-            ? 'Number'
-            : spec.mode === 'checkbox_group'
-              ? 'Check'
-              : spec.mode === 'radio_inline' || spec.mode === 'radio_cards'
-                ? 'Radio'
-                : spec.mode === 'segmented'
-                  ? 'Pick 1'
-                  : spec.mode === 'select'
-                    ? 'Menu'
-                    : spec.mode === 'date'
-                      ? 'Date'
-                      : spec.mode === 'duration'
-                        ? 'Duration'
-                        : spec.mode === 'laterality'
-                          ? 'Side'
-                          : spec.mode === 'region_select'
-                            ? 'Region'
-                            : null;
+    const isRequiredField = importance === 'essential' || importance === 'conditional';
+    const isGoodToHaveField = !isRequiredField && importance === 'recommended';
 
     return (
       <div
@@ -424,9 +405,9 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
         data-testid={`field-card-${field.id}`}
         className={`rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-3 flex flex-col gap-2 transition-colors ${
           currentState === 'present'
-            ? 'border-[#0F6B66]/35 dark:border-[#5EEAD4]/35'
+            ? 'border-[#0F6B66]/45 dark:border-[#5EEAD4]/40'
             : currentState === 'negative'
-              ? 'border-[#23856D]/35 dark:border-[#6EE7B7]/35'
+              ? 'border-[#23856D]/40 dark:border-[#6EE7B7]/35'
               : currentState === 'needs_review'
                 ? 'border-[#C98A2B]/45'
                 : currentState === 'conflicting'
@@ -434,7 +415,7 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
                   : ''
         } ${spec.fullWidth ? 'md:col-span-2' : 'md:col-span-1'}`}
       >
-        {/* Ultra-compact field header row */}
+        {/* Clean, human-readable field header row */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -444,35 +425,17 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
               >
                 {field.label}
               </label>
+              {isRequiredField && (
+                <span className="text-[#C53030] dark:text-[#FCA5A5] font-bold text-xs" aria-hidden="true">
+                  *
+                </span>
+              )}
               {field.unit &&
                 spec.mode !== 'range_slider' &&
                 spec.mode !== 'bp_pair' &&
                 spec.mode !== 'number' && (
                 <span className="font-mono-code text-[10px] text-[#526571] dark:text-[#A3B4BE]">
                   ({field.unit})
-                </span>
-              )}
-              {importance === 'essential' && (
-                <span
-                  title="Essential field"
-                  className="px-1 py-px rounded bg-[#E6F3F1] dark:bg-[#084E4A]/60 text-[#084E4A] dark:text-[#D2F2EE] text-[9px] font-bold uppercase tracking-wide"
-                >
-                  Req
-                </span>
-              )}
-              {importance === 'conditional' && (
-                <span className="px-1 py-px rounded bg-[#EAF2F9] dark:bg-[#1E4768]/50 text-[#1E4768] dark:text-[#D6EBFA] text-[9px] font-bold uppercase tracking-wide">
-                  Cond
-                </span>
-              )}
-              {field.sensitive && (
-                <span className="px-1 py-px rounded bg-[#FFF4DF] dark:bg-[#5C3804]/60 text-[#6B4208] dark:text-[#FFF4DF] text-[9px] font-bold uppercase tracking-wide">
-                  Opt · Sens
-                </span>
-              )}
-              {typeHint && (
-                <span className="text-[9px] font-mono-code uppercase tracking-wider text-[#7B8D98] dark:text-[#6E8591]">
-                  {typeHint}
                 </span>
               )}
             </div>
@@ -497,9 +460,19 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
                 <span>Note</span>
               </button>
             )}
-            <span className="text-[10px] font-semibold text-[#526571] dark:text-[#A3B4BE] whitespace-nowrap">
-              {getFactStateLabel(currentState)}
-            </span>
+            {isRequiredField ? (
+              <span className="px-1.5 py-0.5 rounded-md bg-[#FDECEC] dark:bg-[#4F1E1E] text-[#B42318] dark:text-[#FCA5A5] border border-[#F5C2C0] dark:border-[#7A2F2F] text-[10px] font-semibold whitespace-nowrap">
+                * Required
+              </span>
+            ) : isGoodToHaveField ? (
+              <span className="px-1.5 py-0.5 rounded-md bg-[#FFF6E5] dark:bg-[#453110] text-[#8A5A00] dark:text-[#FCD38D] border border-[#F2D399] dark:border-[#6B4A14] text-[10px] font-medium whitespace-nowrap">
+                Good to have
+              </span>
+            ) : (
+              <span className="px-1.5 py-0.5 rounded-md bg-[#F2F5F6] dark:bg-[#192830] text-[#526571] dark:text-[#98ACB7] border border-[#DFE7E7] dark:border-[#263B46] text-[10px] font-medium whitespace-nowrap">
+                {field.sensitive ? 'Optional · Private' : 'Optional'}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1311,9 +1284,10 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
           );
         })()}
 
-        {/* Compact Single-Row Explicit 9-State Fact Selector */}
+        {/* Clean inline state control (zero floating popovers overlapping options) */}
         <FactStateSelector
           compact
+          mode={spec.mode === 'fact_sign' ? 'sign' : 'minimal'}
           fieldLabel={field.label}
           value={currentState}
           applicableStates={field.applicableFactStates}
@@ -1661,6 +1635,154 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
             </div>
           )}
 
+          {/* Patient Basics Card (visible on Step 1 by default, collapsible anytime) */}
+          {currentSectionIdx === 0 && (
+            <section
+              aria-label="Patient basic details"
+              data-testid="patient-basics-card"
+              className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] overflow-hidden"
+            >
+              <button
+                type="button"
+                aria-expanded={patientBasicsExpanded}
+                onClick={() => setPatientBasicsExpanded((v) => !v)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left bg-[#F7F9F8]/80 dark:bg-[#0E1B22] hover:bg-[#EEF3F4]/70 dark:hover:bg-[#14252E] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <span className="font-headline text-[13px] font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                    Patient Details
+                  </span>
+                  <span className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                    (Initials recommended for privacy)
+                  </span>
+                </div>
+                {patientBasicsExpanded ? (
+                  <ChevronUp className="w-4 h-4 text-[#526571] shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#526571] shrink-0" aria-hidden="true" />
+                )}
+              </button>
+
+              {patientBasicsExpanded && (
+                <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70">
+                  {([
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.name,
+                      label: 'Name / Initials',
+                      badge: 'Optional',
+                      badgeCls: 'bg-[#F2F5F6] dark:bg-[#192830] text-[#526571] dark:text-[#98ACB7] border-[#DFE7E7] dark:border-[#263B46]',
+                      placeholder: 'e.g., R.K. (or full name for logbook)',
+                      type: 'text',
+                    },
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.age,
+                      label: 'Age',
+                      badge: 'Good to have',
+                      badgeCls: 'bg-[#FFF6E5] dark:bg-[#453110] text-[#8A5A00] dark:text-[#FCD38D] border-[#F2D399] dark:border-[#6B4A14]',
+                      placeholder: 'e.g., 45 yrs / 6 mo',
+                      type: 'text',
+                    },
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.sex,
+                      label: 'Sex',
+                      badge: 'Good to have',
+                      badgeCls: 'bg-[#FFF6E5] dark:bg-[#453110] text-[#8A5A00] dark:text-[#FCD38D] border-[#F2D399] dark:border-[#6B4A14]',
+                      type: 'sex_select',
+                    },
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.occupation,
+                      label: 'Occupation',
+                      badge: 'Optional',
+                      badgeCls: 'bg-[#F2F5F6] dark:bg-[#192830] text-[#526571] dark:text-[#98ACB7] border-[#DFE7E7] dark:border-[#263B46]',
+                      placeholder: 'e.g., Teacher, Farmer, Student',
+                      type: 'text',
+                    },
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.residence,
+                      label: 'City / Residence',
+                      badge: 'Optional',
+                      badgeCls: 'bg-[#F2F5F6] dark:bg-[#192830] text-[#526571] dark:text-[#98ACB7] border-[#DFE7E7] dark:border-[#263B46]',
+                      placeholder: 'e.g., Pune / Rural district',
+                      type: 'text',
+                    },
+                    {
+                      id: PATIENT_BASIC_FIELD_IDS.informant,
+                      label: 'Informant & Reliability',
+                      badge: 'Good to have',
+                      badgeCls: 'bg-[#FFF6E5] dark:bg-[#453110] text-[#8A5A00] dark:text-[#FCD38D] border-[#F2D399] dark:border-[#6B4A14]',
+                      placeholder: 'e.g., Self (Reliable)',
+                      type: 'text',
+                    },
+                  ] as const).map((item) => {
+                    const existing = record.facts[item.id];
+                    const curVal =
+                      textDrafts[item.id] !== undefined
+                        ? textDrafts[item.id]
+                        : typeof existing?.value === 'string'
+                          ? existing.value
+                          : '';
+                    return (
+                      <div key={item.id} className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <label
+                            htmlFor={`basic-${item.id}`}
+                            className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
+                          >
+                            {item.label}
+                          </label>
+                          <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${item.badgeCls}`}>
+                            {item.badge}
+                          </span>
+                        </div>
+                        {item.type === 'sex_select' ? (
+                          <select
+                            id={`basic-${item.id}`}
+                            disabled={isReadOnly}
+                            value={curVal}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              setTextDrafts((prev) => ({ ...prev, [item.id]: next }));
+                              onUpdateFact(item.id, {
+                                factState: next ? 'present' : 'not_entered',
+                                value: next || null,
+                              });
+                            }}
+                            className="h-9 w-full px-2.5 rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] text-xs text-[#172B36] dark:text-[#E2ECEF] focus:outline-none focus:border-[#0F6B66] disabled:opacity-65"
+                          >
+                            <option value="">Select…</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        ) : (
+                          <input
+                            id={`basic-${item.id}`}
+                            type="text"
+                            disabled={isReadOnly}
+                            value={curVal}
+                            placeholder={item.placeholder}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setTextDrafts((prev) => ({ ...prev, [item.id]: raw }));
+                              fieldBuffer.schedule(`text:${item.id}`, () => {
+                                onUpdateFact(item.id, {
+                                  factState: raw.trim() ? 'present' : 'not_entered',
+                                  value: raw.trim() ? raw.trim() : null,
+                                });
+                              });
+                            }}
+                            onBlur={() => fieldBuffer.flushKey(`text:${item.id}`)}
+                            className="h-9 w-full px-2.5 rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] text-xs text-[#172B36] dark:text-[#E2ECEF] placeholder:text-[#526571]/65 focus:outline-none focus:border-[#0F6B66] disabled:opacity-65"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Compact 2-Column Smart Input Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
             {visibleSectionFields.map(renderFieldControl)}
@@ -1693,13 +1815,13 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
             </button>
           )}
 
-          {/* Sleek Prev / Next Step Bar */}
-          <div className="flex items-center justify-between gap-2 pt-1">
+          {/* Sleek Prev / Next Step Bar — final step proceeds straight to Output & Export */}
+          <div className="flex items-center justify-between gap-2 pt-2">
             <button
               type="button"
               disabled={currentSectionIdx <= 0}
               onClick={() => handleSelectSectionSafe(sortedSections[currentSectionIdx - 1].id)}
-              className="cq-press h-9 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
+              className="cq-press h-10 px-3.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Prev</span>
@@ -1707,15 +1829,30 @@ export const CaptureSectionView: React.FC<CaptureSectionViewProps> = ({
             <span className="font-mono-code text-[11px] text-[#526571] dark:text-[#A3B4BE]">
               Step {currentSectionIdx + 1} of {sortedSections.length}
             </span>
-            <button
-              type="button"
-              disabled={currentSectionIdx >= sortedSections.length - 1}
-              onClick={() => handleSelectSectionSafe(sortedSections[currentSectionIdx + 1].id)}
-              className="cq-press h-9 px-3.5 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
-            >
-              <span>Next step</span>
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            {currentSectionIdx < sortedSections.length - 1 ? (
+              <button
+                type="button"
+                data-testid="capture-next-step-btn"
+                onClick={() => handleSelectSectionSafe(sortedSections[currentSectionIdx + 1].id)}
+                className="cq-press h-10 px-4 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#0B534F]"
+              >
+                <span>Next step</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="capture-proceed-output-btn"
+                onClick={() => {
+                  fieldBuffer.flushAll();
+                  onProceedToExport?.();
+                }}
+                className="cq-press h-10 px-4 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0B534F] shadow-sm"
+              >
+                <span>Choose Summary &amp; Export</span>
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {/* Compact Section Feedback Strip */}

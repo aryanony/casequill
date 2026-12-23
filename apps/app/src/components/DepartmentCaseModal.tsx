@@ -98,17 +98,26 @@ function summarizeTemplateControls(tpl: TemplateDefinition): string[] {
 
 export interface DepartmentCaseModalProps {
   open: boolean;
+  defaultDepartmentSlug?: string;
   onClose: () => void;
   onSelectTemplate: (caseType: CaseType, templateId: string) => void;
 }
 
 export const DepartmentCaseModal: React.FC<DepartmentCaseModalProps> = ({
   open,
+  defaultDepartmentSlug,
   onClose,
   onSelectTemplate,
 }) => {
   const [query, setQuery] = useState('');
-  const [selectedDeptSlug, setSelectedDeptSlug] = useState<string>('general-medicine');
+  const [selectedDeptSlug, setSelectedDeptSlug] = useState<string>(
+    defaultDepartmentSlug ?? 'general-medicine',
+  );
+  React.useEffect(() => {
+    if (open && defaultDepartmentSlug) {
+      setSelectedDeptSlug(defaultDepartmentSlug);
+    }
+  }, [open, defaultDepartmentSlug]);
   const recentIds = useMemo(() => (open ? loadRecentTemplateIds() : []), [open]);
 
   const filteredAvailable = useMemo(() => {

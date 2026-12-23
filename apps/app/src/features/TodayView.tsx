@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { evaluateCompleteness } from '@casequill/domain';
 import type { BillingInterval, CaseType, LocalCaseRecord } from '@casequill/schemas';
-import type { PlanTierId } from '@casequill/config';
+import type {
+  ActiveClinicalPosting,
+  ClinicalDepartmentPathway,
+  PlanTierId,
+  PostingProgressSnapshot,
+} from '@casequill/config';
 import { HomePricingPreviewSection } from '../../../site/src/components/PricingPageSection.tsx';
 import {
   getTemplateById,
@@ -25,8 +30,6 @@ import {
   LogIn,
   ShieldCheck,
   Sparkles,
-  Stethoscope,
-  Timer,
   WifiOff,
 } from 'lucide-react';
 
@@ -41,6 +44,10 @@ export interface TodayViewProps {
     onOpenPricing?: () => void;
     onOpenUpgrade?: (planTier?: PlanTierId, interval?: BillingInterval) => void;
   };
+  activePosting?: ActiveClinicalPosting | null;
+  activePostingDept?: ClinicalDepartmentPathway | null;
+  activePostingProgress?: PostingProgressSnapshot | null;
+  onOpenSwitchPosting?: () => void;
   onOpenSignIn?: () => void;
   onCreateCase: (type: CaseType) => void;
   onOpenDepartmentPicker?: () => void;
@@ -76,6 +83,10 @@ export const TodayView: React.FC<TodayViewProps> = ({
   isOnline,
   pendingSyncCount = 0,
   authEmailMasked,
+  activePosting,
+  activePostingDept,
+  activePostingProgress,
+  onOpenSwitchPosting,
   planQuotaSummary,
   onOpenSignIn,
   onCreateCase,
@@ -134,6 +145,88 @@ export const TodayView: React.FC<TodayViewProps> = ({
             )}
           </div>
 
+          {/* Active 1–1.5 Month Clinical Posting Rotation Banner */}
+          {onOpenSwitchPosting && (
+            <section
+              aria-label="Current active MBBS clinical posting"
+              data-testid="today-active-posting-card"
+              className="rounded-2xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] p-3.5 sm:p-4 flex flex-col gap-2.5"
+            >
+              {activePosting && activePostingDept && activePostingProgress ? (
+                <>
+                  <div className="flex items-start justify-between gap-2.5 flex-wrap">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-extrabold shadow-xs"
+                        style={{ backgroundColor: activePostingDept.accentHex }}
+                        aria-hidden="true"
+                      >
+                        {activePostingDept.shortName.slice(0, 3).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
+                          Active Posting · Default Everywhere
+                        </div>
+                        <div className="font-headline text-sm sm:text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
+                          {activePostingDept.name} — {activePosting.postingUnit}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onOpenSwitchPosting}
+                      data-testid="today-switch-posting-btn"
+                      className="h-8 px-2.5 rounded-lg border border-[#CBD6D8] dark:border-[#2E4654] text-[11px] font-semibold text-[#364954] dark:text-[#CBD7DD] hover:border-[#0F6B66] hover:text-[#0F6B66] cursor-pointer shrink-0"
+                    >
+                      Switch Posting
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-[#526571] dark:text-[#A3B4BE] tabular-nums">
+                      <span>{activePostingProgress.statusLabel}</span>
+                      <span>
+                        {activePostingProgress.isOngoing
+                          ? `Since ${activePosting.startDateIso}`
+                          : `Ends ${activePostingProgress.endDateIso}`}
+                      </span>
+                    </div>
+                    {!activePostingProgress.isOngoing && activePostingProgress.progressPct !== undefined && (
+                      <div className="h-1.5 rounded-full bg-[#E6EFEF] dark:bg-[#1B2E38] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${activePostingProgress.progressPct}%`,
+                            backgroundColor: activePostingDept.accentHex,
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                      Working in a department right now?
+                    </div>
+                    <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                      Set your department once — stay fixed or choose any custom dates. CaseQuill tracks your posting history when you switch.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenSwitchPosting}
+                    data-testid="today-set-posting-btn"
+                    className="cq-press h-8 px-3 rounded-lg bg-[#E6F3F1] dark:bg-[#084E4A] border border-[#0F6B66]/35 text-xs font-bold text-[#084E4A] dark:text-[#D2F2EE] shrink-0 cursor-pointer"
+                  >
+                    Set Department
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* AI Clinical History & Diagnostic Mentor Launcher */}
           {onOpenMentor && (
             <button
@@ -148,13 +241,19 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="font-headline text-sm sm:text-[15px] font-bold leading-tight flex items-center gap-2 flex-wrap">
-                    <span>AI Clinical History &amp; Diagnostic Mentor</span>
+                    <span>
+                      {activePostingDept
+                        ? `AI ${activePostingDept.shortName} History & Diagnosis`
+                        : 'AI Clinical History & Diagnostic Mentor'}
+                    </span>
                     <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/18 text-[#E0FBF6]">
-                      13 Depts
+                      {activePostingDept ? activePostingDept.shortName : '14 Depts'}
                     </span>
                   </div>
                   <div className="text-[11px] sm:text-xs text-[#D6F4EF] truncate">
-                    Guided sequential history → live narrowing differentials → 6-section report &amp; viva
+                    {activePostingDept
+                      ? `Smart conditional ${activePostingDept.shortName} history → AI diagnosis → PDF / DOC export`
+                      : 'Smart conditional history → AI diagnosis → PDF / DOC export'}
                   </div>
                 </div>
               </div>
@@ -162,61 +261,31 @@ export const TodayView: React.FC<TodayViewProps> = ({
             </button>
           )}
 
-          {/* Primary 1-Tap Case Starters */}
+          {/* Single Direct Case Starter — Zero case-type friction up front */}
           <section
             aria-label="Start a new clinical note"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch"
+            className="flex flex-col sm:flex-row gap-2.5"
           >
             <button
               type="button"
               onClick={() => onCreateCase('long')}
-              data-testid="new-long-case-btn"
-              className="cq-press cq-card-interactive min-h-[72px] h-full px-3.5 py-3 rounded-xl bg-gradient-to-br from-[#0F6B66] via-[#0E8D87] to-[#0284C7] dark:from-[#5EEAD4] dark:via-[#2DD4BF] dark:to-[#38BDF8] text-white dark:text-[#032220] border border-[#0EA5A0]/45 dark:border-[#5EEAD4]/60 text-left flex items-center justify-between gap-2.5 shadow-sm cursor-pointer"
+              data-testid="new-case-direct-btn"
+              className="cq-press cq-card-interactive flex-1 min-h-[60px] px-4 py-3 rounded-xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-3 hover:border-[#0F6B66] dark:hover:border-[#72C8C0] cursor-pointer"
             >
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <FilePlus2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <FilePlus2 className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-headline text-sm font-bold leading-tight">Long Case</div>
-                  <div className="text-[11px] opacity-90 truncate">Full history &amp; exam</div>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onCreateCase('short')}
-              data-testid="new-short-case-btn"
-              className="cq-press cq-card-interactive min-h-[72px] h-full px-3.5 py-3 rounded-xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-2.5 hover:border-[#0F6B66] dark:hover:border-[#72C8C0] cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <Stethoscope className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-headline text-sm font-bold leading-tight">Short Case</div>
+                  <div className="font-headline text-sm font-bold leading-tight">
+                    {activePostingDept
+                      ? `New ${activePostingDept.shortName} Case Sheet`
+                      : 'New Structured Case Sheet'}
+                  </div>
                   <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] truncate">
-                    Focused bedside exam
+                    Jump straight to inputs — choose PDF, DOC or other export format at the end
                   </div>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#526571] dark:text-[#A3B4BE] shrink-0" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onCreateCase('quick')}
-              data-testid="new-quick-note-btn"
-              className="cq-press cq-card-interactive min-h-[72px] h-full px-3.5 py-3 rounded-xl bg-white dark:bg-[#112028] text-[#172B36] dark:text-[#E2ECEF] border border-[#DFE7E7] dark:border-[#263B46] text-left flex items-center justify-between gap-2.5 hover:border-[#0F6B66] dark:hover:border-[#72C8C0] cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <Timer className="w-5 h-5 text-[#7A4B06] dark:text-[#FDE68A] shrink-0" aria-hidden="true" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-headline text-sm font-bold leading-tight">90s Quick Note</div>
-                  <div className="text-[11px] text-[#526571] dark:text-[#A3B4BE] truncate">
-                    Fast · expand anytime
-                  </div>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#526571] dark:text-[#A3B4BE] shrink-0" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
             </button>
           </section>
 
