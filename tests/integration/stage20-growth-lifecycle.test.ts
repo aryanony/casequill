@@ -22,6 +22,11 @@ const USERS: Record<string, AuthPrincipal> = {
     role: 'postgraduate',
     displayName: 'Coupon Buyer 2',
   },
+  'tok-coupon-buyer-3': {
+    userId: 's20-int-buyer-3',
+    role: 'student',
+    displayName: 'Coupon Buyer 3',
+  },
 };
 
 const ADMINS: Record<string, AdminPrincipal> = {
@@ -320,30 +325,32 @@ describe('Stage 20 Integration — Complete Referral Funnel, Wallet Redemption, 
       'PAYOUT_BELOW_THRESHOLD',
     );
 
-    // 5. Buyer 2 buys Pro Yearly with WARDKAVYA -> pushes affiliate commission well above ₹500
-    const ordBig = (await (
-      await fetch(`${baseUrl}/api/v1/billing/checkout/order`, {
+    // 5. Buyer 2 & Buyer 3 buy Plus Yearly with WARDKAVYA -> pushes affiliate commission well above ₹500
+    for (const buyerTok of ['tok-coupon-buyer-2', 'tok-coupon-buyer-3']) {
+      const ordBig = (await (
+        await fetch(`${baseUrl}/api/v1/billing/checkout/order`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${buyerTok}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            planTier: 'plus',
+            interval: 'yearly',
+            couponCode: 'WARDKAVYA',
+            cloudConsentGranted: true,
+          }),
+        })
+      ).json()) as { order: { orderId: string } };
+      await fetch(`${baseUrl}/api/v1/billing/checkout/sandbox-confirm`, {
         method: 'POST',
         headers: {
-          Authorization: 'Bearer tok-coupon-buyer-2',
+          Authorization: `Bearer ${buyerTok}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          planTier: 'pro',
-          interval: 'yearly',
-          couponCode: 'WARDKAVYA',
-          cloudConsentGranted: true,
-        }),
-      })
-    ).json()) as { order: { orderId: string } };
-    await fetch(`${baseUrl}/api/v1/billing/checkout/sandbox-confirm`, {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer tok-coupon-buyer-2',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ orderId: ordBig.order.orderId, simulateDaysElapsed: 15 }),
-    });
+        body: JSON.stringify({ orderId: ordBig.order.orderId, simulateDaysElapsed: 15 }),
+      });
+    }
 
     const affMe = (await (
       await fetch(`${baseUrl}/api/v1/growth/affiliate/me`, {

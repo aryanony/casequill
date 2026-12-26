@@ -1658,34 +1658,6 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </div>
         </section>
       )}
-
-      {/* Separate Admin Control Plane Link (Never mixed into clinical workflow) */}
-      {settingsTab === 'advanced' && onOpenAdmin && (
-        <section
-          aria-label="Separate platform administration surface"
-          className="rounded-xl bg-[#EEF3F4] dark:bg-[#182A33] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="flex items-start gap-2.5 flex-1 min-w-0">
-            <Shield className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="flex-1 min-w-0">
-              <h2 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Platform Operations &amp; Admin Control Centre (Separate Surface)
-              </h2>
-              <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Provisional deployment host: <span className="font-mono-code">admin.casequill.in</span>. Strictly separated from clinical note capture with server-side RBAC, MFA, and zero private case access.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            data-testid="open-admin-surface-btn"
-            className="min-h-[44px] px-4 rounded-[10px] border border-[#0F6B66] dark:border-[#72C8C0] bg-white dark:bg-[#112028] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] shrink-0"
-          >
-            Open Admin Control Centre
-          </button>
-        </section>
-      )}
     </div>
   );
 };

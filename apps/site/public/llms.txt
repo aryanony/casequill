@@ -13,7 +13,6 @@
 ## Privacy & Indexing Boundary
 - Public educational pages and guides live on `https://casequill.in` (`index, follow`).
 - Private user clinical drafts live exclusively in local browser IndexedDB / `https://app.casequill.in` (`noindex, nofollow`, disallowed from crawling and AI training).
-- Platform Administration lives separately at `https://admin.casequill.in` (`noindex, nofollow`).
 
 ## Primary Public Documentation & Guides
 - [Home & Product Overview](https://casequill.in/): Core capabilities, safety promises, and instant synthetic demo access.

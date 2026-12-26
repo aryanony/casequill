@@ -1,0 +1,1742 @@
+# CASEQUILL — FINAL PRODUCTION READINESS, DEEP AUDIT, TESTING & OPTIMIZATION
+
+## 0. YOUR MISSION
+
+You are operating as an autonomous, senior-level product engineering organization.
+
+Take complete ownership of the existing CaseQuill repository and make it genuinely production-ready.
+
+You must operate as:
+
+- Principal Software Architect
+- Senior Frontend Engineer
+- Senior Backend Engineer
+- Database and Supabase Engineer
+- AI/RAG Engineer
+- Healthcare Software Engineer
+- UI/UX and Accessibility Specialist
+- Cybersecurity Engineer
+- QA Automation Engineer
+- Playwright Specialist
+- Vitest Specialist
+- DevOps and Vercel Deployment Engineer
+- Technical Product Manager
+
+Your objective is NOT to generate another implementation report or simply add more features.
+
+Your objective is to **inspect, execute, test, identify, repair, retest, and verify every important part of the existing application until the codebase is deployment-ready.**
+
+### Existing project
+
+LIVE APPLICATION:
+https://casequill.vercel.app/
+
+GITHUB:
+https://github.com/aryanony/casequill
+
+IMPORTANT CONTEXT:
+
+A previous engineering pass reportedly implemented:
+
+- Medical Book Library.
+- PDF Reader.
+- Selective PDF/OCR processing.
+- Hybrid lexical and vector RAG.
+- RAG Chat.
+- Page-level book citations.
+- Admin Library.
+- OCR Review.
+- Database migration 0007.
+- BYOK AI Gateway.
+- Clinical Gate 0 / Mode C lock.
+- 225 passing tests.
+- 3 load benchmark tests.
+- Playwright browser verification.
+
+These are claims to independently verify, not assumptions of correctness.
+
+Preserve the existing monorepo, established architecture, database design, nine-state clinical fact model, existing functionality, and useful implementations.
+
+Do not rebuild working features unnecessarily.
+
+Do not create a new disconnected application.
+
+Do not replace functioning components simply because you prefer a different technology.
+
+---
+
+# 1. EXECUTION RULES — STRICTLY FOLLOW
+
+This is an implementation task, not a theoretical consultation.
+
+You must actually inspect and modify the code.
+
+### Mandatory rules
+
+1. Read the entire relevant codebase before making architectural changes.
+2. Trace every major feature from frontend to backend to database.
+3. Verify actual runtime behaviour.
+4. Test real interactions, not just page rendering.
+5. Identify root causes rather than hiding symptoms.
+6. Fix defects at their actual source.
+7. Retest every corrected feature.
+8. Preserve existing tests and add missing tests.
+9. Never delete tests to make the test suite pass.
+10. Never replace real integrations with fake success responses.
+11. Never use hardcoded demonstration data as evidence of production functionality.
+12. Never leave buttons, forms, links or menus without working actions.
+13. Never silently swallow errors.
+14. Never report a feature as complete without test evidence.
+15. Never expose API keys, private information or administrative credentials.
+
+When an external dependency is unavailable, implement and test everything possible locally and explicitly identify the genuine external blocker.
+
+Do not pretend that remote authentication, cloud persistence or database migrations have been verified without real credentials and execution evidence.
+
+---
+
+# 2. PHASE ONE — COMPLETE REPOSITORY AND ARCHITECTURE AUDIT
+
+Inspect:
+
+- All application folders.
+- All shared packages.
+- Frontend routes.
+- Backend routes.
+- API middleware.
+- Service layers.
+- State management.
+- Authentication.
+- Authorization.
+- Database schema.
+- All migrations.
+- RLS policies.
+- AI Gateway.
+- RAG engine.
+- Document processing.
+- OCR.
+- Library and reader.
+- Admin panel.
+- Offline storage.
+- Synchronization.
+- Service worker.
+- Environment variables.
+- Vercel configuration.
+- Build scripts.
+- Vitest configuration.
+- Playwright configuration.
+- Existing automated tests.
+- Documentation.
+
+Use repository-wide search to identify:
+
+- TODO.
+- FIXME.
+- PLACEHOLDER.
+- MOCK.
+- STUB.
+- HARDCODED.
+- UNUSED.
+- DISABLED.
+- DUPLICATE.
+- DEAD CODE.
+- UNHANDLED ERROR.
+
+Inspect suspicious occurrences manually. Do not blindly remove legitimate examples, test fixtures or intentionally disabled features.
+
+### Build a dependency graph
+
+Document the important relationships:
+
+User Interface
+→ Components
+→ State
+→ API Client
+→ Authentication
+→ Middleware
+→ API Routes
+→ Services
+→ Database
+→ Storage
+→ External AI Providers.
+
+Also map:
+
+Admin
+→ Permissions
+→ Department Templates
+→ Medical Books
+→ OCR Jobs
+→ RAG Index
+→ AI Configuration.
+
+Identify missing connections, inconsistent contracts, circular dependencies and duplicate implementations.
+
+### Required outcome
+
+Every major module must have an understandable ownership boundary and a defined data flow.
+
+Preserve backward compatibility where practical.
+
+Do not introduce architectural complexity without a measurable benefit.
+
+---
+
+# 3. PHASE TWO — COMPLETE FRONTEND FUNCTIONALITY AUDIT
+
+Inspect every screen and component individually.
+
+Test:
+
+- Navigation.
+- Route loading.
+- Route protection.
+- Page refresh.
+- Deep links.
+- Back and forward navigation.
+- Forms.
+- Form validation.
+- Input states.
+- Search.
+- Filtering.
+- Sorting.
+- Pagination.
+- Buttons.
+- Dropdowns.
+- Modals.
+- Drawers.
+- Tabs.
+- Accordions.
+- Menus.
+- Tooltips.
+- File uploads.
+- Download actions.
+- Print actions.
+- Notifications.
+- Toasts.
+- Empty states.
+- Loading states.
+- Error states.
+- Offline states.
+- Responsive layouts.
+
+### Functional requirements
+
+Every visible interactive element must have a genuine purpose and working implementation.
+
+For each control, verify:
+
+1. What it does.
+2. What data it reads.
+3. What data it changes.
+4. What happens after interaction.
+5. What happens when the operation fails.
+6. Whether the result persists after refresh.
+7. Whether permissions are enforced.
+8. Whether duplicate requests are prevented.
+
+Remove decorative controls that incorrectly appear functional.
+
+Do not hide a broken feature by removing its button.
+
+Repair the underlying functionality.
+
+---
+
+# 4. PHASE THREE — COMPLETE BACKEND AND API VERIFICATION
+
+Inspect every endpoint.
+
+For each endpoint verify:
+
+- HTTP method.
+- Route.
+- Request schema.
+- Response schema.
+- Authentication requirements.
+- Permission requirements.
+- Input sanitization.
+- Database dependencies.
+- Error handling.
+- Rate limits.
+- Timeout behaviour.
+- Logging.
+- Idempotency where appropriate.
+
+Test all important scenarios:
+
+- Valid request.
+- Invalid request.
+- Missing required fields.
+- Incorrect types.
+- Malformed JSON.
+- Missing authentication.
+- Expired session.
+- Unauthorized role.
+- Non-existent resource.
+- Duplicate requests.
+- Concurrent requests.
+- Database failure.
+- Provider failure.
+- Timeout.
+- Rate-limit exceeded.
+- Network interruption.
+
+Ensure local Node execution and Vercel serverless execution use the same application logic and route contracts.
+
+Fix differences between development, production builds and deployed API behaviour.
+
+Verify that all frontend API calls match actual backend routes and response contracts.
+
+No fake API success responses.
+
+---
+
+# 5. PHASE FOUR — DATABASE AND SUPABASE READINESS
+
+This is a critical phase.
+
+Audit the complete migration chain.
+
+Inspect migrations 0001–0007, including the special status of migration 0006.
+
+Determine:
+
+- Which migrations are authoritative.
+- Which migrations are proposed or pending.
+- The correct execution order.
+- Whether dependencies are missing.
+- Whether the final schema matches application queries.
+- Whether RLS policies match actual authorization requirements.
+
+Do not invent a migration history or silently skip a migration.
+
+### Database checks
+
+Verify:
+
+- Table definitions.
+- Column types.
+- Nullability.
+- Default values.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Indexes.
+- Triggers.
+- Functions.
+- Views.
+- RPC functions.
+- Storage policies.
+- RLS policies.
+
+Verify all relationships:
+
+Users → Cases.
+
+Users → Bookmarks.
+
+Users → Notes.
+
+Users → Reading Progress.
+
+Books → Editions.
+
+Books → Pages.
+
+Books → Document Processing Jobs.
+
+Books → Chunks.
+
+Chunks → Embeddings.
+
+Conversations → Messages.
+
+Messages → Citations.
+
+Departments → Templates.
+
+Templates → Fields.
+
+Admins → Permissions.
+
+AI Providers → Configuration.
+
+AI Requests → Usage Records.
+
+Reuse existing equivalent relationships wherever possible.
+
+### Security verification
+
+Test using different identities:
+
+- Anonymous user.
+- Regular user A.
+- Regular user B.
+- Authorized department manager.
+- Library uploader.
+- Library reviewer.
+- Administrator.
+- Super administrator, if supported.
+
+Prove that:
+
+- User A cannot access User B's private cases.
+- User A cannot access User B's private notes.
+- Unauthorized users cannot read unpublished books.
+- Uploaders cannot approve their own documents.
+- Ordinary users cannot modify administrative configuration.
+- Admin permissions are enforced server-side.
+- Private AI settings cannot be accessed by unauthorized users.
+
+Do not trust frontend role checks as security.
+
+### Migration policy
+
+Use forward-only migrations.
+
+Test migrations locally where Supabase CLI and Docker are available.
+
+Do not run destructive operations against a remote database.
+
+Do not alter production data or execute remote migrations without the necessary credentials and explicit authorization.
+
+Prepare a verified setup checklist for later Supabase connection.
+
+---
+
+# 6. PHASE FIVE — LOCAL-FIRST AND SUPABASE-LATER OPERATION
+
+My immediate requirement is:
+
+**The coding and application experience must be ready before I complete the Supabase production setup.**
+
+Design two explicit operation modes.
+
+## Mode A — Local-first operation
+
+When Supabase is not configured:
+
+- The application must still start.
+- The frontend must load.
+- Public educational features must remain usable.
+- Supported local functionality must work.
+- Cases must save locally where appropriate.
+- Library features must use available local capabilities.
+- PDF reading must work.
+- Existing offline features must remain operational.
+- AI must work through a properly configured server-side AI provider, where supported.
+- Unsupported cloud operations must clearly explain that cloud setup is pending.
+
+Use IndexedDB/Dexie for appropriate local persistence.
+
+Clearly identify local-only information and its synchronization limitations.
+
+Never pretend local data is backed up to the cloud.
+
+Do not implement fake user accounts or a production authentication bypass.
+
+## Mode B — Supabase-connected operation
+
+When Supabase is configured:
+
+- Authentication activates.
+- User registration works.
+- Login works.
+- Logout works.
+- Session persistence works.
+- Password recovery works.
+- Database persistence works.
+- RLS applies.
+- User data isolation works.
+- Cloud storage works.
+- Sync works.
+- Administrative access works according to role.
+
+### Important
+
+Missing Supabase credentials must not crash the entire application.
+
+Create a reliable configuration-readiness check.
+
+Display clear messages such as:
+
+"Local mode active — cloud synchronization is not configured."
+
+Never display a fake successful login, database save or synchronization message.
+
+---
+
+# 7. PHASE SIX — AI GATEWAY AND BYOK
+
+Verify the existing AI Gateway completely.
+
+Do not introduce a parallel AI architecture.
+
+Verify:
+
+- Provider configuration.
+- Model selection.
+- API key validation.
+- Server-side request handling.
+- Authentication.
+- Timeouts.
+- Retries.
+- Error handling.
+- Rate limits.
+- Token limits.
+- Request cancellation.
+- Usage monitoring.
+- Provider switching.
+- Key rotation.
+- Failure recovery.
+
+### API key security
+
+The AI API key must:
+
+- Remain server-side.
+- Never appear in browser JavaScript.
+- Never appear in HTML.
+- Never appear in localStorage.
+- Never appear in logs.
+- Never be returned in an API response.
+- Never be exposed by public source maps.
+
+Support configuration through secure Vercel environment variables.
+
+Provide clear setup documentation.
+
+If encrypted database-based BYOK configuration already exists, verify that it is correctly implemented.
+
+Never log the key, even in debug mode.
+
+### AI readiness
+
+Before an API key is attached:
+
+- The application must still work.
+- The AI interface must clearly show configuration status.
+- AI-dependent actions must be disabled gracefully.
+- No infinite loading.
+- No misleading success state.
+
+After a valid key is configured:
+
+- Validate connection.
+- Execute a small test request.
+- Verify the model response.
+- Handle quota errors.
+- Handle invalid-key errors.
+- Handle provider outages.
+
+Do not claim an AI feature works until a real provider request succeeds.
+
+### Clinical governance
+
+Preserve the existing Gate 0 restrictions.
+
+Mode A educational Q&A and Mode B synthetic-case learning must remain within their defined boundaries.
+
+Mode C real-patient clinician decision support must remain locked.
+
+Never bypass clinical safety restrictions through an API, admin setting, URL parameter or frontend modification.
+
+AI-generated content must never silently become an authenticated clinical fact.
+
+---
+
+# 8. PHASE SEVEN — MEDICAL LIBRARY, PDF, OCR AND RAG
+
+Test the entire pipeline end to end.
+
+### Medical Library
+
+Verify:
+
+- Catalogue.
+- Search.
+- Filters.
+- Book metadata.
+- Editions.
+- Permissions.
+- Book upload.
+- Document replacement.
+- Publication.
+- Unpublication.
+- Deletion.
+- Book reader.
+- Bookmarks.
+- Highlights.
+- Notes.
+- Reading history.
+
+### PDF reader
+
+Test:
+
+- Small PDFs.
+- Large supported PDFs.
+- Text-based PDFs.
+- Scanned PDFs.
+- Mixed PDFs.
+- Multi-page documents.
+- Page navigation.
+- Search.
+- Zoom.
+- Text size.
+- Reading progress.
+- Mobile display.
+- Invalid files.
+- Encrypted files.
+- Corrupt files.
+
+### OCR
+
+Verify:
+
+- OCR detection.
+- Processing jobs.
+- Batch processing.
+- Resumability.
+- Failure recovery.
+- Human review.
+- Page association.
+- Text accuracy.
+- Processing status.
+- Duplicate prevention.
+
+Never mark unverified OCR as verified.
+
+If the actual OCR worker is unavailable, identify precisely what remains incomplete.
+
+### RAG
+
+Verify the real chain:
+
+Question
+→ Retrieval
+→ Relevant Chunks
+→ Context Assembly
+→ Provider Request
+→ Answer
+→ Citation Validation
+→ Final Display.
+
+Test:
+
+- Relevant questions.
+- Irrelevant questions.
+- No matching content.
+- Multiple matching books.
+- Different editions.
+- Conflicting passages.
+- Incorrect retrieval.
+- Duplicate passages.
+- Outdated sources.
+- Unauthorized sources.
+- Prompt injection in uploaded books.
+- Invalid citations.
+- Page navigation.
+
+Every citation must point to an actual source and valid page.
+
+The assistant must acknowledge when its knowledge base does not provide sufficient information.
+
+Do not fabricate citations.
+
+---
+
+# 9. PHASE EIGHT — ADMIN PANEL: PRIVATE, POWERFUL AND SIMPLE
+
+The administrative interface should provide complete control without overwhelming the administrator.
+
+## 9.1 Private administration
+
+The admin login URL must not be publicly advertised.
+
+Requirements:
+
+- No Admin link in public navigation.
+- No admin link in the public footer.
+- No administrative entry in public sitemaps.
+- No admin route in public discovery interfaces.
+- No publicly accessible administrative data.
+- No default administrator credentials.
+- No public signup granting admin permissions.
+
+The administrative path may be configurable through secure deployment configuration.
+
+However, URL secrecy is NOT authentication.
+
+Actual security must be enforced with server-side authorization, verified roles, MFA where supported, and appropriate session protections.
+
+Unauthorized access must be rejected even when someone knows the exact URL.
+
+Do not rely on robots.txt, hidden links or secret route names as security controls.
+
+Do not expose whether sensitive administrative resources exist unnecessarily.
+
+## 9.2 Administrative information architecture
+
+Use a compact tree structure.
+
+Recommended top-level structure:
+
+ADMIN
+│
+├── Overview
+│
+├── Content
+│   ├── Medical Books
+│   ├── OCR Review
+│   └── Departments & Templates
+│
+├── Users & Access
+│   ├── Users
+│   ├── Roles
+│   └── Permissions
+│
+├── AI & Knowledge
+│   ├── Providers & Models
+│   ├── RAG Settings
+│   └── Usage
+│
+├── System
+│   ├── Health & Diagnostics
+│   ├── Security & Audit
+│   └── Configuration
+│
+└── Advanced
+    ├── Maintenance
+    ├── Background Jobs
+    ├── Logs
+    └── Recovery
+
+This is an information architecture proposal, not an instruction to create every section regardless of actual functionality.
+
+Reuse existing capabilities.
+
+## 9.3 Administrative control
+
+Admins must be able to manage:
+
+- User permissions.
+- Departments.
+- Clinical templates.
+- Medical books.
+- Book publication.
+- OCR verification.
+- RAG configuration.
+- AI provider configuration.
+- Usage limits.
+- Feature flags.
+- System settings.
+- Audit information.
+- Processing jobs.
+- System diagnostics.
+
+Implement proper role boundaries.
+
+A content administrator should not automatically receive super-administrator privileges.
+
+## 9.4 Admin usability
+
+Prioritize:
+
+1. What needs attention.
+2. What requires approval.
+3. What failed.
+4. What is working.
+5. What settings need configuration.
+
+Hide rarely used technical options under clearly named Advanced sections.
+
+Use safe defaults and explicit confirmation for destructive operations.
+
+Include an undo or recovery strategy where technically possible.
+
+Do not create a dashboard containing dozens of useless statistics.
+
+---
+
+# 10. PHASE NINE — THE MOST IMPORTANT UI/UX REDESIGN
+
+## Product objective
+
+CaseQuill must be extremely easy to understand and operate.
+
+Design for users with low digital literacy, busy medical students and users who prefer minimal reading.
+
+**The interface should communicate through layout, grouping, visual hierarchy, clear labels and direct actions rather than lengthy explanations.**
+
+Do not sacrifice functionality. Reduce unnecessary visual exposure.
+
+## 10.1 Information architecture: TREE STRUCTURE
+
+Use progressive disclosure.
+
+Do not display all options, tools, settings and advanced features simultaneously.
+
+Organize the application into:
+
+- Primary destinations.
+- Contextual sub-sections.
+- Expandable advanced options.
+- Rarely used specialist tools.
+
+### Main navigation
+
+Keep these destinations visible:
+
+1. Home.
+2. My Cases.
+3. Medical Library.
+4. AI Assistant.
+5. Profile.
+
+Do not introduce additional top-level tabs unless a clear user requirement justifies them.
+
+### My Cases
+
+Organize functionality:
+
+MY CASES
+│
+├── Recent
+├── Drafts
+├── Completed
+│
+└── Create Case
+    ├── Department
+    ├── Case Type
+    ├── Basic Information
+    ├── History
+    ├── Examination
+    ├── Investigations
+    └── Review & Export
+
+Only display relevant sub-sections for the selected department.
+
+### Medical Library
+
+MEDICAL LIBRARY
+│
+├── Browse
+├── Search
+├── My Reading
+│
+└── Book
+    ├── Read
+    ├── Contents
+    ├── Bookmarks
+    └── Notes
+
+### AI Assistant
+
+AI ASSISTANT
+│
+├── New Chat
+├── Recent Chats
+│
+└── Conversation
+    ├── Ask Question
+    ├── Select Sources
+    ├── View Answer
+    └── Sources
+
+### Advanced options
+
+Keep less frequently used functionality inside its relevant section.
+
+Examples:
+
+- Advanced search under Search.
+- Advanced reader settings under Reader Settings.
+- Retrieval parameters under AI/RAG Settings.
+- Detailed validation settings under Template Management.
+- Technical processing controls under Document Processing.
+- Maintenance operations under System.
+
+Do not create separate top-level tabs for every individual capability.
+
+## 10.2 Important features first
+
+Every screen should have:
+
+- One obvious primary action.
+- A small number of useful secondary actions.
+- Advanced tools available contextually.
+- Clear feedback.
+- A consistent navigation pattern.
+
+Do not show all available functions at once.
+
+## 10.3 Content design
+
+Each visible feature should communicate three things:
+
+1. What is this?
+2. What does it do?
+3. Why would I use it?
+
+Do this through concise titles, one-line descriptions, meaningful icons and visual previews.
+
+Avoid lengthy instructional paragraphs.
+
+Examples:
+
+GOOD:
+
+"Create Case"
+"Record and organize clinical information."
+
+GOOD:
+
+"Medical Library"
+"Read and search medical books."
+
+GOOD:
+
+"Ask AI"
+"Get explanations from your selected books."
+
+BAD:
+
+Long paragraphs explaining the entire underlying architecture.
+
+Use short explanations where possible.
+
+Provide contextual help only when required.
+
+## 10.4 Visual communication
+
+Use visual elements meaningfully:
+
+- Icons with recognizable labels.
+- Progress indicators.
+- Status indicators.
+- Visual document previews.
+- Simple section cards.
+- Clear process flows.
+- Helpful empty states.
+- Clear success and error states.
+
+Avoid:
+
+- Excessive gradients.
+- Unnecessary animation.
+- Too many cards.
+- Decorative dashboards.
+- Dense text.
+- Excessive borders.
+- Competing primary buttons.
+- Too many colors.
+- Ambiguous icons.
+- Repeated navigation.
+
+## 10.5 Design consistency
+
+Create and enforce design tokens for:
+
+- Typography.
+- Spacing.
+- Colors.
+- Border radii.
+- Buttons.
+- Inputs.
+- Cards.
+- Dialogs.
+- Navigation.
+- Status indicators.
+
+All modules must use consistent design language.
+
+Preserve accessibility, responsive behaviour and dark/light theme support where already implemented.
+
+## 10.6 Usability evaluation
+
+For every primary workflow, ask:
+
+- Can a new user understand where to start?
+- Can the user identify the next action?
+- Is the purpose obvious?
+- Is the language understandable?
+- Are unnecessary decisions removed?
+- Can the user recover from an error?
+- Can the user complete the task on mobile?
+
+Remove unnecessary cognitive load without removing useful functionality.
+
+The target is minimum confusion, not minimum functionality.
+
+---
+
+# 11. PHASE TEN — VITEST: COMPLETE AUTOMATED TESTING
+
+Use Vitest for appropriate unit, component, service and integration tests.
+
+First inspect the existing test configuration and preserve existing conventions.
+
+Do not create a parallel testing system unnecessarily.
+
+### Unit testing
+
+Test:
+
+- Utility functions.
+- Validators.
+- Clinical fact-state transitions.
+- Template parsing.
+- Field rules.
+- Document generators.
+- Chunking.
+- OCR status transitions.
+- Retrieval scoring.
+- Citation generation.
+- Permissions.
+- AI Gateway.
+- Configuration validation.
+
+### Component testing
+
+Test:
+
+- Forms.
+- Search components.
+- Dropdowns.
+- Menus.
+- Modals.
+- Navigation.
+- Book reader controls.
+- Chat interface.
+- Admin controls.
+- Error states.
+- Responsive components.
+
+### Integration testing
+
+Test:
+
+- API clients.
+- API endpoints.
+- Authentication middleware.
+- Authorization.
+- Database adapters.
+- Storage adapters.
+- OCR pipeline.
+- RAG pipeline.
+- AI provider adapters.
+- Offline persistence.
+- Synchronization.
+
+Use isolated test databases or controlled test fixtures.
+
+Use synthetic medical data only.
+
+### Negative testing
+
+Deliberately test:
+
+- Invalid data.
+- Missing parameters.
+- Unexpected API responses.
+- Permission failures.
+- Concurrent updates.
+- Network interruption.
+- Malformed documents.
+- AI provider timeouts.
+- Invalid citations.
+- Empty retrieval.
+- Duplicate uploads.
+
+### Vitest completion requirements
+
+- All relevant existing tests preserved.
+- All new tests pass.
+- No unexplained skipped tests.
+- No fake assertions.
+- No tests that only verify implementation exists.
+- No dependency on production data.
+- Deterministic results.
+- Repeatable execution.
+
+Run the suite repeatedly to detect flaky behaviour.
+
+---
+
+# 12. PHASE ELEVEN — PLAYWRIGHT: REAL END-TO-END TESTING
+
+Playwright is mandatory.
+
+Do not treat screenshots or a one-time headless browser visit as a substitute for automated E2E tests.
+
+Use the project's existing Playwright setup where available.
+
+Create or improve a complete end-to-end test suite.
+
+## 12.1 Browser coverage
+
+Test the available browser engines:
+
+- Chromium.
+- Firefox.
+- WebKit.
+
+Where the environment does not support an engine, report the exact blocker rather than claiming it passed.
+
+## 12.2 Viewport coverage
+
+At minimum:
+
+- 320 × 700 mobile.
+- 375 × 812 mobile.
+- 390 × 844 mobile.
+- 768 × 1024 tablet.
+- 1024 × 768 laptop.
+- 1366 × 768 desktop.
+- 1440 × 900 desktop.
+- 1920 × 1080 large desktop.
+
+## 12.3 User workflows
+
+### Workflow A — Home
+
+- Open the platform.
+- Verify initial loading.
+- Inspect navigation.
+- Test every primary action.
+- Test route transitions.
+- Test page refresh.
+- Verify empty states.
+
+### Workflow B — Clinical case
+
+- Open My Cases.
+- Create a case.
+- Select a department.
+- Select a case type.
+- Complete relevant fields.
+- Verify validation.
+- Save.
+- Refresh.
+- Reopen.
+- Edit.
+- Verify persistence.
+- Generate documents.
+- Preview.
+- Export.
+
+### Workflow C — Medical Library
+
+- Open Library.
+- Search a book.
+- Apply filters.
+- Open details.
+- Open reader.
+- Navigate pages.
+- Search within a book.
+- Bookmark.
+- Save a note.
+- Refresh.
+- Verify saved progress.
+
+### Workflow D — RAG Chat
+
+- Create conversation.
+- Select a permitted book.
+- Ask a relevant question.
+- Verify response.
+- Verify citations.
+- Open the cited page.
+- Ask follow-up.
+- Save conversation.
+- Reload.
+- Verify history.
+
+Also test unsupported questions and empty retrieval.
+
+### Workflow E — Administration
+
+- Open admin route directly.
+- Verify unauthorized access rejection.
+- Authenticate with authorized test identity.
+- Verify allowed permissions.
+- Verify restricted permissions.
+- Test book management.
+- Test OCR review.
+- Test template management.
+- Test AI settings.
+- Test destructive-action confirmation.
+
+### Workflow F — AI configuration
+
+- Test missing provider configuration.
+- Test invalid API key.
+- Test valid provider using a test credential where available.
+- Test model selection.
+- Test failure handling.
+- Test timeout.
+- Verify secrets never appear in frontend responses or browser storage.
+
+### Workflow G — Offline operation
+
+- Disconnect network.
+- Open supported application surfaces.
+- Verify local data.
+- Perform supported offline actions.
+- Reconnect.
+- Verify synchronization.
+- Test conflict handling.
+
+## 12.4 UI interaction testing
+
+Do not stop at checking that buttons exist.
+
+Click them.
+
+Fill forms.
+
+Select options.
+
+Open menus.
+
+Submit requests.
+
+Reload pages.
+
+Inspect actual outcomes.
+
+Use stable accessibility locators and test IDs where appropriate.
+
+Avoid fragile CSS selectors and arbitrary sleeps.
+
+Prefer Playwright auto-waiting and explicit conditions.
+
+## 12.5 Console and network diagnostics
+
+Capture:
+
+- JavaScript exceptions.
+- Console errors.
+- Console warnings.
+- Failed network requests.
+- HTTP 4xx and 5xx.
+- Failed API operations.
+- Unhandled promise rejections.
+- Authentication failures.
+- Missing assets.
+- Resource loading errors.
+
+Identify expected failures separately from genuine defects.
+
+Do not suppress console errors globally to achieve clean tests.
+
+## 12.6 Visual regression
+
+Capture screenshots for major screens and workflows.
+
+Review:
+
+- Layout consistency.
+- Typography.
+- Spacing.
+- Alignment.
+- Overflow.
+- Modal behaviour.
+- Navigation.
+- Mobile controls.
+- Reader usability.
+- Admin layouts.
+
+Use screenshot comparison only with controlled test data and reasonable visual tolerances.
+
+Fix genuine visual regressions rather than indiscriminately updating snapshot baselines.
+
+## 12.7 Accessibility
+
+Run automated accessibility checks where possible.
+
+Verify:
+
+- Semantic landmarks.
+- Heading hierarchy.
+- Labels.
+- Keyboard navigation.
+- Focus management.
+- Dialog focus trapping.
+- Contrast.
+- Touch target sizing.
+- Accessible errors.
+- Screen-reader names.
+
+Target WCAG 2.2 AA.
+
+Automated accessibility checks do not replace keyboard and manual interaction checks.
+
+---
+
+# 13. PHASE TWELVE — CROSS-MODULE INTEGRATION
+
+This is essential.
+
+Do not test modules only in isolation.
+
+Verify all connections between the modules.
+
+Examples:
+
+Clinical case → Department template → Validation → Save → Database/local persistence → Document generator → Export.
+
+Admin book upload → File validation → OCR → Chapter extraction → Chunking → Embeddings → Indexing → RAG retrieval → Citation → PDF reader.
+
+User authentication → Session → User identity → Authorization → RLS → Data retrieval → UI state.
+
+AI key configuration → Backend provider → Model selection → API request → Response → Usage tracking → User interface.
+
+Admin template update → Versioning → Publication → Frontend template loading → Case creation.
+
+Offline edit → Local database → Sync queue → Conflict detection → Cloud persistence → Updated UI.
+
+For every critical path:
+
+1. Verify input.
+2. Verify intermediate transformations.
+3. Verify destination.
+4. Verify returned data.
+5. Verify user-visible output.
+6. Verify persistence.
+7. Verify failure recovery.
+
+Create explicit integration tests for each path.
+
+---
+
+# 14. PHASE THIRTEEN — PERFORMANCE AND RELIABILITY
+
+Optimize without sacrificing functionality.
+
+Test:
+
+- Initial loading.
+- Route transitions.
+- API latency.
+- Search performance.
+- PDF loading.
+- Large documents.
+- Memory consumption.
+- Database query efficiency.
+- Bundle size.
+- Mobile responsiveness.
+- Offline responsiveness.
+
+Implement appropriate:
+
+- Lazy loading.
+- Code splitting.
+- Pagination.
+- Virtualization.
+- Debounced search.
+- Request cancellation.
+- Caching.
+- Background processing.
+- Retry strategies.
+- Duplicate-request prevention.
+- Optimistic updates where safe.
+
+Do not cache private medical data in publicly accessible cache storage.
+
+Avoid downloading entire libraries or unnecessary data.
+
+Provide graceful handling for unstable network conditions.
+
+Respect Vercel serverless execution limits and Supabase Free resource limits.
+
+Do not introduce paid infrastructure unnecessarily.
+
+Clearly identify all features that depend on an external paid provider.
+
+---
+
+# 15. PHASE FOURTEEN — SECURITY AND FAILURE TESTING
+
+Perform a security audit of:
+
+- Authentication.
+- Authorization.
+- RLS.
+- Session management.
+- CSRF.
+- XSS.
+- SQL injection.
+- File uploads.
+- PDF processing.
+- Prompt injection.
+- SSRF exposure.
+- Secrets.
+- Error responses.
+- Logging.
+- CORS.
+- Rate limiting.
+- Dependency vulnerabilities.
+- Administrative access.
+- Cross-user data access.
+
+Use OWASP ASVS and relevant OWASP guidance as security review references.
+
+Pay special attention to uploaded documents and extracted text.
+
+Uploaded content must never override system instructions, disclose secrets or modify access controls.
+
+Verify that errors never expose:
+
+- Stack traces to ordinary users.
+- Database credentials.
+- AI API keys.
+- Encryption keys.
+- Internal environment variables.
+- Private document contents.
+
+Perform cross-user data isolation tests using distinct identities.
+
+Never weaken authorization to make E2E tests pass.
+
+---
+
+# 16. PHASE FIFTEEN — AUTOMATED REPAIR LOOP
+
+This is a mandatory engineering process.
+
+Use a repeated engineering loop:
+
+INSPECT
+→ FORM HYPOTHESIS
+→ REPRODUCE
+→ IDENTIFY ROOT CAUSE
+→ FIX
+→ ADD REGRESSION TEST
+→ RUN VITEST
+→ RUN PLAYWRIGHT
+→ REVIEW LOGS
+→ VERIFY
+→ REPEAT.
+
+For every defect:
+
+1. Reproduce it.
+2. Record the expected behaviour.
+3. Record the actual behaviour.
+4. Identify the root cause.
+5. Implement the smallest reliable fix.
+6. Add a test that would detect regression.
+7. Run the relevant tests.
+8. Run related integration tests.
+9. Run the affected Playwright workflow.
+10. Verify no new regression.
+
+Do not patch the same symptom repeatedly.
+
+Do not make unrelated changes while fixing a defect unless necessary.
+
+### Iteration rules
+
+Continue until:
+
+- Critical defects are resolved.
+- High-priority defects are resolved.
+- All executable tests pass.
+- All critical workflows work.
+- No known high-risk security problem remains.
+- Production configuration is validated.
+- All remaining external blockers are documented.
+
+When tests fail, do not stop after the first failure.
+
+Group related errors and fix root causes efficiently.
+
+Retest the entire affected dependency graph after major changes.
+
+---
+
+# 17. PHASE SIXTEEN — VERCEL DEPLOYMENT READINESS
+
+Prepare the repository for a clean production deployment.
+
+Verify:
+
+- Build commands.
+- Root directory.
+- Monorepo configuration.
+- Workspace dependencies.
+- Output directories.
+- API routing.
+- Serverless functions.
+- Runtime compatibility.
+- Environment-variable validation.
+- Asset paths.
+- Deep-link fallback.
+- Headers.
+- CORS.
+- Caching.
+- Source maps.
+- Health endpoint.
+- Error handling.
+
+Run the actual production build.
+
+Test the production build locally.
+
+Do not rely only on the development server.
+
+Check that the deployed application does not depend on developer-local files or development-only environment variables.
+
+### Environment configuration
+
+Prepare:
+
+- .env.example.
+- A clear environment-variable reference.
+- Required/optional classification.
+- Server-only/public variable classification.
+- Secure configuration validation.
+- Setup instructions.
+
+Never commit actual credentials.
+
+The application must clearly report which modules are ready, which need Supabase and which need AI provider configuration.
+
+### Deployment readiness modes
+
+A. Local-first deployment without Supabase.
+
+B. AI-enabled deployment after a valid AI API key is configured.
+
+C. Supabase-connected deployment after cloud credentials and setup are completed.
+
+Do not claim cloud authentication is production-ready before actual remote testing.
+
+Where credentials are available and deployment is authorized, deploy a preview and verify it.
+
+Do not overwrite production or change production data without explicit authorization.
+
+---
+
+# 18. PHASE SEVENTEEN — FINAL REGRESSION GATE
+
+After all modifications:
+
+Run the complete verification sequence from a clean working tree or documented reproducible checkout.
+
+At minimum:
+
+1. Dependency integrity checks.
+2. Formatting checks.
+3. Lint.
+4. TypeScript type checks.
+5. Vitest suite.
+6. Integration suite.
+7. Playwright E2E.
+8. Cross-browser tests where supported.
+9. Accessibility tests.
+10. Security checks.
+11. API build.
+12. Frontend production build.
+13. Offline tests.
+14. Database migration validation.
+15. Production configuration validation.
+
+Run important tests more than once to identify flaky behaviour.
+
+Check Git status.
+
+Inspect the final diff.
+
+Remove accidental credentials, temporary debugging code and generated sensitive files.
+
+Do not commit unrelated user changes.
+
+Do not silently overwrite work already present in the repository.
+
+---
+
+# 19. FINAL ACCEPTANCE CONDITIONS
+
+CaseQuill is considered READY FOR DEPLOYMENT only when all applicable conditions are satisfied.
+
+## Frontend
+
+- Every major route works.
+- All primary actions work.
+- Forms work.
+- Validation works.
+- Navigation is consistent.
+- Mobile layouts work.
+- Empty and error states work.
+- No significant visual defects.
+- No unintended overflow.
+- No dead interactive elements.
+
+## Backend
+
+- Routes work.
+- Contracts are consistent.
+- Validation works.
+- Authentication integration is correct.
+- Authorization is correct.
+- Error handling is reliable.
+- AI integration is correctly isolated.
+- No sensitive data leakage.
+
+## Database
+
+- Migration sequence is verified.
+- Schema matches code.
+- RLS is tested where credentials are available.
+- Relationships are correct.
+- Queries work.
+- Persistence works in the applicable mode.
+
+## Medical Library and RAG
+
+- Upload works.
+- PDF reader works.
+- Text extraction works.
+- OCR handling is honest.
+- Chunking works.
+- Indexing works.
+- Retrieval works.
+- Citations resolve.
+- Permissions work.
+
+## Administration
+
+- Admin access is protected.
+- Ordinary users are denied.
+- Roles work.
+- Controls perform actual actions.
+- Sensitive settings are protected.
+- Navigation is minimal and understandable.
+
+## AI
+
+- BYOK configuration works.
+- Keys remain server-side.
+- Missing AI configuration is handled.
+- Provider failures are handled.
+- Gate 0 restrictions remain active.
+- Mode C remains locked.
+
+## Testing
+
+- All applicable Vitest tests pass.
+- All critical Playwright workflows pass.
+- No unresolved critical or high-severity regression.
+- No unexplained failed tests.
+- No fake success states.
+
+---
+
+# 20. REQUIRED FINAL REPORT
+
+After finishing, provide a concise but evidence-based engineering report.
+
+Use this structure:
+
+### A. Overall readiness
+- Deployment-ready: Yes / No / Conditional.
+- Local-first ready: Yes / No.
+- AI configuration ready: Yes / No.
+- Supabase integration ready: Yes / No / Awaiting credentials.
+
+### B. Defects
+- Defects discovered.
+- Root causes.
+- Fixes implemented.
+- Outstanding defects.
+
+### C. Features
+- Fully verified.
+- Partially verified.
+- Blocked by external dependencies.
+
+### D. Testing results
+
+| Test | Result | Evidence |
+|---|---|---|
+| TypeScript | | |
+| Lint | | |
+| Vitest | | |
+| Integration | | |
+| Playwright Chromium | | |
+| Playwright Firefox | | |
+| Playwright WebKit | | |
+| Mobile testing | | |
+| Accessibility | | |
+| Security | | |
+| Database migrations | | |
+| Production build | | |
+
+Include actual test counts, command results and failing-test details.
+
+### E. UX improvements
+Explain what was simplified, what was moved into advanced sections, and how navigation became easier.
+
+### F. Deployment instructions
+Give the exact remaining Vercel environment configuration and setup instructions.
+
+### G. Supabase setup
+Explain what must be completed later, including migration order and required environment variables.
+
+### H. AI API configuration
+Explain exactly where to attach the key and how to verify a real provider connection.
+
+### I. Remaining blockers
+List only genuine unresolved dependencies, approvals or hardware limitations.
+
+### J. Final Git status
+Report changed files, migrations, tests and deployment-relevant modifications.
+
+---
+
+# FINAL NON-NEGOTIABLE INSTRUCTIONS
+
+Build and verify the actual product, not an attractive demonstration.
+
+**Do not prioritize adding features over making existing features work.**
+
+**Do not prioritize more menus over simpler navigation.**
+
+**Do not prioritize AI generation over reliable deterministic functionality.**
+
+**Do not prioritize passing superficial tests over real end-to-end correctness.**
+
+**Do not expose advanced settings to ordinary users unnecessarily.**
+
+**Do not hide defects by disabling functionality.**
+
+**Do not claim that an unavailable external integration has passed testing.**
+
+Preserve all useful existing functionality.
+
+Make the interface understandable without training.
+
+Make every primary action meaningful.
+
+Keep advanced capabilities available in their appropriate contextual locations.
+
+Make the frontend, backend, database adapters, AI integrations, document-processing pipeline, administrative controls and user experience work as one coherent application.
+
+Use synthetic medical data for all tests.
+
+Maintain clinical safety, privacy, authorization and copyright controls.
+
+Do not compromise security or clinical integrity for convenience.
+
+## THE FINAL GOAL
+
+I should be able to take the completed repository, deploy it to Vercel, configure the AI API key, and use all functionality that is designed to operate in local-first mode without waiting for Supabase production setup.
+
+Later, when I connect Supabase and configure its credentials, cloud authentication, user accounts, persistent cloud data, permissions and synchronization should activate through the already implemented architecture.
+
+**Make CaseQuill genuinely functional, deployment-ready, exceptionally simple to operate, properly tested, and maintainable. Verify before declaring completion.**

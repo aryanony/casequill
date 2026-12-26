@@ -87,6 +87,8 @@ const { app: coreApp } = createCaseQuillApiApp({
   checkDatabaseReady: supabaseConfigured
     ? () => checkSupabaseReadiness({ url: supabaseUrl, anonKey: supabaseAnonKey })
     : async () => false,
+  supabaseConfigured,
+  aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
   onLog: (entry) => {
     // Zero-payload structured JSON logs only
     console.log(JSON.stringify(entry));
@@ -95,7 +97,14 @@ const { app: coreApp } = createCaseQuillApiApp({
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '512kb' }));
+app.use(
+  express.json({
+    limit: '512kb',
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  }),
+);
 app.use('/api/clinical', createClinicalAiRouter());
 app.use(coreApp);
 

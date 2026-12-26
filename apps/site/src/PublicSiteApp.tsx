@@ -1710,9 +1710,6 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             <button type="button" onClick={() => navigateSite('/contact')} className="block text-left text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66]">
               Contact &amp; Inquiries
             </button>
-            <button type="button" onClick={onOpenAdmin} className="block text-left text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66]">
-              Admin Control Centre (Separate)
-            </button>
             <PublicConsentFooterTrigger />
           </div>
         </div>

@@ -477,8 +477,18 @@ async function callGeminiWithRetry<T>(
 ): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const interaction = await ai.interactions.create(params);
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('AI request timeout exceeded (24s).')),
+          24_000,
+        );
+      });
+      const interaction = await Promise.race([
+        ai.interactions.create(params),
+        timeoutPromise,
+      ]);
       const rawText = (interaction as { output_text?: string }).output_text;
       if (!rawText || !rawText.trim()) {
         throw new Error('Model returned an empty response.');
@@ -494,6 +504,8 @@ async function callGeminiWithRetry<T>(
         break;
       }
       await new Promise((r) => setTimeout(r, 600 * Math.pow(2, attempt)));
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   throw lastErr;

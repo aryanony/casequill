@@ -77,7 +77,7 @@ export const InteractiveSitemapPage: React.FC<InteractiveSitemapPageProps> = ({
   const visibleGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const groups: Array<Exclude<SurfaceFilter, 'all'>> =
-      surface === 'all' ? ['site', 'docs', 'app', 'admin', 'system'] : [surface];
+      surface === 'all' ? ['site', 'docs', 'app', 'system'] : [surface];
     return groups
       .map((g) => ({
         surface: g,
@@ -161,7 +161,6 @@ export const InteractiveSitemapPage: React.FC<InteractiveSitemapPageProps> = ({
               ['site', 'Public Site'],
               ['docs', 'Docs Hub'],
               ['app', 'Clinical App'],
-              ['admin', 'Admin'],
               ['system', 'System'],
             ] as Array<[SurfaceFilter, string]>).map(([key, label]) => (
               <button

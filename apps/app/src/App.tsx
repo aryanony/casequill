@@ -49,6 +49,7 @@ import {
   Globe,
   Home,
   Keyboard,
+  Library,
   LifeBuoy,
   LogIn,
   PanelLeftClose,
@@ -178,6 +179,11 @@ const CaseWorkspace = lazy(() =>
 const LearnView = lazy(() =>
   import('./features/LearnView.tsx').then((m) => ({ default: m.LearnView })),
 );
+const MedicalLibraryView = lazy(() =>
+  import('./features/Library/MedicalLibraryView.tsx').then((m) => ({
+    default: m.MedicalLibraryView,
+  })),
+);
 const ReferralsDashboardView = lazy(() =>
   import('./features/ReferralsDashboardView.tsx').then((m) => ({
     default: m.ReferralsDashboardView,
@@ -230,7 +236,7 @@ import {
   type AuthSessionSummary,
 } from './lib/supabase-client.ts';
 
-type PrimaryNavTab = 'today' | 'mentor' | 'cases' | 'learn' | 'plans' | 'referrals' | 'account';
+type PrimaryNavTab = 'today' | 'mentor' | 'library' | 'cases' | 'learn' | 'plans' | 'referrals' | 'account';
 type AppSurface = 'clinical' | 'site' | 'docs' | 'states' | 'admin' | 'not_found';
 
 interface PendingCopyRequest {
@@ -1073,6 +1079,7 @@ export default function App() {
   }> = [
     { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
     { id: 'mentor', label: 'AI Mentor', mobileLabel: 'Mentor', Icon: Sparkles },
+    { id: 'library', label: 'Library', mobileLabel: 'Library', Icon: Library },
     { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
     { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
     { id: 'plans', label: 'Plans', mobileLabel: 'Plans', Icon: CreditCard },
@@ -1080,7 +1087,9 @@ export default function App() {
     { id: 'account', label: 'Settings', mobileLabel: 'Settings', Icon: UserCheck },
   ];
 
-  const mobileNavItems = navItems.filter((item) => item.id !== 'plans' && item.id !== 'referrals');
+  const mobileNavItems = navItems.filter(
+    (item) => item.id !== 'plans' && item.id !== 'referrals' && item.id !== 'learn',
+  );
 
   const runSafeUndo = useCallback(() => {
     if (!undoEntry) {
@@ -1357,13 +1366,6 @@ export default function App() {
         group: 'Navigate',
         keywords: ['website', 'public', 'landing'],
         onSelect: () => switchSurface('site', '/'),
-      },
-      {
-        id: 'surface-admin',
-        label: 'Open Admin Control Centre',
-        group: 'Navigate',
-        keywords: ['admin', 'rbac', 'seo', 'analytics'],
-        onSelect: () => switchSurface('admin'),
       },
       {
         id: 'open-shortcuts-guide',
@@ -1814,16 +1816,6 @@ export default function App() {
                     >
                       <LifeBuoy className="w-4 h-4 shrink-0" aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => switchSurface('admin')}
-                      data-testid="sidebar-admin-link"
-                      aria-label="Admin Control Centre"
-                      title="Open separate Admin Control Centre"
-                      className="cq-press rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8]/90 dark:bg-[#0B171D]/85 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center justify-center w-11 h-11 cursor-pointer"
-                    >
-                      <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    </button>
                   </>
                 ) : (
                   <>
@@ -1834,7 +1826,7 @@ export default function App() {
                       data-testid="sidebar-more-toggle"
                       className="w-full min-h-[36px] px-3 rounded-lg text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                     >
-                      <span>More · Site, Docs &amp; Admin</span>
+                      <span>More · Site &amp; Docs</span>
                       {sidebarMoreOpen ? (
                         <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       ) : (
@@ -1862,16 +1854,6 @@ export default function App() {
                         >
                           <LifeBuoy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span className="truncate">Knowledge Hub</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => switchSurface('admin')}
-                          data-testid="sidebar-admin-link"
-                          title="Open separate Admin Control Centre"
-                          className="cq-press rounded-lg border border-transparent hover:border-[#DFE7E7] dark:hover:border-[#263B46] hover:bg-[#F7F9F8] dark:hover:bg-[#182A33] text-xs font-medium text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] dark:hover:text-[#5EEAD4] flex items-center w-full min-h-[34px] px-3 gap-2.5 transition-all cursor-pointer"
-                        >
-                          <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">Admin Centre</span>
                         </button>
                       </div>
                     )}
@@ -2215,6 +2197,13 @@ export default function App() {
                       }}
                       onRefreshList={refreshLocalState}
                       onOpenShortcutsGuide={() => setShortcutsModalOpen(true)}
+                    />
+                  </Suspense>
+                ) : navTab === 'library' ? (
+                  <Suspense fallback={<AppInitLoader label="Loading medical library…" />}>
+                    <MedicalLibraryView
+                      activeSpecialty={activePosting.department?.name}
+                      onNotify={(msg) => showToast(msg, 'success')}
                     />
                   </Suspense>
                 ) : navTab === 'learn' ? (

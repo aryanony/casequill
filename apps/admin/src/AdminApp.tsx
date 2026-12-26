@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BarChart3,
   Bell,
+  BookOpen,
   CheckCircle2,
   ClipboardCheck,
   Cpu,
@@ -51,6 +52,7 @@ import { AdminNotificationsView } from './AdminNotificationsView.tsx';
 import { AdminSeoMarketingView } from './AdminSeoMarketingView.tsx';
 import { AdminStorageCostView } from './AdminStorageCostView.tsx';
 import { AdminAiManagementView } from './AdminAiManagementView.tsx';
+import { AdminLibraryView } from './AdminLibraryView.tsx';
 
 type AdminModuleId =
   | 'overview'
@@ -70,6 +72,7 @@ type AdminModuleId =
   | 'security'
   | 'feedback'
   | 'clinical_content'
+  | 'medical_library'
   | 'users_privacy'
   | 'ai_management'
   | 'monitoring_audit';
@@ -144,6 +147,7 @@ const NAV_ITEMS: Array<{
   { id: 'security', label: 'Security & RBAC', shortLabel: 'Security', Icon: Shield },
   { id: 'feedback', label: 'Feedback Intelligence', shortLabel: 'Feedback', Icon: MessageSquare },
   { id: 'clinical_content', label: 'Clinical Templates', shortLabel: 'Templates', Icon: ClipboardCheck },
+  { id: 'medical_library', label: 'Medical Library & OCR', shortLabel: 'Library', Icon: BookOpen },
   { id: 'users_privacy', label: 'Users & Privacy Ops', shortLabel: 'Privacy', Icon: Users },
   { id: 'ai_management', label: 'AI Management Centre', shortLabel: 'AI Gate', Icon: Cpu },
   { id: 'monitoring_audit', label: 'Monitoring & Audit', shortLabel: 'Audit', Icon: Activity },
@@ -1711,6 +1715,23 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
               <AdminAiManagementView
                 activeEnv={activeEnv}
                 previewRole={previewRole}
+                onGuardMutation={guardMutation}
+                onAudit={(entry) =>
+                  appendAudit({
+                    actorRole: previewRole,
+                    mfaVerified: previewMfa,
+                    ...entry,
+                  })
+                }
+                onNotice={setNotice}
+              />
+            )}
+            {/* MODULE S: Medical Library, OCR Queue & Separation-of-Duties Review */}
+            {activeModule === 'medical_library' && (
+              <AdminLibraryView
+                activeEnv={activeEnv}
+                previewRole={previewRole}
+                previewMfa={previewMfa}
                 onGuardMutation={guardMutation}
                 onAudit={(entry) =>
                   appendAudit({

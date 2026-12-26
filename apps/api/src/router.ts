@@ -59,6 +59,7 @@ import {
 import { ServerBillingStore } from './billing-store.ts';
 import { ServerGrowthStore } from './growth-store.ts';
 import { AiProviderGateway } from './ai-gateway/gateway.ts';
+import { createLibraryRouters, type InMemoryLibraryStore } from './library-router.ts';
 
 export interface AuthPrincipal {
   userId: string;
@@ -96,6 +97,8 @@ export interface ApiRouterOptions {
   checkDatabaseReady?: () => Promise<boolean>;
   aiFetchImpl?: typeof fetch;
   aiGatewayEnabled?: boolean;
+  supabaseConfigured?: boolean;
+  aiConfigured?: boolean;
   onLog?: (entry: StructuredApiLog) => void;
 }
 
@@ -438,6 +441,7 @@ export function createCaseQuillApiApp(options: ApiRouterOptions): {
   billingStore: ServerBillingStore;
   growthStore: ServerGrowthStore;
   aiGateway: AiProviderGateway;
+  libraryStore: InMemoryLibraryStore;
 } {
   const store = new InMemoryCaseContractStore();
   const billingStore = new ServerBillingStore();
@@ -566,10 +570,19 @@ export function createCaseQuillApiApp(options: ApiRouterOptions): {
 
   // Public operational status, department & template catalog (strictly non-sensitive)
   router.get('/status', (_req, res) => {
+    const supabaseConfigured = Boolean(options.supabaseConfigured);
+    const aiConfigured = Boolean(options.aiConfigured);
     res.json({
       status: isMaintenance() ? 'maintenance' : 'operational',
       environment,
       releaseVersion,
+      operationMode: supabaseConfigured ? 'supabase_connected' : 'local_first',
+      readiness: {
+        localFirst: true,
+        supabaseConfigured,
+        aiConfigured,
+        modeCLocked: true,
+      },
       aiPolicy: {
         enabled: false,
         gate: 'GATE_0_DISABLED',
@@ -2492,6 +2505,14 @@ export function createCaseQuillApiApp(options: ApiRouterOptions): {
     res.json({ result });
   });
 
+  const { libraryStore, libraryRouter, ragRouter, adminLibraryRouter } = createLibraryRouters({
+    verifyToken: options.verifyToken,
+    verifyAdminToken: options.verifyAdminToken,
+  });
+
+  app.use('/api/v1/admin/library', adminLibraryRouter);
+  app.use('/api/v1/library', libraryRouter);
+  app.use('/api/v1/rag', ragRouter);
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1', router);
 
@@ -2551,5 +2572,5 @@ export function createCaseQuillApiApp(options: ApiRouterOptions): {
     },
   );
 
-  return { app, router, store, adminStore, entitlementStore, billingStore, growthStore, aiGateway };
+  return { app, router, store, adminStore, entitlementStore, billingStore, growthStore, aiGateway, libraryStore };
 }

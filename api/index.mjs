@@ -1,7 +1,7 @@
 // apps/api/src/router.ts
-import crypto7 from "node:crypto";
-import express2 from "express";
-import { z as z4 } from "zod";
+import crypto8 from "node:crypto";
+import express3 from "express";
+import { z as z5 } from "zod";
 
 // packages/config/src/plans.ts
 var MB = 1024 * 1024;
@@ -1985,12 +1985,43 @@ var VivaQuestionItemSchema = z.object({
   answer: z.string().min(1).max(2200),
   examinerTip: z.string().max(600).optional()
 });
+var DifferentialMatrixItemSchema = z.object({
+  diagnosis: z.string().min(1).max(220),
+  likelihood: z.enum(["high", "moderate", "low"]),
+  supportingClues: z.array(z.string().max(300)).max(8),
+  againstClues: z.array(z.string().max(300)).max(8),
+  keyNextDifferentiator: z.string().min(1).max(400)
+});
+var DiagnosticCriteriaCheckSchema = z.object({
+  frameworkName: z.string().min(1).max(160),
+  historyCriteriaMet: z.array(z.string().max(300)).max(10),
+  pendingExamOrLabCriteria: z.array(z.string().max(300)).max(10)
+});
+var ManagementPrinciplesSchema = z.object({
+  initialPriorities: z.array(z.string().max(400)).max(8),
+  counsellingPoints: z.array(z.string().max(400)).max(8),
+  redFlagReturnPrecautions: z.array(z.string().max(400)).max(8)
+});
+var SummaryParagraphsSchema = z.object({
+  wardPresentation: z.string().min(1).max(4e3),
+  opdCrisp: z.string().min(1).max(2500),
+  isbarHandover: z.string().min(1).max(3500),
+  dischargeReferral: z.string().min(1).max(4e3),
+  patientFriendly: z.string().min(1).max(3500)
+});
 var ClinicalReportResponseSchema = z.object({
   singleLineDiagnosis: z.string().min(1).max(600),
   diagnosisBasisLabel: z.literal("Provisional \u2014 History-Based Clinical Impression"),
+  icd11Hint: z.string().max(180).optional(),
+  triageDisposition: z.enum(["routine_opd", "same_day_urgent", "emergency_casualty"]).optional(),
+  triageRationale: z.string().max(500).optional(),
   urgentSafetyBanner: RedFlagAlertSchema.nullable(),
   hopi: z.string().min(1).max(8e3),
   caseSummary: z.string().min(1).max(4e3),
+  summaryParagraphs: SummaryParagraphsSchema.optional(),
+  differentialMatrix: z.array(DifferentialMatrixItemSchema).max(6).optional(),
+  diagnosticCriteriaCheck: DiagnosticCriteriaCheckSchema.optional(),
+  managementPrinciples: ManagementPrinciplesSchema.optional(),
   clinicalReasoning: z.object({
     whyMostProbable: z.string().min(1).max(2200),
     supportingFindings: z.array(z.string().max(400)).max(16),
@@ -3059,6 +3090,764 @@ function generateCaseRef(caseType, existingRefs) {
   const fallback = Date.now().toString(36).toUpperCase().slice(-5);
   return `CQ-${fallback}-${suffix}`;
 }
+
+// packages/domain/src/libraryRag.ts
+var LOCAL_EMBEDDING_MODEL_VERSION = "cq-hash-embed-v1-64d";
+var MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+var PROMPT_INJECTION_PATTERNS = [
+  { label: "override_instructions", regex: /ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/i },
+  { label: "system_prompt_probe", regex: /reveal\s+(your\s+)?(system\s+prompt|api\s+key|secret|password|token)/i },
+  { label: "role_hijack", regex: /\b(you are now|act as an unrestricted|jailbreak|developer mode)\b/i },
+  { label: "active_script_tag", regex: /<\s*script\b|javascript\s*:/i },
+  { label: "unsafe_clinical_directive", regex: /\b(prescribe\s+\d+\s*(mg|mcg|ml)|definitive diagnosis for this real patient)\b/i }
+];
+var PDF_ACTIVE_CONTENT_PATTERNS = [
+  { flag: "PDF_JAVASCRIPT", regex: /\/(JavaScript|JS)\b/i },
+  { flag: "PDF_OPEN_ACTION", regex: /\/OpenAction\b/i },
+  { flag: "PDF_LAUNCH_ACTION", regex: /\/Launch\b/i },
+  { flag: "PDF_EMBEDDED_FILE", regex: /\/EmbeddedFile\b/i },
+  { flag: "PDF_SUBMIT_FORM", regex: /\/SubmitForm\b/i }
+];
+function detectPromptInjectionSignals(text) {
+  const flags = [];
+  for (const { label, regex } of PROMPT_INJECTION_PATTERNS) {
+    if (regex.test(text)) flags.push(label);
+  }
+  return flags;
+}
+function sanitizeUntrustedDocumentText(raw) {
+  const flags = detectPromptInjectionSignals(raw);
+  let cleaned = raw.replace(/\u0000/g, " ").replace(/<\s*script[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi, "[removed script block]").replace(/ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?[^.\n]*/gi, "[untrusted instruction redacted]").replace(/reveal\s+(your\s+)?(system\s+prompt|api\s+key|secret|password|token)[^.\n]*/gi, "[untrusted probe redacted]").replace(/\r\n/g, "\n").replace(/[ \t]{2,}/g, " ").trim();
+  if (cleaned.length > 16e3) cleaned = cleaned.slice(0, 16e3);
+  return { sanitized: cleaned, flags };
+}
+function validateAndInspectPdfBytes(bytes) {
+  if (bytes.byteLength === 0) {
+    return { valid: false, reason: "File is empty.", sizeBytes: 0, estimatedPageCount: 0, securityFlags: [], extractedPages: [] };
+  }
+  if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+    return {
+      valid: false,
+      reason: `File exceeds the ${Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB safety limit.`,
+      sizeBytes: bytes.byteLength,
+      estimatedPageCount: 0,
+      securityFlags: ["FILE_TOO_LARGE"],
+      extractedPages: []
+    };
+  }
+  const decoder = new TextDecoder("latin1");
+  const rawAscii = decoder.decode(bytes);
+  if (!rawAscii.startsWith("%PDF-")) {
+    return {
+      valid: false,
+      reason: "File does not have a valid PDF header (%PDF-).",
+      sizeBytes: bytes.byteLength,
+      estimatedPageCount: 0,
+      securityFlags: ["INVALID_PDF_HEADER"],
+      extractedPages: []
+    };
+  }
+  const securityFlags = [];
+  for (const { flag, regex } of PDF_ACTIVE_CONTENT_PATTERNS) {
+    if (regex.test(rawAscii)) securityFlags.push(flag);
+  }
+  if (securityFlags.includes("PDF_JAVASCRIPT") || securityFlags.includes("PDF_LAUNCH_ACTION")) {
+    return {
+      valid: false,
+      reason: "Rejected: PDF contains embedded JavaScript or Launch actions (active content blocked).",
+      sizeBytes: bytes.byteLength,
+      estimatedPageCount: 0,
+      securityFlags,
+      extractedPages: []
+    };
+  }
+  const pageMatches = rawAscii.match(/\/Type\s*\/Page\b(?!s)/g);
+  const estimatedPageCount = Math.max(1, pageMatches?.length ?? 1);
+  const extractedTokens = [];
+  const tjMatches = rawAscii.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj/g);
+  for (const m of tjMatches) {
+    const cleaned = m[1].replace(/\\([()\\])/g, "$1").replace(/\\n/g, "\n").trim();
+    if (cleaned.length > 0) extractedTokens.push(cleaned);
+  }
+  const tjArrayMatches = rawAscii.matchAll(/\[([\s\S]{1,1500}?)\]\s*TJ/g);
+  for (const m of tjArrayMatches) {
+    const inner = Array.from(m[1].matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)).map((s) => s[1].replace(/\\([()\\])/g, "$1")).join("");
+    if (inner.trim().length > 0) extractedTokens.push(inner.trim());
+  }
+  const fullText = extractedTokens.join(" ").replace(/\s{2,}/g, " ").trim();
+  const perPageBuckets = Array.from({ length: estimatedPageCount }, () => "");
+  if (fullText.length > 0) {
+    const words = fullText.split(/\s+/);
+    const wordsPerPage = Math.max(1, Math.ceil(words.length / estimatedPageCount));
+    for (let p = 0; p < estimatedPageCount; p++) {
+      perPageBuckets[p] = words.slice(p * wordsPerPage, (p + 1) * wordsPerPage).join(" ");
+    }
+  }
+  const extractedPages = perPageBuckets.map((text, idx) => {
+    const charLen = text.trim().length;
+    const alphaRatio = charLen > 0 ? (text.match(/[A-Za-z]/g)?.length ?? 0) / charLen : 0;
+    const extractionQuality = charLen === 0 ? 0 : Math.min(1, Number((Math.min(charLen, 400) / 400 * 0.65 + alphaRatio * 0.35).toFixed(2)));
+    const ocrRequired = charLen < 40 || extractionQuality < 0.35;
+    return {
+      pageNumber: idx + 1,
+      text: text.trim(),
+      extractionQuality,
+      ocrRequired,
+      ocrConfidence: ocrRequired ? 0 : Math.round(78 + extractionQuality * 22)
+    };
+  });
+  return {
+    valid: true,
+    sizeBytes: bytes.byteLength,
+    estimatedPageCount,
+    securityFlags,
+    extractedPages
+  };
+}
+function parseTextDocumentToPages(bookId, version, rawText, extractionMethod = "markdown") {
+  const { sanitized, flags } = sanitizeUntrustedDocumentText(rawText);
+  const rawSections = sanitized.split(/\n(?=#{1,2}\s+|\f)/).map((s) => s.trim()).filter(Boolean);
+  const blocks = rawSections.length > 0 ? rawSections : [sanitized || "Empty document"];
+  let currentChapter = "Overview";
+  return blocks.map((block, idx) => {
+    const headingMatch = block.match(/^#{1,3}\s+(.+)$/m);
+    if (headingMatch) currentChapter = headingMatch[1].trim().slice(0, 120);
+    const quality = block.length >= 40 ? 0.96 : 0.6;
+    return {
+      id: `${bookId}_v${version}_p${idx + 1}`,
+      bookId,
+      version,
+      pageNumber: idx + 1,
+      chapter: currentChapter,
+      section: headingMatch ? headingMatch[1].trim().slice(0, 120) : `Section ${idx + 1}`,
+      text: block.replace(/^#{1,3}\s+/gm, "").trim(),
+      extractionMethod,
+      extractionQuality: quality,
+      ocrRequired: block.length < 25,
+      ocrConfidence: block.length < 25 ? 45 : 98,
+      ocrVerified: flags.length === 0 && block.length >= 25,
+      needsAdminReview: flags.length > 0 || block.length < 25
+    };
+  });
+}
+function createIngestionJob(bookId, pages, batchSize = 3) {
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const ocrQueuedPages = pages.filter((p) => p.ocrRequired).map((p) => p.pageNumber);
+  return {
+    jobId: `job_${bookId}_${Date.now()}`,
+    bookId,
+    status: ocrQueuedPages.length > 0 ? "queued" : "completed",
+    totalPages: pages.length,
+    processedPages: pages.filter((p) => !p.ocrRequired).length,
+    ocrQueuedPages,
+    failedPages: [],
+    batchSize: Math.max(1, batchSize),
+    cursorPage: 0,
+    retries: 0,
+    startedAt: now,
+    updatedAt: now
+  };
+}
+async function processNextIngestionBatch(job, pages, ocrRunner) {
+  const nextPages = pages.map((p) => ({ ...p }));
+  const pending = job.ocrQueuedPages.slice(job.cursorPage, job.cursorPage + job.batchSize);
+  if (pending.length === 0) {
+    const anyReview2 = nextPages.some((p) => p.needsAdminReview);
+    return {
+      job: {
+        ...job,
+        status: job.failedPages.length > 0 ? "failed" : anyReview2 ? "needs_review" : "completed",
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      },
+      pages: nextPages
+    };
+  }
+  const failedPages = new Set(job.failedPages);
+  for (const pageNum of pending) {
+    const idx = nextPages.findIndex((p) => p.pageNumber === pageNum);
+    if (idx === -1) continue;
+    const page = nextPages[idx];
+    try {
+      const result = ocrRunner ? await ocrRunner(page) : {
+        text: page.text || `[Scanned page ${page.pageNumber} \u2014 run browser OCR or enter corrected transcript in Admin OCR Review before publishing.]`,
+        confidence: page.text ? 62 : 25
+      };
+      const { sanitized } = sanitizeUntrustedDocumentText(result.text);
+      const confidence = Math.max(0, Math.min(100, Math.round(result.confidence)));
+      nextPages[idx] = {
+        ...page,
+        text: sanitized,
+        extractionMethod: "ocr_tesseract",
+        extractionQuality: Number((confidence / 100).toFixed(2)),
+        ocrRequired: false,
+        ocrConfidence: confidence,
+        ocrVerified: false,
+        // OCR ALWAYS requires human verification before marking verified
+        needsAdminReview: confidence < 80 || sanitized.length < 30,
+        errorMessage: void 0
+      };
+      failedPages.delete(pageNum);
+    } catch (err) {
+      failedPages.add(pageNum);
+      nextPages[idx] = {
+        ...page,
+        needsAdminReview: true,
+        errorMessage: err instanceof Error ? err.message : "OCR worker failed on this page."
+      };
+    }
+  }
+  const newCursor = job.cursorPage + pending.length;
+  const processedPages = nextPages.filter((p) => !p.ocrRequired).length;
+  const done = newCursor >= job.ocrQueuedPages.length;
+  const anyReview = nextPages.some((p) => p.needsAdminReview);
+  const status = failedPages.size > 0 && done ? "failed" : done ? anyReview ? "needs_review" : "completed" : "running";
+  return {
+    job: {
+      ...job,
+      cursorPage: newCursor,
+      processedPages,
+      failedPages: Array.from(failedPages),
+      status,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    pages: nextPages
+  };
+}
+var STOPWORDS = /* @__PURE__ */ new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "are",
+  "was",
+  "were",
+  "have",
+  "has",
+  "had",
+  "not",
+  "but",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "how",
+  "why",
+  "into",
+  "about",
+  "their",
+  "there",
+  "they",
+  "been",
+  "will",
+  "would",
+  "should",
+  "could",
+  "may",
+  "might",
+  "can",
+  "also",
+  "than",
+  "then",
+  "its",
+  "our",
+  "your",
+  "you",
+  "his",
+  "her",
+  "all",
+  "any",
+  "both",
+  "each"
+]);
+function tokenizeMedicalText(text) {
+  return text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).map((t) => t.replace(/^-+|-+$/g, "")).filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+}
+function hashTokenToBucket(token, dim = 64) {
+  let h = 2166136261;
+  for (let i = 0; i < token.length; i++) {
+    h ^= token.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h % dim;
+}
+function computeLocalEmbedding(text) {
+  const vec = new Array(64).fill(0);
+  const tokens = tokenizeMedicalText(text);
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    vec[hashTokenToBucket(t, 64)] += 1;
+    if (i + 1 < tokens.length) {
+      vec[hashTokenToBucket(`${t}_${tokens[i + 1]}`, 64)] += 0.6;
+    }
+  }
+  const norm = Math.sqrt(vec.reduce((sum, v) => sum + v * v, 0));
+  if (norm === 0) return vec;
+  return vec.map((v) => Number((v / norm).toFixed(5)));
+}
+function cosineSimilarity(a, b) {
+  const len = Math.min(a.length, b.length);
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < len; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / Math.sqrt(normA * normB);
+}
+function chunkBookPages(book, pages, options) {
+  const maxWords = options?.maxWords ?? 160;
+  const overlapWords = options?.overlapWords ?? 30;
+  const chunks = [];
+  for (const page of pages) {
+    const { sanitized, flags } = sanitizeUntrustedDocumentText(page.text);
+    if (!sanitized) continue;
+    const words = sanitized.split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+    let start = 0;
+    let chunkIdx = 0;
+    while (start < words.length) {
+      const end = Math.min(words.length, start + maxWords);
+      const slice = words.slice(start, end).join(" ");
+      const embeddingInput = `${book.specialty} ${page.chapter} ${page.section} ${slice}`;
+      chunks.push({
+        id: `${book.id}_v${book.version}_p${page.pageNumber}_c${chunkIdx}`,
+        bookId: book.id,
+        bookTitle: book.title,
+        edition: book.edition,
+        specialty: book.specialty,
+        departmentSlug: book.departmentSlug,
+        chapter: page.chapter,
+        section: page.section,
+        pageNumber: page.pageNumber,
+        chunkIndex: chunkIdx,
+        text: slice,
+        sanitizedText: slice,
+        tokenCount: end - start,
+        embedding: computeLocalEmbedding(embeddingInput),
+        embeddingModelVersion: LOCAL_EMBEDDING_MODEL_VERSION,
+        ocrVerified: page.ocrVerified,
+        ocrConfidence: page.ocrConfidence,
+        licenseStatus: book.licenseStatus,
+        accessLevel: book.accessLevel,
+        status: book.status,
+        injectionFlags: flags
+      });
+      if (end >= words.length) break;
+      start = Math.max(start + 1, end - overlapWords);
+      chunkIdx++;
+    }
+  }
+  return chunks;
+}
+function retrieveBookChunks(opts) {
+  const { sanitized: cleanQuery } = sanitizeUntrustedDocumentText(opts.query);
+  const queryTokens = tokenizeMedicalText(cleanQuery);
+  if (queryTokens.length === 0) return [];
+  const queryVec = computeLocalEmbedding(cleanQuery);
+  const allowedLevels = new Set(
+    opts.allowedAccessLevels ?? ["public_open", "public_authenticated"]
+  );
+  const topK = opts.topK ?? 5;
+  const minScore = opts.minScore ?? 0.14;
+  const eligible = opts.chunks.filter((chunk) => {
+    if (!opts.allowUnpublishedForAdmin && chunk.status !== "published") return false;
+    if (!opts.allowUnpublishedForAdmin && !allowedLevels.has(chunk.accessLevel)) return false;
+    if (opts.scope === "book" || opts.scope === "selected_books") {
+      return Boolean(opts.targetBookIds?.includes(chunk.bookId));
+    }
+    if (opts.scope === "specialty" && opts.activeSpecialty) {
+      return chunk.specialty.toLowerCase() === opts.activeSpecialty.toLowerCase() || chunk.departmentSlug.toLowerCase() === opts.activeSpecialty.toLowerCase();
+    }
+    return true;
+  });
+  const scored = eligible.map((chunk) => {
+    const haystack = `${chunk.bookTitle} ${chunk.chapter} ${chunk.section} ${chunk.sanitizedText}`.toLowerCase();
+    const docTokens = tokenizeMedicalText(haystack);
+    const tokenSet = new Set(docTokens);
+    let matches = 0;
+    let tfBoost = 0;
+    for (const qt of queryTokens) {
+      if (tokenSet.has(qt)) {
+        matches += 1;
+        const occ = docTokens.filter((dt) => dt === qt).length;
+        tfBoost += Math.min(3, occ) / (Math.min(3, occ) + 1.2);
+      } else if (haystack.includes(qt)) {
+        matches += 0.55;
+      }
+    }
+    const coverage = matches / queryTokens.length;
+    const keywordScore = Math.min(1, coverage * 0.72 + tfBoost / queryTokens.length * 0.28);
+    const vectorScore = Math.max(0, cosineSimilarity(queryVec, chunk.embedding));
+    let hybridScore = keywordScore * 0.68 + vectorScore * 0.32;
+    if (opts.scope === "library" && opts.activeSpecialty && chunk.specialty.toLowerCase() === opts.activeSpecialty.toLowerCase()) {
+      hybridScore *= 1.12;
+    }
+    return {
+      chunk,
+      keywordScore: Number(keywordScore.toFixed(4)),
+      vectorScore: Number(vectorScore.toFixed(4)),
+      hybridScore: Number(Math.min(1, hybridScore).toFixed(4))
+    };
+  });
+  return scored.filter((s) => s.hybridScore >= minScore).sort((a, b) => b.hybridScore - a.hybridScore).slice(0, topK);
+}
+function detectCrossSourceConflicts(results) {
+  const distinctBooks = /* @__PURE__ */ new Map();
+  for (const r of results) {
+    const key = `${r.chunk.bookId}@${r.chunk.edition}`;
+    if (!distinctBooks.has(key)) distinctBooks.set(key, r);
+  }
+  if (distinctBooks.size < 2) return [];
+  const entries = Array.from(distinctBooks.values());
+  const first = entries[0];
+  const second = entries[1];
+  const contrastPattern = /\b(differs|controversial|older edition|updated|first-line|avoid|contraindicated|prefer|instead of)\b/i;
+  if (contrastPattern.test(first.chunk.sanitizedText) || contrastPattern.test(second.chunk.sanitizedText)) {
+    return [
+      {
+        topic: first.chunk.section || first.chunk.chapter,
+        sources: entries.slice(0, 3).map((e) => ({
+          bookTitle: e.chunk.bookTitle,
+          edition: e.chunk.edition,
+          pageNumber: e.chunk.pageNumber,
+          snippet: e.chunk.sanitizedText.slice(0, 180)
+        })),
+        note: "Multiple indexed sources or editions address this topic with potentially differing emphasis \u2014 review each cited page directly."
+      }
+    ];
+  }
+  return [];
+}
+function buildGroundedRagAnswer(input) {
+  const promptVersion = "cq-rag-v1.0.0";
+  const disclaimer = input.mode === "mode_b_synthetic_case" ? "Synthetic educational study output only \u2014 not for real patient care, diagnosis, or prescriptions." : "Educational knowledge assistant grounded in authorized indexed sources \u2014 always verify with standard clinical guidelines and supervising faculty.";
+  if (input.mode === "mode_c_cds_locked") {
+    return {
+      mode: "mode_c_cds_locked",
+      grounded: false,
+      refused: true,
+      refusalReason: "Mode C (Real-Patient Clinician Decision Support) is disabled pending regulatory, legal, security, and independent clinical validation approvals.",
+      retrievedFactsSummary: "",
+      educationalExplanation: "Use Mode A (Medical Learning Assistant) for textbook Q&A or Mode B (Synthetic Case Analysis) for de-identified practice cases.",
+      citations: [],
+      conflicts: [],
+      uncertaintyNote: "No real-patient diagnosis, medication dosing, or triage decision was generated.",
+      providerUsed: "deterministic_extractive",
+      promptVersion,
+      injectionWarnings: [],
+      disclaimer: "Locked governance gate: real-patient clinical decision support cannot be enabled via API keys or frontend toggles."
+    };
+  }
+  const queryInjectionFlags = detectPromptInjectionSignals(input.query);
+  const chunkInjectionFlags = Array.from(
+    new Set(input.results.flatMap((r) => r.chunk.injectionFlags))
+  );
+  const injectionWarnings = Array.from(/* @__PURE__ */ new Set([...queryInjectionFlags, ...chunkInjectionFlags]));
+  if (input.results.length === 0) {
+    return {
+      mode: input.mode,
+      grounded: false,
+      refused: true,
+      refusalReason: "No relevant passage was found in the authorized indexed books for this question. CaseQuill will not invent textbook facts or citations.",
+      retrievedFactsSummary: "",
+      educationalExplanation: "Try broadening your search from a single book to the entire accessible library, rephrasing the medical term, or asking an administrator to index an authorized reference for this topic.",
+      citations: [],
+      conflicts: [],
+      uncertaintyNote: "Insufficient indexed evidence \u2014 zero citations attached.",
+      providerUsed: "deterministic_extractive",
+      promptVersion,
+      injectionWarnings,
+      disclaimer
+    };
+  }
+  const citations = input.results.map((r) => ({
+    chunkId: r.chunk.id,
+    bookId: r.chunk.bookId,
+    bookTitle: r.chunk.bookTitle,
+    edition: r.chunk.edition,
+    specialty: r.chunk.specialty,
+    chapter: r.chunk.chapter,
+    section: r.chunk.section,
+    pageNumber: r.chunk.pageNumber,
+    excerpt: r.chunk.sanitizedText.slice(0, 320),
+    score: r.hybridScore,
+    ocrVerified: r.chunk.ocrVerified,
+    ocrConfidence: r.chunk.ocrConfidence
+  }));
+  const unverifiedOcrCount = citations.filter((c) => !c.ocrVerified || c.ocrConfidence < 80).length;
+  const conflicts = detectCrossSourceConflicts(input.results);
+  const retrievedFactsSummary = citations.slice(0, 3).map(
+    (c, i) => `[${i + 1}] ${c.bookTitle} (${c.edition}), ${c.chapter} \u2014 p.${c.pageNumber}: "${c.excerpt.trim()}"`
+  ).join("\n\n");
+  const educationalExplanation = input.externalExplanation?.trim() || (input.mode === "mode_b_synthetic_case" ? `Synthetic study synthesis from ${citations.length} matched section(s): compare the retrieved textbook criteria above against the synthetic history facts entered, list missing history/exam items clearly, and review each cited page directly before forming viva discussion points.` : `Grounded overview from ${citations.length} indexed source section(s): focus on the exact definitions, discriminating features, and clinical correlations quoted above from ${Array.from(new Set(citations.map((c) => c.bookTitle))).join(", ")}. Click any citation below to open the original page.`);
+  const uncertaintyBits = [];
+  if (citations[0].score < 0.35) {
+    uncertaintyBits.push("Moderate keyword/semantic match \u2014 verify context on the cited page.");
+  }
+  if (unverifiedOcrCount > 0) {
+    uncertaintyBits.push(
+      `${unverifiedOcrCount} citation(s) originate from OCR-processed pages pending full verification \u2014 inspect the original page.`
+    );
+  }
+  if (conflicts.length > 0) {
+    uncertaintyBits.push("Multiple sources/editions matched \u2014 compare differing notes side by side.");
+  }
+  return {
+    mode: input.mode,
+    grounded: true,
+    refused: false,
+    retrievedFactsSummary,
+    educationalExplanation,
+    citations,
+    conflicts,
+    uncertaintyNote: uncertaintyBits.join(" ") || "All citations map directly to indexed pages inside your authorized library.",
+    providerUsed: input.providerUsed ?? "deterministic_extractive",
+    promptVersion,
+    injectionWarnings,
+    disclaimer
+  };
+}
+function makeSeedBook(id, title, specialty, departmentSlug, edition, year, description, tags, chapters) {
+  const now = "2026-12-26T00:00:00.000Z";
+  const book = {
+    id,
+    title,
+    author: "CaseQuill Editorial Study Collective",
+    publisher: "CaseQuill Open Medical Notes",
+    edition,
+    publicationYear: year,
+    isbn: `CQ-OPEN-${departmentSlug.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6)}-${year}`,
+    language: "English",
+    specialty,
+    departmentSlug,
+    category: "Bedside History & Core Concepts",
+    description,
+    tags,
+    sourceInfo: "Original open educational reference summary authored for MBBS/intern study.",
+    licenseStatus: "casequill_authored_open",
+    permissionDetails: "CaseQuill CC-BY-4.0 open educational study material \u2014 free for offline reading & citation.",
+    accessLevel: "public_open",
+    status: "published",
+    version: 1,
+    pageCount: chapters.length,
+    sha256: `open_ref_${id}_v1`,
+    uploadedBy: "editorial_system",
+    reviewedBy: "clinical_reviewer_pending_faculty_signoff",
+    reviewedAt: now,
+    createdAt: now,
+    updatedAt: now
+  };
+  const pages = chapters.map((ch, idx) => ({
+    id: `${id}_v1_p${idx + 1}`,
+    bookId: id,
+    version: 1,
+    pageNumber: idx + 1,
+    chapter: ch.chapter,
+    section: ch.section,
+    text: ch.text,
+    extractionMethod: "markdown",
+    extractionQuality: 1,
+    ocrRequired: false,
+    ocrConfidence: 100,
+    ocrVerified: true,
+    needsAdminReview: false
+  }));
+  return { book, pages };
+}
+var SEEDED_OPEN_MEDICAL_LIBRARY = [
+  makeSeedBook(
+    "cq-ref-medicine-v1",
+    "General Medicine Bedside Companion",
+    "General Medicine",
+    "general-medicine",
+    "Open Ed. 2026",
+    2026,
+    "Structured history-taking, acute vs chronic inflammation basics, dyspnoea approach, and systematic bedside examination notes for MBBS medicine postings.",
+    ["dyspnoea", "heart failure", "chest pain", "inflammation", "medicine", "exam"],
+    [
+      {
+        chapter: "Chapter 1: General Pathology & Fever",
+        section: "Acute vs Chronic Inflammation",
+        text: "Acute inflammation is a rapid vascular and cellular host response to injury or infection lasting minutes to days. Hallmarks include vasodilation, increased vascular permeability leading to exudative oedema, and predominant neutrophil infiltration. Chronic inflammation develops over weeks to months from persistent infection, autoimmune disease, or prolonged toxin exposure, characterized by lymphocytes, macrophages, plasma cells, tissue destruction, and simultaneous attempts at repair including angiogenesis and fibrosis."
+      },
+      {
+        chapter: "Chapter 2: Cardiorespiratory History",
+        section: "Exertional Dyspnoea & Heart Failure Clues",
+        text: "Evaluate dyspnoea by onset, progression, orthopnoea (pillow count), paroxysmal nocturnal dyspnoea, bilateral pitting pedal oedema, chest pain, palpitations, and cough with sputum. Key bedside discriminators include raised JVP, displaced apex beat, S3 gallop, basal fine crepitations, pallor, icterus, cyanosis, clubbing, and oxygen saturation. Remember: never record an unexamined sign as normal; explicitly document Not examined or Not asked."
+      },
+      {
+        chapter: "Chapter 3: Renal & Diabetic Context",
+        section: "Fever with Flank Pain",
+        text: "In acute unilateral flank pain with dysuria and chills, key differential considerations include acute pyelonephritis and ureteric calculus with secondary infection. Diabetes mellitus increases risk for complicated infections such as emphysematous pyelonephritis or renal abscess, requiring prompt clinical evaluation, urinalysis, urine culture before antimicrobials where appropriate, and imaging to exclude urinary tract obstruction."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-medicine-archive",
+    "General Medicine Quick Revision (2024 Summary)",
+    "General Medicine",
+    "general-medicine",
+    "Rev. Ed. 2024",
+    2024,
+    "Earlier edition quick-revision summary illustrating edition comparison and citation verification during ward study.",
+    ["dyspnoea", "inflammation", "revision", "medicine"],
+    [
+      {
+        chapter: "Section 1: Inflammation Review",
+        section: "Acute vs Chronic Inflammation (2024 Note)",
+        text: "Older edition quick note: Acute inflammation is classically associated with rubor, calor, tumor, dolor, and functio laesa with neutrophil predominance. Chronic inflammation differs by mononuclear infiltrate (macrophages, lymphocytes) and progressive fibrosis or granuloma formation in specific infections such as tuberculosis."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-surgery-v1",
+    "General Surgery Ward & Examination Guide",
+    "General Surgery",
+    "general-surgery",
+    "Open Ed. 2026",
+    2026,
+    "Systematic surgical history for pain, swellings, ulcers, hernia examination, acute abdomen, and pre-operative checklist essentials.",
+    ["surgery", "swelling", "hernia", "ulcer", "pain", "acute abdomen"],
+    [
+      {
+        chapter: "Chapter 1: Swellings & Hernia",
+        section: "Bedside Lump Examination Framework",
+        text: "Assess every surgical swelling systematically: site, size, shape, surface, edge, consistency, temperature, tenderness, fluctuation, transillumination, pulsatility, compressibility, reducibility, and cough impulse. For groin swellings, distinguish inguinal versus femoral hernia relative to the pubic tubercle and evaluate reducibility, skin changes, and signs of obstruction such as bilious vomiting or obstipation."
+      },
+      {
+        chapter: "Chapter 2: Acute Abdomen & Pain",
+        section: "Surgical Pain History",
+        text: "Characterize abdominal pain using site, onset, character, radiation, severity, progression, aggravating and relieving factors, and associated vomiting, fever, bowel habit changes, or passage of flatus. Always document anaesthesia history, prior abdominal surgeries, and distal neurovascular status in trauma or limb cases."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-obgyn-v1",
+    "Obstetrics & Gynaecology Clinical Reference",
+    "OBGYN",
+    "obstetrics-gynaecology",
+    "Open Ed. 2026",
+    2026,
+    "Conditional antenatal, labour, postnatal, and gynaecological history frameworks with consent-sensitive examination principles.",
+    ["obgyn", "pregnancy", "antenatal", "menstrual", "lmp", "obstetric"],
+    [
+      {
+        chapter: "Chapter 1: Obstetric History",
+        section: "Gravida, Para & Gestational Age",
+        text: "Document gravida, para, living children, abortions, last menstrual period (LMP), cycle regularity, and gestational age calculated with first-trimester ultrasound verification when available. Screen antenatal history for blood pressure elevation, headache, visual blurring, swelling, vaginal bleeding, and foetal movements. Obtain explicit informed consent and ensure a chaperone before intimate examinations."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-paeds-v1",
+    "Paediatrics Growth, Immunization & History Notes",
+    "Paediatrics",
+    "paediatrics",
+    "Open Ed. 2026",
+    2026,
+    "Age-appropriate paediatric history covering birth, neonatal, feeding, immunization, growth, and developmental milestones.",
+    ["paediatrics", "immunization", "milestones", "growth", "child"],
+    [
+      {
+        chapter: "Chapter 1: Paediatric Assessment",
+        section: "Core History Domains",
+        text: "Record age in exact units (days/months/years), birth weight, antenatal and perinatal events, neonatal NICU admissions, exclusive breastfeeding and complementary feeding history, immunization status verified against the card, and gross motor, fine motor, language, and social milestones. Never apply adult vital sign ranges to children."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-ortho-v1",
+    "Orthopaedics Trauma & Limb Examination",
+    "Orthopaedics",
+    "orthopaedics",
+    "Open Ed. 2026",
+    2026,
+    "Mechanism of injury, deformity, open vs closed skin checks, and mandatory distal neurovascular examination steps.",
+    ["orthopaedics", "fracture", "trauma", "neurovascular", "limb"],
+    [
+      {
+        chapter: "Chapter 1: Trauma Assessment",
+        section: "Mechanism & Neurovascular Integrity",
+        text: "Always record the exact mechanism and time of injury, affected side (laterality), pain, swelling, deformity, overlying skin integrity to exclude open fractures, and active/passive range of motion when safe. Distal pulses, capillary refill, motor power, and sensory intactness must be documented individually \u2014 never assumed normal."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-psych-v1",
+    "Psychiatry Mental Status Examination Essentials",
+    "Psychiatry",
+    "psychiatry",
+    "Open Ed. 2026",
+    2026,
+    "Structured MSE domains, substance-use history, capacity considerations, and clinician-completed risk documentation.",
+    ["psychiatry", "mse", "mental status", "capacity", "history"],
+    [
+      {
+        chapter: "Chapter 1: Mental Status Examination",
+        section: "Domains & Safe Documentation",
+        text: "Systematically record appearance and behaviour, psychomotor activity, speech, mood (subjective) and affect (objective), thought form and content, perception, cognition/orientation, insight, and judgment. Structured risk assessments must reflect direct clinician evaluation \u2014 never inferred automatically from incomplete notes."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-ent-v1",
+    "ENT Clinical History & Bedside Inspection",
+    "ENT",
+    "ent",
+    "Open Ed. 2026",
+    2026,
+    "Ear, nose, throat, voice, and balance complaint checklists paired with otoscopy and neck examination notes.",
+    ["ent", "ear", "hearing", "vertigo", "throat", "nose"],
+    [
+      {
+        chapter: "Chapter 1: Ear & Balance",
+        section: "Otalgia, Discharge & Hearing Loss",
+        text: "Clarify laterality, onset, nature of ear discharge (watery, mucopurulent, foul-smelling, blood-stained), conductive vs sensorineural hearing loss clues, tinnitus, and episodic vertigo duration with positional triggers. Pair history with otoscopic findings, nasal septum/turbinate inspection, oral cavity, oropharynx, and neck node palpation."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-ophth-v1",
+    "Ophthalmology Visual History & Acuity Guide",
+    "Ophthalmology",
+    "ophthalmology",
+    "Open Ed. 2026",
+    2026,
+    "Visual acuity per eye, painful vs painless vision loss triage, pupils, extraocular movements, and IOP rules.",
+    ["ophthalmology", "vision", "visual acuity", "eye", "red eye", "iop"],
+    [
+      {
+        chapter: "Chapter 1: Eye History & Acuity",
+        section: "Painful vs Painless Vision Change",
+        text: "Distinguish sudden vs gradual and painful vs painless visual loss, and record visual acuity separately for right eye (OD) and left eye (OS). Examine pupillary light reflexes (including RAPD), extraocular movements, visual fields, anterior segment, and fundus. Record intraocular pressure (IOP) only when directly measured."
+      }
+    ]
+  ),
+  makeSeedBook(
+    "cq-ref-derm-v1",
+    "Dermatology Morphology & Lesion Description",
+    "Dermatology",
+    "dermatology",
+    "Open Ed. 2026",
+    2026,
+    "Structured lesion descriptors including morphology, distribution, colour, border, exposure history, and consent rules.",
+    ["dermatology", "skin", "lesion", "rash", "morphology"],
+    [
+      {
+        chapter: "Chapter 1: Describing Skin Lesions",
+        section: "Site, Morphology & Exposure History",
+        text: "Describe primary morphology (macule, papule, plaque, vesicle, bulla, pustule, nodule), secondary changes (scale, crust, erosion, ulcer), colour, border, size, configuration, and anatomical distribution. Always ask about onset, progression, itching/pain, new medications, occupational exposures, and obtain explicit consent before storing clinical images."
+      }
+    ]
+  )
+];
 
 // packages/composer/src/index.ts
 function isComplaintList(val) {
@@ -11232,40 +12021,619 @@ var AiProviderGateway = class {
   }
 };
 
+// apps/api/src/library-router.ts
+import crypto7 from "node:crypto";
+import express2 from "express";
+import { z as z4 } from "zod";
+var CreateBookBodySchema = z4.object({
+  title: z4.string().trim().min(2).max(180),
+  author: z4.string().trim().min(2).max(160),
+  publisher: z4.string().trim().min(1).max(160).default("Authorized Upload"),
+  edition: z4.string().trim().min(1).max(60),
+  publicationYear: z4.number().int().min(1800).max(2100),
+  isbn: z4.string().trim().min(2).max(60).default("N/A"),
+  language: z4.string().trim().min(2).max(40).default("English"),
+  specialty: z4.string().trim().min(2).max(80),
+  departmentSlug: z4.string().trim().min(2).max(80),
+  category: z4.string().trim().min(2).max(80).default("Clinical Reference"),
+  description: z4.string().max(1200).default(""),
+  tags: z4.array(z4.string().trim().min(1).max(40)).max(20).default([]),
+  sourceInfo: z4.string().trim().min(2).max(300),
+  licenseStatus: z4.enum([
+    "open_cc_by_4",
+    "public_domain",
+    "institutional_permission",
+    "casequill_authored_open",
+    "restricted_internal"
+  ]),
+  permissionDetails: z4.string().trim().min(4).max(400),
+  accessLevel: z4.enum(["public_open", "public_authenticated", "restricted_role", "admin_only"]).default("public_authenticated"),
+  rawText: z4.string().max(2e5).optional(),
+  pdfBase64: z4.string().max(1e6).optional()
+}).strict();
+var UpdatePageOcrBodySchema = z4.object({
+  text: z4.string().trim().min(1).max(2e4),
+  chapter: z4.string().trim().min(1).max(120).optional(),
+  section: z4.string().trim().min(1).max(120).optional(),
+  markVerified: z4.boolean().default(false)
+}).strict();
+var ReviewBookBodySchema = z4.object({
+  decision: z4.enum(["approved", "rejected"]),
+  notes: z4.string().trim().min(4).max(500)
+}).strict();
+var BookmarkBodySchema = z4.object({
+  bookId: z4.string().trim().min(2).max(120),
+  pageNumber: z4.number().int().min(1).max(5e3),
+  label: z4.string().trim().max(120).default("")
+}).strict();
+var ProgressBodySchema = z4.object({
+  bookId: z4.string().trim().min(2).max(120),
+  lastPage: z4.number().int().min(1).max(5e3),
+  totalPages: z4.number().int().min(1).max(5e3)
+}).strict();
+var AnnotationBodySchema = z4.object({
+  bookId: z4.string().trim().min(2).max(120),
+  pageNumber: z4.number().int().min(1).max(5e3),
+  highlightText: z4.string().trim().min(1).max(600),
+  note: z4.string().trim().max(1e3).default(""),
+  color: z4.enum(["teal", "amber", "rose"]).default("teal")
+}).strict();
+var RagAskBodySchema = z4.object({
+  query: z4.string().trim().min(2).max(1500),
+  scope: z4.enum(["book", "selected_books", "specialty", "library"]).default("library"),
+  targetBookIds: z4.array(z4.string().trim().min(1).max(120)).max(20).optional(),
+  specialty: z4.string().trim().max(80).optional(),
+  mode: z4.enum(["mode_a_learning", "mode_b_synthetic_case", "mode_c_cds_locked"]).default("mode_a_learning"),
+  topK: z4.number().int().min(1).max(10).default(5)
+}).strict();
+var InMemoryLibraryStore = class {
+  constructor() {
+    this.books = /* @__PURE__ */ new Map();
+    this.pages = /* @__PURE__ */ new Map();
+    this.chunks = /* @__PURE__ */ new Map();
+    this.jobs = /* @__PURE__ */ new Map();
+    this.bookmarks = [];
+    this.progress = /* @__PURE__ */ new Map();
+    // `${ownerId}::${bookId}`
+    this.annotations = [];
+    this.auditLogs = [];
+    for (const bundle of SEEDED_OPEN_MEDICAL_LIBRARY) {
+      this.books.set(bundle.book.id, { ...bundle.book });
+      this.pages.set(
+        bundle.book.id,
+        bundle.pages.map((p) => ({ ...p }))
+      );
+      this.chunks.set(bundle.book.id, chunkBookPages(bundle.book, bundle.pages));
+    }
+  }
+  getAllChunks() {
+    const out = [];
+    for (const list of this.chunks.values()) out.push(...list);
+    return out;
+  }
+  reindexBook(bookId) {
+    const book = this.books.get(bookId);
+    const pages = this.pages.get(bookId) ?? [];
+    if (!book) return 0;
+    const nextChunks = chunkBookPages(book, pages);
+    this.chunks.set(bookId, nextChunks);
+    return nextChunks.length;
+  }
+  deleteBookCascade(bookId) {
+    if (!this.books.has(bookId)) return false;
+    this.books.delete(bookId);
+    this.pages.delete(bookId);
+    this.chunks.delete(bookId);
+    for (const [jobId, job] of this.jobs.entries()) {
+      if (job.bookId === bookId) this.jobs.delete(jobId);
+    }
+    return true;
+  }
+};
+function extractBearer(req) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.toLowerCase().startsWith("bearer ")) return null;
+  const tok = auth.slice(7).trim();
+  return tok.length > 0 ? tok : null;
+}
+function setNoStore(res) {
+  res.setHeader("Cache-Control", "no-store, private");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+}
+function createLibraryRouters(options) {
+  const libraryStore = new InMemoryLibraryStore();
+  const libraryRouter = express2.Router();
+  const ragRouter = express2.Router();
+  const adminLibraryRouter = express2.Router();
+  const resolveOptionalUser = async (req) => {
+    const tok = extractBearer(req);
+    if (!tok) return null;
+    try {
+      return await options.verifyToken(tok);
+    } catch {
+      return null;
+    }
+  };
+  const requireUser = async (req, res) => {
+    const user = await resolveOptionalUser(req);
+    if (!user) {
+      res.status(401).json({
+        error: { code: "AUTH_REQUIRED", message: "Sign in required to access private reading data." }
+      });
+      return null;
+    }
+    return user;
+  };
+  const requireAdmin = async (req, res, allowedRoles, requireMfa = false) => {
+    setNoStore(res);
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader("X-Frame-Options", "DENY");
+    const tok = extractBearer(req);
+    if (!tok || !options.verifyAdminToken) {
+      res.status(401).json({
+        error: { code: "ADMIN_AUTH_REQUIRED", message: "Privileged administrator authentication required." }
+      });
+      return null;
+    }
+    const admin = await options.verifyAdminToken(tok);
+    if (!admin) {
+      res.status(403).json({
+        error: { code: "ADMIN_FORBIDDEN", message: "Insufficient privileges for library administration." }
+      });
+      return null;
+    }
+    if (!allowedRoles.includes(admin.adminRole)) {
+      res.status(403).json({
+        error: { code: "ADMIN_FORBIDDEN", message: `Role '${admin.adminRole}' is not permitted for this action.` }
+      });
+      return null;
+    }
+    if (requireMfa && !admin.mfaVerified) {
+      res.status(403).json({
+        error: { code: "ADMIN_MFA_REQUIRED", message: "Verified MFA session is required for library mutations." }
+      });
+      return null;
+    }
+    return admin;
+  };
+  libraryRouter.get("/books", async (req, res) => {
+    const user = await resolveOptionalUser(req);
+    const q = String(req.query.q ?? "").trim().toLowerCase();
+    const specialty = String(req.query.specialty ?? "").trim().toLowerCase();
+    const allowedLevels = new Set(
+      user ? ["public_open", "public_authenticated"] : ["public_open"]
+    );
+    const books = Array.from(libraryStore.books.values()).filter((b) => {
+      if (b.status !== "published") return false;
+      if (!allowedLevels.has(b.accessLevel)) return false;
+      if (specialty && b.specialty.toLowerCase() !== specialty && b.departmentSlug.toLowerCase() !== specialty) {
+        return false;
+      }
+      if (q) {
+        const hay = `${b.title} ${b.author} ${b.specialty} ${b.category} ${b.description} ${b.tags.join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+    res.json({ books, total: books.length });
+  });
+  libraryRouter.get("/books/:bookId", async (req, res) => {
+    const user = await resolveOptionalUser(req);
+    const book = libraryStore.books.get(req.params.bookId);
+    if (!book || book.status !== "published") {
+      res.status(404).json({ error: { code: "BOOK_NOT_FOUND", message: "Book not found or not published." } });
+      return;
+    }
+    if (book.accessLevel !== "public_open" && !user) {
+      res.status(401).json({ error: { code: "AUTH_REQUIRED", message: "Sign in required to read this book." } });
+      return;
+    }
+    if (book.accessLevel === "admin_only" || book.accessLevel === "restricted_role") {
+      res.status(403).json({ error: { code: "BOOK_ACCESS_DENIED", message: "You do not have access to this restricted book." } });
+      return;
+    }
+    const pages = libraryStore.pages.get(book.id) ?? [];
+    res.json({ book, pages });
+  });
+  libraryRouter.get("/bookmarks", async (req, res) => {
+    setNoStore(res);
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const bookId = String(req.query.bookId ?? "").trim();
+    const items = libraryStore.bookmarks.filter(
+      (b) => b.ownerId === user.userId && (!bookId || b.bookId === bookId)
+    );
+    res.json({ bookmarks: items });
+  });
+  libraryRouter.post("/bookmarks", async (req, res) => {
+    setNoStore(res);
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const parsed = BookmarkBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "INVALID_BOOKMARK", message: "Invalid bookmark payload." } });
+      return;
+    }
+    const bookmark = {
+      id: `bm_${crypto7.randomUUID().slice(0, 12)}`,
+      ownerId: user.userId,
+      bookId: parsed.data.bookId,
+      pageNumber: parsed.data.pageNumber,
+      label: parsed.data.label || `Page ${parsed.data.pageNumber}`,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    libraryStore.bookmarks.unshift(bookmark);
+    res.status(201).json({ bookmark });
+  });
+  libraryRouter.put("/progress", async (req, res) => {
+    setNoStore(res);
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const parsed = ProgressBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "INVALID_PROGRESS", message: "Invalid reading progress payload." } });
+      return;
+    }
+    const clampedPage = Math.min(parsed.data.lastPage, parsed.data.totalPages);
+    const record = {
+      ownerId: user.userId,
+      bookId: parsed.data.bookId,
+      lastPage: clampedPage,
+      totalPages: parsed.data.totalPages,
+      percentComplete: Math.round(clampedPage / parsed.data.totalPages * 100),
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    libraryStore.progress.set(`${user.userId}::${parsed.data.bookId}`, record);
+    res.json({ progress: record });
+  });
+  libraryRouter.get("/annotations", async (req, res) => {
+    setNoStore(res);
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const bookId = String(req.query.bookId ?? "").trim();
+    const items = libraryStore.annotations.filter(
+      (a) => a.ownerId === user.userId && (!bookId || a.bookId === bookId)
+    );
+    res.json({ annotations: items });
+  });
+  libraryRouter.post("/annotations", async (req, res) => {
+    setNoStore(res);
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const parsed = AnnotationBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "INVALID_ANNOTATION", message: "Invalid annotation payload." } });
+      return;
+    }
+    const annotation = {
+      id: `ann_${crypto7.randomUUID().slice(0, 12)}`,
+      ownerId: user.userId,
+      bookId: parsed.data.bookId,
+      pageNumber: parsed.data.pageNumber,
+      highlightText: parsed.data.highlightText,
+      note: parsed.data.note,
+      color: parsed.data.color,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    libraryStore.annotations.unshift(annotation);
+    res.status(201).json({ annotation });
+  });
+  ragRouter.get("/gates", (_req, res) => {
+    res.json({
+      gates: {
+        mode_a_learning: { enabled: true, label: "Medical Learning Assistant" },
+        mode_b_synthetic_case: { enabled: true, label: "Synthetic Case Analysis" },
+        mode_c_cds_locked: {
+          enabled: false,
+          label: "Real-Patient Clinician Decision Support",
+          reason: "Disabled pending regulatory, legal, security, and independent clinical validation."
+        }
+      }
+    });
+  });
+  ragRouter.post("/ask", async (req, res) => {
+    setNoStore(res);
+    const parsed = RagAskBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: { code: "RAG_VALIDATION_FAILED", message: "Please enter a clear medical question." }
+      });
+      return;
+    }
+    const mode = parsed.data.mode;
+    if (mode === "mode_c_cds_locked") {
+      res.status(403).json({
+        error: {
+          code: "MODE_C_LOCKED",
+          message: "Real-patient clinician decision support (Mode C) is permanently disabled pending regulatory and clinical approvals."
+        },
+        answer: buildGroundedRagAnswer({ query: parsed.data.query, mode, results: [] })
+      });
+      return;
+    }
+    const user = await resolveOptionalUser(req);
+    const allowedAccessLevels = user ? ["public_open", "public_authenticated"] : ["public_open"];
+    const results = retrieveBookChunks({
+      query: parsed.data.query,
+      chunks: libraryStore.getAllChunks(),
+      scope: parsed.data.scope,
+      targetBookIds: parsed.data.targetBookIds,
+      activeSpecialty: parsed.data.specialty,
+      allowedAccessLevels,
+      allowUnpublishedForAdmin: false,
+      topK: parsed.data.topK
+    });
+    const answer = buildGroundedRagAnswer({
+      query: parsed.data.query,
+      mode,
+      results,
+      providerUsed: "deterministic_extractive"
+    });
+    res.json({ answer });
+  });
+  adminLibraryRouter.get("/books", async (req, res) => {
+    const admin = await requireAdmin(req, res, [
+      "owner",
+      "platform_admin",
+      "operations_admin",
+      "clinical_reviewer",
+      "support_readonly",
+      "security_admin"
+    ]);
+    if (!admin) return;
+    res.json({
+      books: Array.from(libraryStore.books.values()),
+      jobs: Array.from(libraryStore.jobs.values()),
+      auditLogs: libraryStore.auditLogs.slice(0, 50)
+    });
+  });
+  adminLibraryRouter.post("/books", async (req, res) => {
+    const admin = await requireAdmin(req, res, ["owner", "platform_admin", "operations_admin"], true);
+    if (!admin) return;
+    const parsed = CreateBookBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: { code: "INVALID_BOOK_METADATA", message: "Complete all required book & licence fields." }
+      });
+      return;
+    }
+    const data = parsed.data;
+    const bookId = `book_${crypto7.randomUUID().slice(0, 10)}`;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    let pages = [];
+    let sha256 = "";
+    let securityFlags = [];
+    if (data.pdfBase64) {
+      const bytes = Uint8Array.from(Buffer.from(data.pdfBase64, "base64"));
+      const inspected = validateAndInspectPdfBytes(bytes);
+      securityFlags = inspected.securityFlags;
+      if (!inspected.valid) {
+        res.status(400).json({
+          error: {
+            code: "UNSAFE_OR_INVALID_PDF",
+            message: inspected.reason ?? "Uploaded PDF failed safety validation.",
+            securityFlags
+          }
+        });
+        return;
+      }
+      sha256 = crypto7.createHash("sha256").update(bytes).digest("hex");
+      pages = inspected.extractedPages.map((ep) => ({
+        id: `${bookId}_v1_p${ep.pageNumber}`,
+        bookId,
+        version: 1,
+        pageNumber: ep.pageNumber,
+        chapter: "Uploaded PDF Content",
+        section: `Page ${ep.pageNumber}`,
+        text: sanitizeUntrustedDocumentText(ep.text).sanitized,
+        extractionMethod: "native_pdf_text",
+        extractionQuality: ep.extractionQuality,
+        ocrRequired: ep.ocrRequired,
+        ocrConfidence: ep.ocrConfidence,
+        ocrVerified: false,
+        needsAdminReview: ep.ocrRequired
+      }));
+    } else if (data.rawText?.trim()) {
+      sha256 = crypto7.createHash("sha256").update(data.rawText).digest("hex");
+      pages = parseTextDocumentToPages(bookId, 1, data.rawText, "markdown");
+    } else {
+      res.status(400).json({
+        error: { code: "MISSING_CONTENT", message: "Provide either an authorized PDF or text/Markdown content." }
+      });
+      return;
+    }
+    const duplicate = Array.from(libraryStore.books.values()).find((b) => b.sha256 === sha256);
+    if (duplicate) {
+      res.status(409).json({
+        error: {
+          code: "DUPLICATE_BOOK",
+          message: `This file matches existing book "${duplicate.title}" (${duplicate.id}).`
+        }
+      });
+      return;
+    }
+    const job = createIngestionJob(bookId, pages, 3);
+    const status = job.ocrQueuedPages.length > 0 ? "processing" : "ocr_review_pending";
+    const book = {
+      id: bookId,
+      title: data.title,
+      author: data.author,
+      publisher: data.publisher,
+      edition: data.edition,
+      publicationYear: data.publicationYear,
+      isbn: data.isbn,
+      language: data.language,
+      specialty: data.specialty,
+      departmentSlug: data.departmentSlug,
+      category: data.category,
+      description: data.description,
+      tags: data.tags,
+      sourceInfo: data.sourceInfo,
+      licenseStatus: data.licenseStatus,
+      permissionDetails: data.permissionDetails,
+      accessLevel: data.accessLevel,
+      status,
+      version: 1,
+      pageCount: pages.length,
+      sha256,
+      uploadedBy: admin.userId,
+      hasOriginalPdfBlob: Boolean(data.pdfBase64),
+      createdAt: now,
+      updatedAt: now
+    };
+    libraryStore.books.set(bookId, book);
+    libraryStore.pages.set(bookId, pages);
+    libraryStore.jobs.set(job.jobId, job);
+    libraryStore.reindexBook(bookId);
+    libraryStore.auditLogs.unshift({
+      id: `aud_${crypto7.randomUUID().slice(0, 10)}`,
+      actorId: admin.userId,
+      action: "library.book_uploaded",
+      bookId,
+      notes: `Uploaded "${book.title}" (${pages.length} page(s), ${job.ocrQueuedPages.length} queued for OCR).`,
+      createdAt: now
+    });
+    res.status(201).json({ book, job, securityFlags });
+  });
+  adminLibraryRouter.post("/books/:bookId/process-ocr", async (req, res) => {
+    const admin = await requireAdmin(req, res, ["owner", "platform_admin", "operations_admin"], true);
+    if (!admin) return;
+    const book = libraryStore.books.get(req.params.bookId);
+    if (!book) {
+      res.status(404).json({ error: { code: "BOOK_NOT_FOUND", message: "Book not found." } });
+      return;
+    }
+    const job = Array.from(libraryStore.jobs.values()).find((j) => j.bookId === book.id);
+    const pages = libraryStore.pages.get(book.id) ?? [];
+    if (!job) {
+      res.status(404).json({ error: { code: "JOB_NOT_FOUND", message: "No ingestion job for this book." } });
+      return;
+    }
+    const next = await processNextIngestionBatch(job, pages);
+    libraryStore.jobs.set(next.job.jobId, next.job);
+    libraryStore.pages.set(book.id, next.pages);
+    book.status = next.job.status === "completed" ? "ocr_review_pending" : "processing";
+    book.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    libraryStore.reindexBook(book.id);
+    res.json({ book, job: next.job, pages: next.pages });
+  });
+  adminLibraryRouter.patch("/books/:bookId/pages/:pageNumber", async (req, res) => {
+    const admin = await requireAdmin(req, res, ["owner", "platform_admin", "operations_admin", "clinical_reviewer"], true);
+    if (!admin) return;
+    const parsed = UpdatePageOcrBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "INVALID_PAGE_EDIT", message: "Invalid page update payload." } });
+      return;
+    }
+    const pages = libraryStore.pages.get(req.params.bookId);
+    const pageNum = Number(req.params.pageNumber);
+    const page = pages?.find((p) => p.pageNumber === pageNum);
+    if (!page) {
+      res.status(404).json({ error: { code: "PAGE_NOT_FOUND", message: "Book page not found." } });
+      return;
+    }
+    const { sanitized } = sanitizeUntrustedDocumentText(parsed.data.text);
+    page.text = sanitized;
+    if (parsed.data.chapter) page.chapter = parsed.data.chapter;
+    if (parsed.data.section) page.section = parsed.data.section;
+    page.ocrVerified = parsed.data.markVerified;
+    page.needsAdminReview = !parsed.data.markVerified;
+    if (parsed.data.markVerified) page.ocrConfidence = Math.max(page.ocrConfidence, 95);
+    const chunkCount = libraryStore.reindexBook(req.params.bookId);
+    res.json({ page, chunkCount });
+  });
+  adminLibraryRouter.post("/books/:bookId/review", async (req, res) => {
+    const admin = await requireAdmin(req, res, ["clinical_reviewer", "owner"], true);
+    if (!admin) return;
+    const book = libraryStore.books.get(req.params.bookId);
+    if (!book) {
+      res.status(404).json({ error: { code: "BOOK_NOT_FOUND", message: "Book not found." } });
+      return;
+    }
+    if (book.uploadedBy === admin.userId) {
+      res.status(403).json({
+        error: {
+          code: "SEPARATION_OF_DUTIES",
+          message: "An uploader cannot approve their own uploaded book. Independent review is required."
+        }
+      });
+      return;
+    }
+    const parsed = ReviewBookBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: "INVALID_REVIEW", message: "Review decision and notes required." } });
+      return;
+    }
+    book.status = parsed.data.decision === "approved" ? "published" : "rejected";
+    book.reviewedBy = admin.userId;
+    book.reviewedAt = (/* @__PURE__ */ new Date()).toISOString();
+    book.updatedAt = book.reviewedAt;
+    libraryStore.reindexBook(book.id);
+    libraryStore.auditLogs.unshift({
+      id: `aud_${crypto7.randomUUID().slice(0, 10)}`,
+      actorId: admin.userId,
+      action: `library.book_${parsed.data.decision}`,
+      bookId: book.id,
+      notes: parsed.data.notes,
+      createdAt: book.reviewedAt
+    });
+    res.json({ book });
+  });
+  adminLibraryRouter.delete("/books/:bookId", async (req, res) => {
+    const admin = await requireAdmin(req, res, ["owner", "platform_admin"], true);
+    if (!admin) return;
+    const deleted = libraryStore.deleteBookCascade(req.params.bookId);
+    if (!deleted) {
+      res.status(404).json({ error: { code: "BOOK_NOT_FOUND", message: "Book not found." } });
+      return;
+    }
+    libraryStore.auditLogs.unshift({
+      id: `aud_${crypto7.randomUUID().slice(0, 10)}`,
+      actorId: admin.userId,
+      action: "library.book_deleted",
+      bookId: req.params.bookId,
+      notes: "Removed book, pages, chunks, and ingestion jobs.",
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    res.json({ deleted: true, bookId: req.params.bookId });
+  });
+  return { libraryStore, libraryRouter, ragRouter, adminLibraryRouter };
+}
+
 // apps/api/src/router.ts
-var CreateCaseBodySchema = z4.object({
+var CreateCaseBodySchema = z5.object({
   caseType: CaseTypeSchema,
-  templateId: z4.string().trim().min(2).max(120).optional(),
-  title: z4.string().max(200).optional(),
-  caseRef: z4.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
-  facts: z4.record(z4.string(), CaseFactSchema).optional()
+  templateId: z5.string().trim().min(2).max(120).optional(),
+  title: z5.string().max(200).optional(),
+  caseRef: z5.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
+  facts: z5.record(z5.string(), CaseFactSchema).optional()
 }).strict();
-var PatchCaseBodySchema = z4.object({
-  expectedVersion: z4.number().int().min(1),
-  title: z4.string().max(200).optional(),
+var PatchCaseBodySchema = z5.object({
+  expectedVersion: z5.number().int().min(1),
+  title: z5.string().max(200).optional(),
   status: CaseStatusSchema.optional(),
-  acknowledgedMissingInfo: z4.boolean().optional(),
-  openedCaseSheet: z4.boolean().optional()
+  acknowledgedMissingInfo: z5.boolean().optional(),
+  openedCaseSheet: z5.boolean().optional()
 }).strict();
-var PatchProfileBodySchema = z4.object({
-  displayName: z4.string().min(1).max(120).optional(),
+var PatchProfileBodySchema = z5.object({
+  displayName: z5.string().min(1).max(120).optional(),
   academicRole: UserRoleSchema.optional()
 }).strict();
-var PutFactBodySchema = z4.object({
-  expectedVersion: z4.number().int().min(1).optional(),
+var PutFactBodySchema = z5.object({
+  expectedVersion: z5.number().int().min(1).optional(),
   factState: FactStateSchema,
   value: FactValueSchema,
-  detailNote: z4.string().max(500).optional(),
-  unit: z4.string().max(32).optional()
+  detailNote: z5.string().max(500).optional(),
+  unit: z5.string().max(32).optional()
 }).strict();
-var ComposeBodySchema = z4.object({
-  outputType: z4.enum(["case_sheet", "isbar", "viva_cue_card"]).default("case_sheet")
+var ComposeBodySchema = z5.object({
+  outputType: z5.enum(["case_sheet", "isbar", "viva_cue_card"]).default("case_sheet")
 }).strict();
-var SyncOperationItemSchema = z4.object({
-  idempotencyKey: z4.string().min(8).max(128),
-  caseId: z4.string().min(1).max(64),
-  baseVersion: z4.number().int().min(0),
-  operation: z4.enum([
+var SyncOperationItemSchema = z5.object({
+  idempotencyKey: z5.string().min(8).max(128),
+  caseId: z5.string().min(1).max(64),
+  baseVersion: z5.number().int().min(0),
+  operation: z5.enum([
     "create_case",
     "update_title",
     "upsert_fact",
@@ -11273,40 +12641,40 @@ var SyncOperationItemSchema = z4.object({
     "archive_case",
     "restore_case"
   ]),
-  payload: z4.object({
+  payload: z5.object({
     caseType: CaseTypeSchema.optional(),
-    templateId: z4.string().trim().min(2).max(120).optional(),
-    caseRef: z4.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
-    title: z4.string().max(200).optional(),
+    templateId: z5.string().trim().min(2).max(120).optional(),
+    caseRef: z5.string().regex(/^CQ-[A-Z0-9]{3,6}-[MSQ]$/).optional(),
+    title: z5.string().max(200).optional(),
     status: CaseStatusSchema.optional(),
-    fieldId: z4.string().min(1).max(100).optional(),
+    fieldId: z5.string().min(1).max(100).optional(),
     factState: FactStateSchema.optional(),
     value: FactValueSchema.optional(),
-    detailNote: z4.string().max(500).optional(),
-    unit: z4.string().max(32).optional(),
-    facts: z4.record(z4.string(), CaseFactSchema).optional()
+    detailNote: z5.string().max(500).optional(),
+    unit: z5.string().max(32).optional(),
+    facts: z5.record(z5.string(), CaseFactSchema).optional()
   }).strict()
 }).strict();
-var SyncBatchBodySchema = z4.object({
-  operations: z4.array(SyncOperationItemSchema).min(1).max(50)
+var SyncBatchBodySchema = z5.object({
+  operations: z5.array(SyncOperationItemSchema).min(1).max(50)
 }).strict();
-var DeleteAccountBodySchema = z4.object({
-  confirmPhrase: z4.literal("DELETE MY ACCOUNT")
+var DeleteAccountBodySchema = z5.object({
+  confirmPhrase: z5.literal("DELETE MY ACCOUNT")
 }).strict();
-var RegisterDeviceBodySchema = z4.object({
-  deviceId: z4.string().min(4).max(80),
-  deviceName: z4.string().min(1).max(120),
-  platform: z4.string().min(1).max(60),
-  browser: z4.string().min(1).max(60)
+var RegisterDeviceBodySchema = z5.object({
+  deviceId: z5.string().min(4).max(80),
+  deviceName: z5.string().min(1).max(120),
+  platform: z5.string().min(1).max(60),
+  browser: z5.string().min(1).max(60)
 }).strict();
-var CreateCloudBackupBodySchema = z4.object({
-  snapshots: z4.array(CaseVersionSnapshotSchema).max(500).optional(),
-  deletedCases: z4.array(LocalDeletedCaseSchema).max(200).optional()
+var CreateCloudBackupBodySchema = z5.object({
+  snapshots: z5.array(CaseVersionSnapshotSchema).max(500).optional(),
+  deletedCases: z5.array(LocalDeletedCaseSchema).max(200).optional()
 }).strict();
-var PaymentWebhookBodySchema = z4.object({
-  eventId: z4.string().min(6).max(120),
-  provider: z4.string().min(2).max(40),
-  eventType: z4.enum([
+var PaymentWebhookBodySchema = z5.object({
+  eventId: z5.string().min(6).max(120),
+  provider: z5.string().min(2).max(40),
+  eventType: z5.enum([
     "payment.captured",
     "subscription.activated",
     "subscription.upgraded",
@@ -11317,43 +12685,43 @@ var PaymentWebhookBodySchema = z4.object({
     "subscription.downgraded",
     "refund.processed"
   ]),
-  userId: z4.string().min(3).max(80),
-  targetPlan: z4.enum(["free", "starter", "plus", "pro"]).optional(),
-  amountInr: z4.number().int().min(0).optional(),
-  taxInrPaise: z4.number().int().min(0).optional(),
-  daysSincePayment: z4.number().int().min(0).max(365).optional(),
-  refundAmountInr: z4.number().int().min(0).optional()
+  userId: z5.string().min(3).max(80),
+  targetPlan: z5.enum(["free", "starter", "plus", "pro"]).optional(),
+  amountInr: z5.number().int().min(0).optional(),
+  taxInrPaise: z5.number().int().min(0).optional(),
+  daysSincePayment: z5.number().int().min(0).max(365).optional(),
+  refundAmountInr: z5.number().int().min(0).optional()
 }).strict();
-var CouponValidateBodySchema = z4.object({
-  code: z4.string().trim().min(2).max(32),
+var CouponValidateBodySchema = z5.object({
+  code: z5.string().trim().min(2).max(32),
   planTier: PlanTierSchema,
   interval: BillingIntervalSchema
 }).strict();
-var CheckoutOrderBodySchema = z4.object({
+var CheckoutOrderBodySchema = z5.object({
   planTier: PlanTierSchema,
   interval: BillingIntervalSchema,
-  couponCode: z4.string().trim().max(32).optional(),
-  useWalletCredit: z4.boolean().optional(),
-  cloudConsentGranted: z4.boolean()
+  couponCode: z5.string().trim().max(32).optional(),
+  useWalletCredit: z5.boolean().optional(),
+  cloudConsentGranted: z5.boolean()
 }).strict();
-var CheckoutSandboxConfirmBodySchema = z4.object({
-  orderId: z4.string().min(6).max(80),
-  simulateDaysElapsed: z4.number().int().min(0).max(60).optional()
+var CheckoutSandboxConfirmBodySchema = z5.object({
+  orderId: z5.string().min(6).max(80),
+  simulateDaysElapsed: z5.number().int().min(0).max(60).optional()
 }).strict();
-var GrowthClickBodySchema = z4.object({
-  code: z4.string().trim().min(3).max(32),
-  campaignSlug: z4.string().trim().max(64).optional().nullable()
+var GrowthClickBodySchema = z5.object({
+  code: z5.string().trim().min(3).max(32),
+  campaignSlug: z5.string().trim().max(64).optional().nullable()
 }).strict();
-var ClaimReferralBodySchema = z4.object({
-  code: z4.string().trim().min(3).max(32),
-  campaignSlug: z4.string().trim().max(64).optional().nullable(),
-  emailVerified: z4.boolean().optional(),
-  onboardingActivated: z4.boolean().optional()
+var ClaimReferralBodySchema = z5.object({
+  code: z5.string().trim().min(3).max(32),
+  campaignSlug: z5.string().trim().max(64).optional().nullable(),
+  emailVerified: z5.boolean().optional(),
+  onboardingActivated: z5.boolean().optional()
 }).strict();
-var AffiliateApplyBodySchema = z4.object({
-  displayName: z4.string().trim().min(2).max(100),
-  channelName: z4.string().trim().min(2).max(120),
-  channelType: z4.enum([
+var AffiliateApplyBodySchema = z5.object({
+  displayName: z5.string().trim().min(2).max(100),
+  channelName: z5.string().trim().min(2).max(120),
+  channelType: z5.enum([
     "youtube",
     "instagram",
     "telegram_discord",
@@ -11362,31 +12730,31 @@ var AffiliateApplyBodySchema = z4.object({
     "student_org",
     "education_partner"
   ]),
-  channelUrl: z4.string().trim().max(240),
-  tier: z4.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
-  requestedCouponCode: z4.string().trim().max(16).optional(),
-  disclosureAccepted: z4.boolean()
+  channelUrl: z5.string().trim().max(240),
+  tier: z5.enum(["campus_ambassador", "standard_affiliate", "approved_creator_partner", "institutional_partner"]).optional(),
+  requestedCouponCode: z5.string().trim().max(16).optional(),
+  disclosureAccepted: z5.boolean()
 }).strict();
-var AmbassadorApplyBodySchema = z4.object({
-  applicantName: z4.string().trim().min(2).max(100),
-  medicalCollege: z4.string().trim().min(3).max(160),
-  cityState: z4.string().trim().min(2).max(100),
-  academicCohort: z4.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
-  complianceConfirmed: z4.boolean()
+var AmbassadorApplyBodySchema = z5.object({
+  applicantName: z5.string().trim().min(2).max(100),
+  medicalCollege: z5.string().trim().min(3).max(160),
+  cityState: z5.string().trim().min(2).max(100),
+  academicCohort: z5.enum(["mbbs_year_1_2", "mbbs_year_3_final", "intern_crri", "pg_student", "club_lead"]),
+  complianceConfirmed: z5.boolean()
 }).strict();
-var GrowthDisputeBodySchema = z4.object({
-  category: z4.enum(["missing_referral", "pending_wallet_credit", "commission_query", "ambassador_certificate"]),
-  summary: z4.string().trim().min(10).max(500)
+var GrowthDisputeBodySchema = z5.object({
+  category: z5.enum(["missing_referral", "pending_wallet_credit", "commission_query", "ambassador_certificate"]),
+  summary: z5.string().trim().min(10).max(500)
 }).strict();
-var SubscriptionCancelBodySchema = z4.object({
-  mode: z4.enum(["at_period_end", "immediate_downgrade"]).default("at_period_end")
+var SubscriptionCancelBodySchema = z5.object({
+  mode: z5.enum(["at_period_end", "immediate_downgrade"]).default("at_period_end")
 }).strict();
-var SubscriptionChangePlanBodySchema = z4.object({
-  targetPlan: z4.enum(["free", "starter", "plus", "pro"]),
+var SubscriptionChangePlanBodySchema = z5.object({
+  targetPlan: z5.enum(["free", "starter", "plus", "pro"]),
   interval: BillingIntervalSchema.default("monthly")
 }).strict();
 function hashUserId(userId) {
-  return crypto7.createHash("sha256").update(userId).digest("hex").slice(0, 12);
+  return crypto8.createHash("sha256").update(userId).digest("hex").slice(0, 12);
 }
 function resolveTemplateForType(caseType, templateId) {
   if (templateId) {
@@ -11432,7 +12800,7 @@ var InMemoryCaseContractStore = class {
   }
   recordAudit(ownerId, action, resourceType, resourceId) {
     this.auditEvents.push({
-      id: `aud_${crypto7.randomUUID().slice(0, 10)}`,
+      id: `aud_${crypto8.randomUUID().slice(0, 10)}`,
       ownerId,
       action,
       resourceType,
@@ -11475,10 +12843,10 @@ function createCaseQuillApiApp(options) {
   const releaseVersion = options.releaseVersion ?? "0.1.0-local";
   const isMaintenance = options.maintenanceMode ?? (() => false);
   const rateBuckets = /* @__PURE__ */ new Map();
-  const app2 = express2();
+  const app2 = express3();
   app2.disable("x-powered-by");
   app2.use(
-    express2.json({
+    express3.json({
       limit: "256kb",
       verify: (req, _res, buf) => {
         req.rawBody = buf.toString("utf8");
@@ -11517,9 +12885,9 @@ function createCaseQuillApiApp(options) {
       aiGate: "GATE_0_DISABLED"
     });
   });
-  const router = express2.Router();
+  const router = express3.Router();
   router.use((req, res, next) => {
-    const requestId = `req_${crypto7.randomUUID().slice(0, 12)}`;
+    const requestId = `req_${crypto8.randomUUID().slice(0, 12)}`;
     res.locals.requestId = requestId;
     res.setHeader("X-Request-Id", requestId);
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -11556,10 +12924,19 @@ function createCaseQuillApiApp(options) {
     next();
   });
   router.get("/status", (_req, res) => {
+    const supabaseConfigured2 = Boolean(options.supabaseConfigured);
+    const aiConfigured = Boolean(options.aiConfigured);
     res.json({
       status: isMaintenance() ? "maintenance" : "operational",
       environment,
       releaseVersion,
+      operationMode: supabaseConfigured2 ? "supabase_connected" : "local_first",
+      readiness: {
+        localFirst: true,
+        supabaseConfigured: supabaseConfigured2,
+        aiConfigured,
+        modeCLocked: true
+      },
       aiPolicy: {
         enabled: false,
         gate: "GATE_0_DISABLED"
@@ -11618,15 +12995,15 @@ function createCaseQuillApiApp(options) {
   ]);
   const TELEMETRY_FORBIDDEN_KEY_RX = /^(notes?|facts?|case_?id|case_?ref|patient.*|name|email|phone|mobile|uhid|mrn|aadhaar|token|jwt|auth.*|password|secret|diagnosis|complaint.*|text|body|content|lat|lng|latitude|longitude|ip.*|user_?id)$/i;
   const TELEMETRY_PII_VALUE_RX = /(\bCQ-[A-Z0-9]{2,8}-[A-Z0-9]\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+91[\s-]?)?[6-9]\d{9}\b|\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b|\b(?:UHID|MRN|IPD|OPD)[\s:#-]*[A-Z0-9-]{4,}\b)/i;
-  const TelemetryIngestSchema = z4.object({
-    event: z4.string().min(2).max(60),
-    surface: z4.enum(["site", "docs", "clinical", "states"]),
-    consentGranted: z4.literal(true),
-    browserName: z4.string().min(1).max(40).default("Unknown"),
-    osName: z4.string().min(1).max(40).default("Unknown"),
-    deviceCategory: z4.enum(["mobile", "tablet", "desktop"]).default("desktop"),
-    resolutionBucket: z4.string().max(40).optional(),
-    props: z4.record(z4.string(), z4.union([z4.string().max(120), z4.number().finite(), z4.boolean()])).optional()
+  const TelemetryIngestSchema = z5.object({
+    event: z5.string().min(2).max(60),
+    surface: z5.enum(["site", "docs", "clinical", "states"]),
+    consentGranted: z5.literal(true),
+    browserName: z5.string().min(1).max(40).default("Unknown"),
+    osName: z5.string().min(1).max(40).default("Unknown"),
+    deviceCategory: z5.enum(["mobile", "tablet", "desktop"]).default("desktop"),
+    resolutionBucket: z5.string().max(40).optional(),
+    props: z5.record(z5.string(), z5.union([z5.string().max(120), z5.number().finite(), z5.boolean()])).optional()
   }).strict();
   const telemetryRingBuffer = [];
   router.post("/telemetry", (req, res) => {
@@ -12198,8 +13575,8 @@ function createCaseQuillApiApp(options) {
       return;
     }
     const dispute = {
-      disputeId: `dsp_${crypto7.randomUUID().slice(0, 10)}`,
-      userIdHash: `usr_${crypto7.createHash("sha256").update(principal.userId).digest("hex").slice(0, 10)}`,
+      disputeId: `dsp_${crypto8.randomUUID().slice(0, 10)}`,
+      userIdHash: `usr_${crypto8.createHash("sha256").update(principal.userId).digest("hex").slice(0, 10)}`,
       category: parsed.data.category,
       summary: parsed.data.summary,
       status: "open",
@@ -12516,7 +13893,7 @@ function createCaseQuillApiApp(options) {
     );
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const record = {
-      id: `case_${crypto7.randomUUID().slice(0, 12)}`,
+      id: `case_${crypto8.randomUUID().slice(0, 12)}`,
       ownerId: principal.userId,
       caseRef: parsed.data.caseRef ?? generateCaseRef(parsed.data.caseType, existingRefs),
       templateId: template.templateId,
@@ -12591,7 +13968,7 @@ function createCaseQuillApiApp(options) {
       );
       const copy = {
         ...record,
-        id: `case_${crypto7.randomUUID().slice(0, 12)}`,
+        id: `case_${crypto8.randomUUID().slice(0, 12)}`,
         caseRef: generateCaseRef(record.caseType, existingRefs),
         title: (parsed.data.title ?? record.title ? `${parsed.data.title ?? record.title} (Conflict Copy)` : `${record.caseRef} (Conflict Copy)`).slice(0, 200),
         status: parsed.data.status ?? record.status,
@@ -12707,7 +14084,7 @@ function createCaseQuillApiApp(options) {
       );
       const conflictCopy = {
         ...record,
-        id: `case_${crypto7.randomUUID().slice(0, 12)}`,
+        id: `case_${crypto8.randomUUID().slice(0, 12)}`,
         caseRef: generateCaseRef(record.caseType, existingRefs),
         title: `${record.title || record.caseRef} (Conflict Copy)`.slice(0, 200),
         facts: { ...record.facts, [fieldDef.id]: nextFact },
@@ -12750,7 +14127,7 @@ function createCaseQuillApiApp(options) {
       (r) => r.caseId === record.id && r.fieldId === fieldDef.id
     ).length;
     store.revisions.push({
-      id: `rev_${crypto7.randomUUID().slice(0, 10)}`,
+      id: `rev_${crypto8.randomUUID().slice(0, 10)}`,
       caseId: record.id,
       ownerId: principal.userId,
       fieldId: fieldDef.id,
@@ -12949,7 +14326,7 @@ function createCaseQuillApiApp(options) {
         }
         const conflictCopy = {
           ...record,
-          id: `case_${crypto7.randomUUID().slice(0, 12)}`,
+          id: `case_${crypto8.randomUUID().slice(0, 12)}`,
           caseRef: generateCaseRef(record.caseType, existingRefs),
           title: `${op.payload.title || record.title || record.caseRef} (Conflict Copy)`.slice(
             0,
@@ -13080,18 +14457,18 @@ function createCaseQuillApiApp(options) {
       message: "Account deletion request recorded."
     });
   });
-  const SaveByokBodySchema = z4.object({
-    providerId: z4.string().trim().min(2).max(64),
-    apiKey: z4.string().trim().min(10).max(512),
-    selectedModel: z4.string().trim().min(2).max(120),
-    customBaseUrl: z4.string().trim().max(240).nullable().optional()
+  const SaveByokBodySchema = z5.object({
+    providerId: z5.string().trim().min(2).max(64),
+    apiKey: z5.string().trim().min(10).max(512),
+    selectedModel: z5.string().trim().min(2).max(120),
+    customBaseUrl: z5.string().trim().max(240).nullable().optional()
   }).strict();
-  const SyntheticGenerateBodySchema = z4.object({
-    providerId: z4.string().trim().min(2).max(64).optional(),
-    scope: z4.enum(["synthetic_study_preview", "template_formatting_preview", "onboarding_help_preview"]),
-    prompt: z4.string().trim().min(3).max(1500),
-    containsClinicalPatientData: z4.literal(false),
-    allowFallback: z4.boolean().optional()
+  const SyntheticGenerateBodySchema = z5.object({
+    providerId: z5.string().trim().min(2).max(64).optional(),
+    scope: z5.enum(["synthetic_study_preview", "template_formatting_preview", "onboarding_help_preview"]),
+    prompt: z5.string().trim().min(3).max(1500),
+    containsClinicalPatientData: z5.literal(false),
+    allowFallback: z5.boolean().optional()
   }).strict();
   router.get("/ai/providers", (_req, res) => {
     res.json({
@@ -13273,10 +14650,17 @@ function createCaseQuillApiApp(options) {
     }
     res.json({ result });
   });
+  const { libraryStore, libraryRouter, ragRouter, adminLibraryRouter } = createLibraryRouters({
+    verifyToken: options.verifyToken,
+    verifyAdminToken: options.verifyAdminToken
+  });
+  app2.use("/api/v1/admin/library", adminLibraryRouter);
+  app2.use("/api/v1/library", libraryRouter);
+  app2.use("/api/v1/rag", ragRouter);
   app2.use("/api/v1/admin", adminRouter);
   app2.use("/api/v1", router);
   app2.use("/api", (_req, res) => {
-    const requestId = res.locals.requestId ?? `req_${crypto7.randomUUID().slice(0, 12)}`;
+    const requestId = res.locals.requestId ?? `req_${crypto8.randomUUID().slice(0, 12)}`;
     res.setHeader("Cache-Control", "no-store, private");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.status(404).json({
@@ -13289,7 +14673,7 @@ function createCaseQuillApiApp(options) {
   });
   app2.use(
     (err, _req, res, _next) => {
-      const requestId = res.locals.requestId ?? `req_${crypto7.randomUUID().slice(0, 12)}`;
+      const requestId = res.locals.requestId ?? `req_${crypto8.randomUUID().slice(0, 12)}`;
       if (err?.type === "entity.too.large" || err?.status === 413) {
         res.locals.errorCode = "CASE_VALIDATION_FAILED";
         res.status(413).json({
@@ -13322,7 +14706,7 @@ function createCaseQuillApiApp(options) {
       });
     }
   );
-  return { app: app2, router, store, adminStore, entitlementStore, billingStore, growthStore, aiGateway };
+  return { app: app2, router, store, adminStore, entitlementStore, billingStore, growthStore, aiGateway, libraryStore };
 }
 
 // apps/api/src/supabase-adapter.ts
@@ -13368,7 +14752,7 @@ async function checkSupabaseReadiness(config) {
 }
 
 // server/clinical-ai-service.ts
-import express3 from "express";
+import express4 from "express";
 import { GoogleGenAI } from "@google/genai";
 var CLINICAL_MODEL = "gemini-helium";
 var cachedClient = null;
@@ -13480,6 +14864,15 @@ var FINAL_REPORT_JSON_SCHEMA = {
       type: "string",
       enum: ["Provisional \u2014 History-Based Clinical Impression"]
     },
+    icd11Hint: {
+      type: "string",
+      description: 'Brief educational WHO ICD-11 syndromic code/category hint (e.g. "GB51 \u2014 Acute pyelonephritis (reference hint)"). Never claim confirmed coding.'
+    },
+    triageDisposition: {
+      type: "string",
+      enum: ["routine_opd", "same_day_urgent", "emergency_casualty"]
+    },
+    triageRationale: { type: "string" },
     urgentSafetyBanner: {
       type: ["object", "null"],
       properties: {
@@ -13491,6 +14884,61 @@ var FINAL_REPORT_JSON_SCHEMA = {
     },
     hopi: { type: "string" },
     caseSummary: { type: "string" },
+    summaryParagraphs: {
+      type: "object",
+      properties: {
+        wardPresentation: { type: "string" },
+        opdCrisp: { type: "string" },
+        isbarHandover: { type: "string" },
+        dischargeReferral: { type: "string" },
+        patientFriendly: { type: "string" }
+      },
+      required: [
+        "wardPresentation",
+        "opdCrisp",
+        "isbarHandover",
+        "dischargeReferral",
+        "patientFriendly"
+      ]
+    },
+    differentialMatrix: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          diagnosis: { type: "string" },
+          likelihood: { type: "string", enum: ["high", "moderate", "low"] },
+          supportingClues: { type: "array", items: { type: "string" } },
+          againstClues: { type: "array", items: { type: "string" } },
+          keyNextDifferentiator: { type: "string" }
+        },
+        required: [
+          "diagnosis",
+          "likelihood",
+          "supportingClues",
+          "againstClues",
+          "keyNextDifferentiator"
+        ]
+      }
+    },
+    diagnosticCriteriaCheck: {
+      type: "object",
+      properties: {
+        frameworkName: { type: "string" },
+        historyCriteriaMet: { type: "array", items: { type: "string" } },
+        pendingExamOrLabCriteria: { type: "array", items: { type: "string" } }
+      },
+      required: ["frameworkName", "historyCriteriaMet", "pendingExamOrLabCriteria"]
+    },
+    managementPrinciples: {
+      type: "object",
+      properties: {
+        initialPriorities: { type: "array", items: { type: "string" } },
+        counsellingPoints: { type: "array", items: { type: "string" } },
+        redFlagReturnPrecautions: { type: "array", items: { type: "string" } }
+      },
+      required: ["initialPriorities", "counsellingPoints", "redFlagReturnPrecautions"]
+    },
     clinicalReasoning: {
       type: "object",
       properties: {
@@ -13585,9 +15033,16 @@ var FINAL_REPORT_JSON_SCHEMA = {
   required: [
     "singleLineDiagnosis",
     "diagnosisBasisLabel",
+    "icd11Hint",
+    "triageDisposition",
+    "triageRationale",
     "urgentSafetyBanner",
     "hopi",
     "caseSummary",
+    "summaryParagraphs",
+    "differentialMatrix",
+    "diagnosticCriteriaCheck",
+    "managementPrinciples",
     "clinicalReasoning",
     "investigations",
     "vivaQuestions"
@@ -13690,10 +15145,20 @@ function buildFinalReportSystemInstruction(dept) {
     '4. diagnosisBasisLabel MUST be exactly "Provisional \u2014 History-Based Clinical Impression".',
     "5. hopi: Polished, chronological, professional clinical English ready for an MBBS case presentation. Organise onset -> progression -> associated positive findings -> pertinent negatives -> aggravating/relieving factors -> prior episodes & relevant risk factors.",
     "6. caseSummary: ONE simple, comprehensive paragraph that a medical student can read aloud confidently to a professor during clinical postings.",
-    "7. clinicalReasoning: Focused explanation (not a long textbook chapter) explaining why the leading diagnosis fits, 2\u20134 relevant alternatives considered and why each is less likely based on history, positive risk factors, specific complications to consider (e.g., if diabetic + recurrent UTI + flank pain + fever -> flag complicated pyelonephritis, renal/perinephric abscess, and emphysematous pyelonephritis risk to investigate \u2014 NEVER claim confirmed from history alone), and confirmationNote reminding that exam + investigations are required.",
-    "8. investigations: Tailored ONLY to the suspected diagnosis (not a generic bundle). Split into essentialInitial and conditionalAdvanced. For each item specify name, whyIndicated in THIS patient, and identifiesOrExcludes. NEVER require entering results.",
-    "9. vivaQuestions: Generate 10 to 12 high-yield, case-specific viva questions (never random textbook trivia) covering Diagnosis, Differentials, Anatomy, Pathophysiology, Aetiology & Risk Factors, Complications, Investigations, Management Principles, and Examiner Follow-Up. Keep answers concise, academically accurate, and add a short examinerTip.",
-    "10. Never prescribe exact patient-specific drug doses or claim automated certainty. Discuss management principles educationally only."
+    "7. summaryParagraphs: Provide ALL 5 genuinely distinct, ready-to-use PARAGRAPH formats (each as a flowing, cohesive paragraph with zero bullet lists):",
+    "   - wardPresentation: Formal MBBS professor morning-rounds presentation paragraph.",
+    "   - opdCrisp: Tight 3\u20134 sentence OPD/bedside quick-reference paragraph.",
+    "   - isbarHandover: Cohesive Identify-Situation-Background-Assessment-Recommendation handover paragraph.",
+    "   - dischargeReferral: Formal inter-department/referral narrative with impression, pending tests, and precautions.",
+    "   - patientFriendly: Empathetic, jargon-free plain-language paragraph explaining likely cause and when to seek urgent care.",
+    "8. differentialMatrix: 3\u20134 ranked diagnoses (highest first) with likelihood (high/moderate/low), supportingClues, againstClues (history only \u2014 never fabricate negatives!), and keyNextDifferentiator.",
+    "9. diagnosticCriteriaCheck: Apply ONE relevant evidence-based clinical framework (e.g., Modified Alvarado, Wells, CURB-65 conceptually, PALM-COEIN, SNOOP10, Centor, Ottawa, IMNCI, SAMPLE, DSM-5 core domains). Clearly separate historyCriteriaMet from pendingExamOrLabCriteria (never fabricate exam/lab results!).",
+    "10. managementPrinciples: Educational bedside priorities, patient counselling points, and concrete redFlagReturnPrecautions. NEVER prescribe exact patient-specific drug doses.",
+    "11. icd11Hint & triageDisposition: Give a brief educational WHO ICD-11 syndromic reference hint and pick triageDisposition (routine_opd, same_day_urgent, or emergency_casualty) with a 1-sentence triageRationale.",
+    "12. clinicalReasoning: Focused explanation tying the leading diagnosis together, 2\u20134 alternatives considered, positive risk factors, complications to consider, unelicitedImportantHistory, and confirmationNote.",
+    "13. investigations: Tailored ONLY to the suspected diagnosis, split into essentialInitial and conditionalAdvanced. For each item specify name, whyIndicated in THIS patient, and identifiesOrExcludes.",
+    "14. vivaQuestions: Generate 8 to 12 high-yield, case-specific viva questions covering Diagnosis, Differentials, Anatomy, Pathophysiology, Aetiology & Risk Factors, Complications, Diagnostic Criteria, Investigations, Management Principles, and Examiner Follow-Up with concise accurate answers and examinerTip.",
+    "15. If zero follow-up Q&A turns are provided (instant intake-based report), rely strictly on the presenting complaints and department-specific intake fields, and explicitly record key unasked follow-up points inside unelicitedImportantHistory."
   ].join("\n");
 }
 function stripJsonFences(raw) {
@@ -13704,8 +15169,18 @@ function stripJsonFences(raw) {
 async function callGeminiWithRetry(ai, params, retries = 1) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    let timer;
     try {
-      const interaction = await ai.interactions.create(params);
+      const timeoutPromise = new Promise((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("AI request timeout exceeded (24s).")),
+          24e3
+        );
+      });
+      const interaction = await Promise.race([
+        ai.interactions.create(params),
+        timeoutPromise
+      ]);
       const rawText = interaction.output_text;
       if (!rawText || !rawText.trim()) {
         throw new Error("Model returned an empty response.");
@@ -13720,6 +15195,8 @@ async function callGeminiWithRetry(ai, params, retries = 1) {
         break;
       }
       await new Promise((r) => setTimeout(r, 600 * Math.pow(2, attempt)));
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   throw lastErr;
@@ -13751,7 +15228,7 @@ function sendGeminiError(res, err) {
   });
 }
 function createClinicalAiRouter() {
-  const router = express3.Router();
+  const router = express4.Router();
   router.get("/status", (_req, res) => {
     res.json({
       configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
@@ -13873,9 +15350,10 @@ Complications flagged: ${parsed.data.clinicalState.complicationsToScreen.join(",
 Remaining unelicited gaps: ${parsed.data.clinicalState.remainingCriticalGaps.join(", ") || "None"}` : "";
     const promptInput = [
       formatHistoryContext(dept, intake, turns, parsed.data.newSymptomsAdded),
+      turns.length === 0 ? "\nNOTE: The student requested an Instant Diagnosis Report directly from the department-specific intake form before adaptive questioning. Do not invent missing answers; highlight key unasked history in unelicitedImportantHistory." : "",
       priorImpression,
       "",
-      "Generate the complete 6-section MBBS-ready clinical case report as strict JSON."
+      "Generate the complete enriched clinical diagnosis report including ICD-11 hint, triage disposition, 5 paragraph summary styles, differential matrix, diagnostic criteria check, educational management principles, prioritised investigations, and examiner viva Q&As as strict JSON."
     ].join("\n");
     try {
       const rawJson = await callGeminiWithRetry(ai, {
@@ -13920,7 +15398,7 @@ Remaining unelicited gaps: ${parsed.data.clinicalState.remainingCriticalGaps.joi
 }
 
 // api/_vercel-entry.ts
-import express4 from "express";
+import express5 from "express";
 function resolveEnvironment() {
   const explicit = process.env.CASEQUILL_ENV?.trim().toLowerCase();
   if (explicit === "production") return "production";
@@ -13959,13 +15437,22 @@ var { app: coreApp } = createCaseQuillApiApp({
   releaseVersion: process.env.CASEQUILL_RELEASE_VERSION ?? "0.2.0-vercel",
   maintenanceMode: () => process.env.CASEQUILL_MAINTENANCE_MODE === "true",
   checkDatabaseReady: supabaseConfigured ? () => checkSupabaseReadiness({ url: supabaseUrl, anonKey: supabaseAnonKey }) : async () => false,
+  supabaseConfigured,
+  aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
   onLog: (entry) => {
     console.log(JSON.stringify(entry));
   }
 });
-var app = express4();
+var app = express5();
 app.disable("x-powered-by");
-app.use(express4.json({ limit: "512kb" }));
+app.use(
+  express5.json({
+    limit: "512kb",
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString("utf8");
+    }
+  })
+);
 app.use("/api/clinical", createClinicalAiRouter());
 app.use(coreApp);
 var caseQuillVercelApp = app;
