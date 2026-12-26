@@ -397,27 +397,29 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
         {/* Drawer Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#DFE7E7]/80 dark:border-[#263B46]/80 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E6F3F1] to-[#E2F5FA] dark:from-[#084E4A] dark:to-[#0E394F] text-[#0F6B66] dark:text-[#5EEAD4] border border-[#0EA5A0]/25 dark:border-[#2DD4BF]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_-4px_rgba(14,165,160,0.4)]">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E6F3F1] to-[#E2F5FA] dark:from-[#084E4A] dark:to-[#0E394F] text-[#0F6B66] dark:text-[#5EEAD4] border border-[#0EA5A0]/25 dark:border-[#2DD4BF]/30 flex items-center justify-center shrink-0">
               <Bell className="w-4.5 h-4.5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
-                  Notification Centre
+                  Notifications
                 </h2>
-                <span
-                  data-testid="inbox-unread-badge"
-                  className="px-2 py-0.5 rounded-full cq-tab-active cq-badge-glow font-mono-code tabular-nums text-[11px] font-bold"
-                >
-                  {unreadCount}
-                </span>
+                {unreadCount > 0 && (
+                  <span
+                    data-testid="inbox-unread-badge"
+                    className="px-2 py-0.5 rounded-full cq-tab-active font-mono-code tabular-nums text-[11px] font-bold"
+                  >
+                    {unreadCount}
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE] truncate">
                 {doNotDisturb
-                  ? 'Do Not Disturb active — sounds & popups paused'
+                  ? 'Do Not Disturb is on'
                   : inQuietHours
-                    ? 'Quiet Hours active — non-urgent sounds silenced'
-                    : 'Privacy-safe updates · Zero clinical text'}
+                    ? 'Quiet hours active'
+                    : 'Important updates only · No clinical text'}
               </p>
             </div>
           </div>
@@ -426,50 +428,52 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="Close Notification Centre"
+            aria-label="Close Notifications"
             data-testid="inbox-close-btn"
-            className="min-h-[40px] min-w-[40px] rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] inline-flex items-center justify-center cursor-pointer"
+            className="min-h-[38px] min-w-[38px] rounded-xl border border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Quick Toolbar: Search + Category Dropdown + DND */}
-        <div className="px-4 sm:px-5 py-3 border-b border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] space-y-2.5 shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[160px]">
-              <Search
-                className="w-3.5 h-3.5 text-[#526571] dark:text-[#A3B4BE] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter notifications..."
-                aria-label="Filter notifications by keyword"
-                data-testid="inbox-search-input"
-                className="w-full min-h-[38px] pl-8 pr-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs text-[#172B36] dark:text-[#E2ECEF] focus:outline-none focus:border-[#0F6B66]"
+        {/* Minimal Toolbar */}
+        <div className="px-4 sm:px-5 py-2.5 border-b border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] space-y-2 shrink-0">
+          {items.length > 5 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[150px]">
+                <Search
+                  className="w-3.5 h-3.5 text-[#526571] dark:text-[#A3B4BE] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search alerts..."
+                  aria-label="Filter notifications by keyword"
+                  data-testid="inbox-search-input"
+                  className="w-full min-h-[36px] pl-8 pr-3 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs text-[#172B36] dark:text-[#E2ECEF] focus:outline-none focus:border-[#0F6B66]"
+                />
+              </div>
+
+              <SelectDropdown<'all' | 'unread' | NotificationCategory>
+                testId="inbox-category-filter"
+                ariaLabel="Filter notifications by category"
+                size="sm"
+                minWidthClass="min-w-[150px]"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                options={[
+                  { value: 'all', label: `All (${items.length})` },
+                  { value: 'unread', label: `Unread (${unreadCount})` },
+                  ...Object.values(NOTIFICATION_CATEGORY_META).map((m) => ({
+                    value: m.category,
+                    label: m.label,
+                  })),
+                ]}
               />
             </div>
-
-            <SelectDropdown<'all' | 'unread' | NotificationCategory>
-              testId="inbox-category-filter"
-              ariaLabel="Filter notifications by category"
-              size="sm"
-              minWidthClass="min-w-[165px]"
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              options={[
-                { value: 'all', label: `All (${items.length})` },
-                { value: 'unread', label: `Unread (${unreadCount})` },
-                ...Object.values(NOTIFICATION_CATEGORY_META).map((m) => ({
-                  value: m.category,
-                  label: m.label,
-                })),
-              ]}
-            />
-          </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -478,7 +482,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                 onClick={onToggleDnd}
                 aria-pressed={doNotDisturb}
                 data-testid="inbox-dnd-toggle"
-                className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   doNotDisturb
                     ? 'bg-[#FFF4DF] dark:bg-[#4D2E04] border-[#C98A2B]/40 text-[#7A4B06] dark:text-[#FDE68A]'
                     : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE]'
@@ -489,54 +493,60 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                 ) : (
                   <MoonStar className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>{doNotDisturb ? 'DND On' : 'DND Off'}</span>
+                <span>{doNotDisturb ? 'DND On' : 'Mute alerts'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={onMarkAllRead}
-                disabled={unreadCount === 0}
-                data-testid="inbox-mark-all-read"
-                className="min-h-[34px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#172B36] dark:text-[#E2ECEF] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Mark all read</span>
-              </button>
+              {items.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onMarkAllRead}
+                    disabled={unreadCount === 0}
+                    data-testid="inbox-mark-all-read"
+                    className="min-h-[32px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#172B36] dark:text-[#E2ECEF] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Mark read</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={onClearRead}
-                disabled={!items.some((i) => i.read)}
-                data-testid="inbox-clear-read"
-                className="min-h-[34px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Clear read</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={onClearRead}
+                    disabled={!items.some((i) => i.read)}
+                    data-testid="inbox-clear-read"
+                    className="min-h-[32px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#526571] dark:text-[#A3B4BE] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Clear read</span>
+                  </button>
+                </>
+              )}
             </div>
 
             <button
               type="button"
               onClick={onOpenSettings}
               data-testid="inbox-open-settings-btn"
-              className="min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]/50 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:bg-[#E6F3F1] dark:hover:bg-[#084E4A]/50 inline-flex items-center gap-1 cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Preferences</span>
+              <span>Settings</span>
             </button>
           </div>
         </div>
 
         {/* Inbox Feed */}
-        <div className="cq-scroller-glass flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+        <div className="cq-scroller-glass flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {filteredItems.length === 0 ? (
-            <div className="rounded-2xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-6 text-center space-y-2">
-              <Bell className="w-7 h-7 text-[#0F6B66] dark:text-[#72C8C0] mx-auto" aria-hidden="true" />
+            <div className="rounded-2xl border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] p-7 text-center space-y-2">
+              <Bell className="w-6 h-6 text-[#0F6B66] dark:text-[#72C8C0] mx-auto opacity-80" aria-hidden="true" />
               <p className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                No notifications match this filter
+                {items.length === 0 ? 'All caught up' : 'No matching alerts'}
               </p>
-              <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Privacy-safe sync updates, security notices, and study reminders appear here when generated.
+              <p className="text-xs text-[#526571] dark:text-[#A3B4BE] max-w-xs mx-auto leading-relaxed">
+                {items.length === 0
+                  ? 'Only important updates — sync issues, security notices, and backup confirmations — appear here.'
+                  : 'Try clearing your search or filter to see all alerts.'}
               </p>
             </div>
           ) : (
@@ -544,7 +554,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
               {priorityGroup.length > 0 && (
                 <section aria-label="Priority notifications" className="space-y-2.5">
                   <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
-                    Priority Attention ({priorityGroup.length})
+                    Important ({priorityGroup.length})
                   </h3>
                   <div className="space-y-2.5">{priorityGroup.map(renderItemCard)}</div>
                 </section>
@@ -553,7 +563,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
               {standardGroup.length > 0 && (
                 <section aria-label="Recent notifications" className="space-y-2.5">
                   <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#526571] dark:text-[#A3B4BE]">
-                    Recent Activity ({standardGroup.length})
+                    Recent ({standardGroup.length})
                   </h3>
                   <div className="space-y-2.5">{standardGroup.map(renderItemCard)}</div>
                 </section>

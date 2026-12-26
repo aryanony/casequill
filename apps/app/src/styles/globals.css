@@ -1293,11 +1293,90 @@ html.theme-paper [data-testid='referral-qr-code'] {
   border-color: #bfa984 !important;
 }
 
+/* Physical cotton-rag open book sheet & ink typography (Library Reader) */
+.cq-paper-sheet {
+  position: relative;
+  color: #231a11;
+  font-family: 'Lora', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  background-color: #f7efe0 !important;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(92, 66, 38, 0.12) 0%,
+      rgba(122, 92, 54, 0.045) 18px,
+      transparent 44px,
+      transparent calc(100% - 18px),
+      rgba(130, 102, 64, 0.06) 100%
+    ),
+    radial-gradient(ellipse at 22% 10%, rgba(255, 252, 244, 0.72) 0%, transparent 52%),
+    radial-gradient(ellipse at 85% 94%, rgba(164, 132, 86, 0.12) 0%, transparent 48%),
+    linear-gradient(180deg, #faf3e5 0%, #f3e8d2 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='rag'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.44 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.075 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23rag)'/%3E%3Cg stroke='%237A6242' stroke-opacity='0.06' stroke-width='0.7'%3E%3Cpath d='M16 32h20M112 20h16M48 94h24M132 128h22M24 156h18'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, auto, auto, auto, 180px 180px;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 252, 244, 0.8),
+    inset 0 1px 0 rgba(255, 252, 244, 0.78),
+    inset 10px 0 18px -12px rgba(72, 48, 22, 0.24),
+    4px 0 0 -1px #efe4ce,
+    5px 0 0 -1px #d6c5a3,
+    8px 0 0 -2px #eadec6,
+    9px 0 0 -2px #cebc9a,
+    0 18px 34px -22px rgba(62, 42, 18, 0.34),
+    0 2px 6px rgba(62, 42, 18, 0.08);
+}
+
+.cq-paper-sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 28px;
+  width: 1px;
+  background: rgba(170, 88, 68, 0.14);
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .cq-paper-sheet::before {
+    left: 14px;
+    background: rgba(170, 88, 68, 0.1);
+  }
+}
+
+.cq-paper-sheet-ruled .cq-paper-ink-body {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2em - 1px),
+    rgba(130, 108, 76, 0.19) calc(2em - 1px),
+    rgba(130, 108, 76, 0.19) 2em
+  );
+  background-origin: content-box;
+}
+
+.cq-paper-ink-body {
+  color: #231a11;
+  font-family: 'Lora', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  letter-spacing: 0.008em;
+  text-shadow: 0 0 0.25px rgba(35, 26, 17, 0.12);
+}
+
+.cq-paper-sheet ::selection {
+  background: rgba(232, 198, 102, 0.38);
+  color: #1c140c;
+}
+
 /* Keep print exports crisp & ink-saving on real printers */
 @media print {
   html.theme-paper,
-  html.theme-paper body {
+  html.theme-paper body,
+  .cq-paper-sheet {
     background-image: none !important;
     background-color: #ffffff !important;
+    box-shadow: none !important;
+  }
+  .cq-paper-sheet::before {
+    display: none !important;
   }
 }
+

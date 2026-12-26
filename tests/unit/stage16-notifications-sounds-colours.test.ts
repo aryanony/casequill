@@ -119,6 +119,10 @@ describe('Stage 16 — Semantic Tokens, Notification Store, Quiet Hours & Web Au
 
   it('groups urgent/high notifications separately and sorts unread + higher priority first', () => {
     const prefs = buildDefaultNotificationPrefs();
+    expect(prefs.enabledCategories.information).toBe(false);
+    expect(prefs.enabledCategories.update_release).toBe(false);
+    expect(prefs.sound.soundsEnabled).toBe(false);
+    prefs.enabledCategories.information = true;
     const base = 1_700_000_000_000;
     const r1 = enqueueNotificationPure(
       [],

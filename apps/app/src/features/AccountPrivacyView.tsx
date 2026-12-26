@@ -44,6 +44,7 @@ import {
   CloudOff,
   Cpu,
   Download,
+  ExternalLink,
   HardDrive,
   Keyboard,
   Lock,
@@ -53,6 +54,7 @@ import {
   Moon,
   MoonStar,
   Play,
+  Send,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -64,12 +66,10 @@ import {
 } from 'lucide-react';
 import {
   ALL_NOTIFICATION_CATEGORIES,
-  detectHapticCapability,
   NotificationCategoryBadge,
   RangeSlider,
   SelectDropdown,
   ToggleSwitch,
-  triggerPlatformHaptic,
   type MotionPreferenceMode,
   type NotificationCategory,
 } from '@casequill/ui';
@@ -239,8 +239,6 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
   const [locationResult, setLocationResult] = useState<CoarseLocationResult | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const googleStatus = getGoogleIntegrationsConfigStatus();
-  const hapticCap = detectHapticCapability();
-  const [hapticTestNote, setHapticTestNote] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -375,10 +373,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-0.5 flex-1 min-w-0">
           <h1 className="font-headline text-xl sm:text-2xl font-bold text-[#172B36] dark:text-[#E2ECEF]">
-            Settings
+            Account &amp; Preferences
           </h1>
           <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-            Everything saved locally by default — advanced options tucked neatly into categories.
+            Saved locally by default — alerts, privacy, and advanced tools grouped below.
           </p>
         </div>
 
@@ -448,16 +446,6 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
               )}
             </div>
           </div>
-          {onOpenPricingPage && (
-            <button
-              type="button"
-              onClick={onOpenPricingPage}
-              data-testid="account-view-plans-btn"
-              className="cq-press min-h-[38px] px-3.5 rounded-xl border border-[#0F6B66]/45 dark:border-[#72C8C0]/45 bg-[#E6F3F1] dark:bg-[#084E4A]/45 text-xs font-semibold text-[#084E4A] dark:text-[#D2F2EE] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              View All Plans
-            </button>
-          )}
         </div>
 
         {stagingConfig.reasonIfBlocked && !authSession && (
@@ -701,6 +689,56 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
       </section>
       )}
 
+      {/* Compact Builder & Community Card */}
+      {settingsTab === 'basics' && (
+        <section
+          aria-label="About the builder and community"
+          data-testid="about-builder-card"
+          className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="space-y-0.5 min-w-[200px]">
+            <h2 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
+              Built by Aaryan Gupta
+            </h2>
+            <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
+              Owner, Developer &amp; Builder of CaseQuill · Join the official discussion group for updates &amp; feedback.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <a
+              href="https://aryanony.pages.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="builder-portfolio-link"
+              className="h-8 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5"
+            >
+              <span>Portfolio</span>
+              <ExternalLink className="w-3 h-3 opacity-70" aria-hidden="true" />
+            </a>
+            <a
+              href="https://linkedin.com/in/aryanony/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="builder-linkedin-link"
+              className="h-8 px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] inline-flex items-center gap-1.5"
+            >
+              <span>LinkedIn</span>
+              <ExternalLink className="w-3 h-3 opacity-70" aria-hidden="true" />
+            </a>
+            <a
+              href="https://t.me/+yBoyBg8jlf00ZDNl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="builder-telegram-link"
+              className="h-8 px-3 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] font-semibold inline-flex items-center gap-1.5"
+            >
+              <Send className="w-3 h-3" aria-hidden="true" />
+              <span>Telegram Community</span>
+            </a>
+          </div>
+        </section>
+      )}
+
       {/* Smart Notifications, Quiet Hours & Web Audio Sound Controls (Zero Clinical Text) */}
       {settingsTab === 'alerts' && (
       <section
@@ -709,18 +747,14 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
         className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-5 flex flex-col gap-4"
       >
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex items-start gap-3 flex-1 min-w-[240px]">
+          <div className="flex items-start gap-3 flex-1 min-w-[220px]">
             <Bell className="w-5 h-5 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1 flex-1 min-w-0">
               <h2 className="font-headline text-base font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Smart Notifications, Quiet Hours &amp; Sound Library
+                Alerts
               </h2>
               <p className="text-xs sm:text-sm text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-                {notifInfo.reasonIfUnavailable ??
-                  'Optional generic reminders can be enabled below. Browser Web Push remains disabled by default.'}
-              </p>
-              <p className="text-[11px] font-mono-code text-[#526571] dark:text-[#A3B4BE]">
-                Permission: {notifInfo.permission} • Web Push backend: {notifInfo.pushBackendConfigured ? 'Configured' : 'Not configured'} • App Badge API: {notifInfo.supportsAppBadge ? 'Supported' : 'Unsupported'}
+                Only important updates appear — sync issues, security checks, and backups. Never contains clinical text or patient details.
               </p>
             </div>
           </div>
@@ -731,10 +765,10 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 type="button"
                 onClick={onOpenNotificationInbox}
                 data-testid="account-open-inbox-btn"
-                className="cq-press cq-tab-active min-h-[40px] px-3.5 rounded-[10px] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="cq-press cq-tab-active min-h-[38px] px-3.5 rounded-[10px] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Open Notification Centre</span>
+                <span>Open Inbox</span>
               </button>
             )}
             {notifInfo.supported && !notifInfo.requiresIosHomeScreenInstall && notifInfo.permission === 'default' && (
@@ -742,17 +776,13 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                 type="button"
                 onClick={() => void handleEnableNotifications()}
                 data-testid="enable-notifications-btn"
-                className="min-h-[40px] px-3.5 rounded-[10px] border border-[#0F6B66] dark:border-[#72C8C0] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
+                className="min-h-[38px] px-3.5 rounded-[10px] border border-[#0F6B66] dark:border-[#72C8C0] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
               >
-                Enable generic reminders
+                Allow browser alerts
               </button>
             )}
           </div>
         </div>
-
-        <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE] bg-[#F7F9F8] dark:bg-[#0B171D] rounded-lg px-3 py-2 border border-[#DFE7E7] dark:border-[#263B46]">
-          Privacy boundary: Notifications only carry generic text such as “CaseQuill sync complete”. Clinical notes, patient details, case refs (CQ-*), and diagnoses are strictly stripped and never transmitted.
-        </p>
 
         {notifStatusMsg && (
           <p role="status" className="text-xs font-medium text-[#0F6B66] dark:text-[#72C8C0]">
@@ -760,278 +790,124 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
           </p>
         )}
 
-        {/* In-App Alerts, DND & Quiet Hours */}
+        {/* Essential Controls Only */}
         <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
-              {activeNotifPrefs.doNotDisturb ? (
-                <BellOff className="w-4 h-4 text-[#7A4B06] dark:text-[#FDE68A]" aria-hidden="true" />
-              ) : (
-                <MoonStar className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
-              )}
-              <span>Delivery &amp; Quiet Hours Schedule</span>
-            </div>
-            {inQuietNow && (
-              <span className="text-[11px] font-semibold text-[#7A4B06] dark:text-[#FDE68A]">
-                Quiet window currently active
-              </span>
-            )}
-          </div>
+          <ToggleSwitch
+            label="Show important in-app alerts"
+            description="Brief confirmations for saves, exports, sync updates, and errors."
+            checked={activeNotifPrefs.inAppToastsEnabled}
+            onChange={(checked) =>
+              commitNotifPrefs((p) => ({ ...p, inAppToastsEnabled: checked }))
+            }
+            testId="notif-toggle-toasts"
+          />
 
-          <div className="space-y-2.5">
-            <ToggleSwitch
-              label="Show floating in-app toast banners"
-              description="Displays brief accessible notifications for saves, exports, sync updates, and error recovery."
-              checked={activeNotifPrefs.inAppToastsEnabled}
-              onChange={(checked) =>
-                commitNotifPrefs((p) => ({ ...p, inAppToastsEnabled: checked }))
-              }
-              testId="notif-toggle-toasts"
-            />
-
-            <ToggleSwitch
-              label="Do Not Disturb (Pause popups & chimes)"
-              description="Silences in-app tones and non-urgent banners while still logging updates safely to your Inbox."
-              checked={activeNotifPrefs.doNotDisturb}
-              onChange={(checked) =>
-                commitNotifPrefs((p) => ({ ...p, doNotDisturb: checked }))
-              }
-              testId="notif-toggle-dnd"
-            />
-
-            <ToggleSwitch
-              label="Schedule Quiet Hours (Overnight ward-safe window)"
-              description="Automatically mutes non-urgent chimes during rest or duty hours."
-              checked={activeNotifPrefs.quietHours.enabled}
-              onChange={(checked) =>
-                commitNotifPrefs((p) => ({
-                  ...p,
-                  quietHours: { ...p.quietHours, enabled: checked },
-                }))
-              }
-              testId="notif-toggle-quiet-hours"
-            />
-
-            {activeNotifPrefs.quietHours.enabled && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <label className="flex flex-col gap-1 text-xs">
-                  <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">
-                    Quiet Hours Start
-                  </span>
-                  <input
-                    type="time"
-                    value={activeNotifPrefs.quietHours.startHHMM}
-                    data-testid="notif-quiet-start"
-                    onChange={(e) =>
-                      commitNotifPrefs((p) => ({
-                        ...p,
-                        quietHours: { ...p.quietHours, startHHMM: e.target.value || '22:00' },
-                      }))
-                    }
-                    className="min-h-[40px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-mono-code text-[#172B36] dark:text-[#E2ECEF]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs">
-                  <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">
-                    Quiet Hours End
-                  </span>
-                  <input
-                    type="time"
-                    value={activeNotifPrefs.quietHours.endHHMM}
-                    data-testid="notif-quiet-end"
-                    onChange={(e) =>
-                      commitNotifPrefs((p) => ({
-                        ...p,
-                        quietHours: { ...p.quietHours, endHHMM: e.target.value || '07:00' },
-                      }))
-                    }
-                    className="min-h-[40px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-xs font-mono-code text-[#172B36] dark:text-[#E2ECEF]"
-                  />
-                </label>
-              </div>
-            )}
-          </div>
+          <ToggleSwitch
+            label="Do Not Disturb"
+            description="Silence popups and tones while keeping critical alerts logged in your Inbox."
+            checked={activeNotifPrefs.doNotDisturb}
+            onChange={(checked) =>
+              commitNotifPrefs((p) => ({ ...p, doNotDisturb: checked }))
+            }
+            testId="notif-toggle-dnd"
+          />
         </div>
 
-        {/* Web Audio Sound Library, Volume Slider & Per-Category Sound Matrix */}
-        <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {activeNotifPrefs.sound.masterMuted ? (
-                <VolumeX className="w-4 h-4 text-[#7A4B06] dark:text-[#FDE68A]" aria-hidden="true" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
-              )}
-              <h3 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Subtle In-App Sound Library
-              </h3>
-            </div>
-            <span className="text-[11px] font-mono-code text-[#526571] dark:text-[#A3B4BE]">
-              {soundCap.supported ? 'Web Audio Synthesized' : 'Audio unavailable'}
-            </span>
-          </div>
+        {/* Optional Power-User Controls Tucked Away */}
+        <details className="rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] group">
+          <summary className="px-4 py-3 text-xs font-semibold text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF] cursor-pointer select-none list-none flex items-center justify-between gap-2">
+            <span>Advanced alert &amp; sound options (optional)</span>
+            <span className="text-[11px] opacity-75">Quiet hours · Categories · Tones</span>
+          </summary>
 
-          <p className="text-xs text-[#526571] dark:text-[#A3B4BE] leading-relaxed">
-            {soundCap.osPushSoundNote} Routine typing and background autosave are always silent.
-          </p>
-
-          <div className="space-y-3">
-            <ToggleSwitch
-              label="Enable subtle in-app notification tones"
-              description="Plays soft harmonic cues only on meaningful milestones (sync complete, errors, exports)."
-              checked={activeNotifPrefs.sound.soundsEnabled}
-              onChange={(checked) =>
-                commitNotifPrefs((p) => ({
-                  ...p,
-                  sound: { ...p.sound, soundsEnabled: checked },
-                }))
-              }
-              testId="sound-toggle-enabled"
-            />
-
-            <ToggleSwitch
-              label="Master Mute"
-              description="Immediately silence all in-app sounds without resetting your category choices."
-              checked={activeNotifPrefs.sound.masterMuted}
-              onChange={(checked) =>
-                commitNotifPrefs((p) => ({
-                  ...p,
-                  sound: { ...p.sound, masterMuted: checked },
-                }))
-              }
-              testId="sound-toggle-mute"
-            />
-
-            <RangeSlider
-              label="In-App Tone Volume"
-              value={Math.round(activeNotifPrefs.sound.volume * 100)}
-              min={0}
-              max={100}
-              step={5}
-              unit="%"
-              milestones={[0, 25, 50, 75, 100]}
-              onChange={(pct) =>
-                commitNotifPrefs((p) => ({
-                  ...p,
-                  sound: { ...p.sound, volume: Number((pct / 100).toFixed(2)) },
-                }))
-              }
-              testId="sound-volume-slider"
-            />
-          </div>
-
-          {/* 6 Cue Library Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            {Object.values(SOUND_LIBRARY).map((cue) => (
-              <div
-                key={cue.key}
-                className="rounded-lg bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-3 flex items-center justify-between gap-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate">
-                    {cue.label}
-                  </div>
-                  <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE] leading-snug">
-                    {cue.description}
-                  </p>
+          <div className="px-4 pb-4 pt-2 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 space-y-4">
+            {/* Quiet Hours */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                  {activeNotifPrefs.doNotDisturb ? (
+                    <BellOff className="w-3.5 h-3.5 text-[#7A4B06] dark:text-[#FDE68A]" aria-hidden="true" />
+                  ) : (
+                    <MoonStar className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                  )}
+                  <span>Quiet Hours</span>
                 </div>
-                <button
-                  type="button"
-                  data-testid={`preview-sound-${cue.key}`}
-                  onClick={() => {
-                    const res = playInAppNotificationSound(cue.key, {
-                      category: 'success',
-                      prefs: activeNotifPrefs.sound,
-                      doNotDisturb: activeNotifPrefs.doNotDisturb,
-                      inQuietHours: inQuietNow,
-                      isPreview: true,
-                    });
-                    setSoundPreviewStatus(
-                      res.played
-                        ? `Played "${cue.label}" preview tone cleanly.`
-                        : res.reason === 'master_muted' || res.reason === 'sound_disabled'
-                          ? `Sound paused (${res.reason.replace(/_/g, ' ')}) — unmute or raise volume above 0% to hear preview.`
-                          : `Preview logged (${res.reason.replace(/_/g, ' ')}).`,
-                    );
-                  }}
-                  className="cq-press min-h-[34px] px-2.5 rounded-lg border border-[#0F6B66]/40 dark:border-[#72C8C0]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                >
-                  <Play className="w-3 h-3" aria-hidden="true" />
-                  <span>Preview</span>
-                </button>
+                {inQuietNow && (
+                  <span className="text-[11px] font-semibold text-[#7A4B06] dark:text-[#FDE68A]">
+                    Active now
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
 
-          {soundPreviewStatus && (
-            <p
-              role="status"
-              data-testid="sound-preview-status"
-              className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]"
-            >
-              {soundPreviewStatus}
-            </p>
-          )}
+              <ToggleSwitch
+                label="Schedule overnight quiet hours"
+                description="Mutes non-urgent alerts during duty or rest hours."
+                checked={activeNotifPrefs.quietHours.enabled}
+                onChange={(checked) =>
+                  commitNotifPrefs((p) => ({
+                    ...p,
+                    quietHours: { ...p.quietHours, enabled: checked },
+                  }))
+                }
+                testId="notif-toggle-quiet-hours"
+              />
 
-          {/* Category Preferences & Per-Category Sound Matrix */}
-          <div className="pt-2 border-t border-[#DFE7E7] dark:border-[#263B46] space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Notification Categories (12 Types) &amp; Sound Chimes
-              </div>
-              {onTriggerNotificationTest && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onTriggerNotificationTest('success')}
-                    data-testid="account-sample-notif-btn"
-                    className="min-h-[32px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
-                  >
-                    Send Sample Alert
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onTriggerNotificationTest('retryable_failure')}
-                    data-testid="account-sample-retry-btn"
-                    className="min-h-[32px] px-2.5 rounded-lg border border-[#C98A2B]/40 bg-[#FFF4DF] dark:bg-[#4D2E04] text-[11px] font-semibold text-[#7A4B06] dark:text-[#FDE68A] cursor-pointer"
-                  >
-                    Test Retry Recovery
-                  </button>
+              {activeNotifPrefs.quietHours.enabled && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">Start</span>
+                    <input
+                      type="time"
+                      value={activeNotifPrefs.quietHours.startHHMM}
+                      data-testid="notif-quiet-start"
+                      onChange={(e) =>
+                        commitNotifPrefs((p) => ({
+                          ...p,
+                          quietHours: { ...p.quietHours, startHHMM: e.target.value || '22:00' },
+                        }))
+                      }
+                      className="min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-mono-code text-[#172B36] dark:text-[#E2ECEF]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-semibold text-[#526571] dark:text-[#A3B4BE]">End</span>
+                    <input
+                      type="time"
+                      value={activeNotifPrefs.quietHours.endHHMM}
+                      data-testid="notif-quiet-end"
+                      onChange={(e) =>
+                        commitNotifPrefs((p) => ({
+                          ...p,
+                          quietHours: { ...p.quietHours, endHHMM: e.target.value || '07:00' },
+                        }))
+                      }
+                      className="min-h-[38px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-xs font-mono-code text-[#172B36] dark:text-[#E2ECEF]"
+                    />
+                  </label>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {ALL_NOTIFICATION_CATEGORIES.map((cat: NotificationCategory) => {
-                const enabled = activeNotifPrefs.enabledCategories[cat];
-                const soundOn = !activeNotifPrefs.sound.disabledCategories.includes(cat);
-                return (
-                  <div
-                    key={cat}
-                    className="rounded-lg bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] px-3 py-2.5 flex items-center justify-between gap-2"
-                  >
-                    <NotificationCategoryBadge category={cat} compact />
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        aria-pressed={soundOn}
-                        data-testid={`cat-sound-${cat}`}
-                        onClick={() =>
-                          commitNotifPrefs((p) => {
-                            const disabled = p.sound.disabledCategories.includes(cat)
-                              ? p.sound.disabledCategories.filter((c) => c !== cat)
-                              : [...p.sound.disabledCategories, cat];
-                            return { ...p, sound: { ...p.sound, disabledCategories: disabled } };
-                          })
-                        }
-                        className={`min-h-[30px] px-2 rounded-md border text-[11px] font-semibold cursor-pointer ${
-                          soundOn
-                            ? 'border-[#0F6B66]/35 bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE]'
-                            : 'border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE]'
-                        }`}
-                      >
-                        {soundOn ? 'Chime On' : 'Chime Off'}
-                      </button>
+            {/* Category Filters */}
+            <div className="pt-3 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                  Alert Categories
+                </span>
+                <span className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                  Noisy info &amp; update alerts off by default
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {ALL_NOTIFICATION_CATEGORIES.map((cat: NotificationCategory) => {
+                  const enabled = activeNotifPrefs.enabledCategories[cat];
+                  return (
+                    <div
+                      key={cat}
+                      className="rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] px-3 py-2 flex items-center justify-between gap-2"
+                    >
+                      <NotificationCategoryBadge category={cat} compact />
                       <button
                         type="button"
                         aria-pressed={enabled}
@@ -1045,21 +921,153 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
                             },
                           }))
                         }
-                        className={`min-h-[30px] px-2 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                        className={`min-h-[28px] px-2.5 rounded-md border text-[11px] font-semibold cursor-pointer ${
                           enabled
                             ? 'border-[#166534]/30 bg-[#E6F4EA] dark:bg-[#103324] text-[#14532D] dark:text-[#86EFAC]'
-                            : 'border-[#DFE7E7] dark:border-[#263B46] text-[#526571] dark:text-[#A3B4BE]'
+                            : 'border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#526571] dark:text-[#A3B4BE]'
                         }`}
                       >
-                        {enabled ? 'Enabled' : 'Muted'}
+                        {enabled ? 'On' : 'Off'}
                       </button>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Optional Sound Controls */}
+            <div className="pt-3 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#172B36] dark:text-[#E2ECEF]">
+                  {activeNotifPrefs.sound.masterMuted || !activeNotifPrefs.sound.soundsEnabled ? (
+                    <VolumeX className="w-3.5 h-3.5 text-[#526571] dark:text-[#A3B4BE]" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
+                  )}
+                  <span>Optional In-App Sound</span>
+                </div>
+                <span className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                  Silent by default
+                </span>
+              </div>
+
+              <ToggleSwitch
+                label="Play subtle tones inside app"
+                description={soundCap.osPushSoundNote}
+                checked={activeNotifPrefs.sound.soundsEnabled}
+                onChange={(checked) =>
+                  commitNotifPrefs((p) => ({
+                    ...p,
+                    sound: { ...p.sound, soundsEnabled: checked },
+                  }))
+                }
+                testId="sound-toggle-enabled"
+              />
+
+              {activeNotifPrefs.sound.soundsEnabled && (
+                <div className="space-y-3 pt-1">
+                  <ToggleSwitch
+                    label="Master Mute"
+                    description="Pause all tones temporarily."
+                    checked={activeNotifPrefs.sound.masterMuted}
+                    onChange={(checked) =>
+                      commitNotifPrefs((p) => ({
+                        ...p,
+                        sound: { ...p.sound, masterMuted: checked },
+                      }))
+                    }
+                    testId="sound-toggle-mute"
+                  />
+
+                  <RangeSlider
+                    label="Volume"
+                    value={Math.round(activeNotifPrefs.sound.volume * 100)}
+                    min={0}
+                    max={100}
+                    step={5}
+                    unit="%"
+                    milestones={[0, 25, 50, 75, 100]}
+                    onChange={(pct) =>
+                      commitNotifPrefs((p) => ({
+                        ...p,
+                        sound: { ...p.sound, volume: Number((pct / 100).toFixed(2)) },
+                      }))
+                    }
+                    testId="sound-volume-slider"
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {Object.values(SOUND_LIBRARY).map((cue) => (
+                      <div
+                        key={cue.key}
+                        className="rounded-lg bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] truncate">
+                            {cue.label}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`preview-sound-${cue.key}`}
+                          onClick={() => {
+                            const res = playInAppNotificationSound(cue.key, {
+                              category: 'success',
+                              prefs: activeNotifPrefs.sound,
+                              doNotDisturb: activeNotifPrefs.doNotDisturb,
+                              inQuietHours: inQuietNow,
+                              isPreview: true,
+                            });
+                            setSoundPreviewStatus(
+                              res.played
+                                ? `Played "${cue.label}".`
+                                : `Paused (${res.reason.replace(/_/g, ' ')}).`,
+                            );
+                          }}
+                          className="min-h-[30px] px-2 rounded-lg border border-[#0F6B66]/40 dark:border-[#72C8C0]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                        >
+                          <Play className="w-3 h-3" aria-hidden="true" />
+                          <span>Test</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {soundPreviewStatus && (
+                    <p
+                      role="status"
+                      data-testid="sound-preview-status"
+                      className="text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0]"
+                    >
+                      {soundPreviewStatus}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {onTriggerNotificationTest && (
+              <div className="pt-3 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onTriggerNotificationTest('success')}
+                  data-testid="account-sample-notif-btn"
+                  className="min-h-[32px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-[#F7F9F8] dark:bg-[#0B171D] text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
+                >
+                  Send test alert
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTriggerNotificationTest('retryable_failure')}
+                  data-testid="account-sample-retry-btn"
+                  className="min-h-[32px] px-3 rounded-lg border border-[#C98A2B]/40 bg-[#FFF4DF] dark:bg-[#4D2E04] text-[11px] font-semibold text-[#7A4B06] dark:text-[#FDE68A] cursor-pointer"
+                >
+                  Test retry notice
+                </button>
+              </div>
+            )}
           </div>
-        </div>
+        </details>
       </section>
       )}
 
@@ -1463,146 +1471,103 @@ export const AccountPrivacyView: React.FC<AccountPrivacyViewProps> = ({
 
       {/* Smart Gestures, Keyboard Shortcuts & Input Preferences */}
       {settingsTab === 'advanced' && (
-      <section
-        aria-label="Smart gestures and keyboard shortcuts preferences"
+      <details
         data-testid="account-shortcuts-preferences"
-        className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] p-4 sm:p-5 space-y-3"
+        className="rounded-xl bg-white dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46]"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5 flex-1 min-w-[240px]">
-            <Keyboard className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-0.5 flex-1 min-w-0">
+        <summary className="px-4 sm:px-5 py-3.5 cursor-pointer select-none list-none flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Keyboard className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
               <h2 className="font-headline text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">
-                Smart Gestures &amp; Keyboard Shortcuts
+                Shortcuts, Gestures &amp; Feedback (Optional)
               </h2>
-              <p className="text-xs text-[#526571] dark:text-[#A3B4BE]">
-                Detected: <strong>{interactionCaps.platformLabel}</strong> · Primary modifier:{' '}
-                <span className="font-mono-code font-semibold">{interactionCaps.modifierSymbol}</span> · Native pinch-to-zoom &amp; OS edge back always preserved.
+              <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
+                {interactionCaps.platformLabel} · Haptics, motion, and launch intro
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {onReplaySplash && (
-              <button
-                type="button"
-                onClick={onReplaySplash}
-                data-testid="account-replay-splash-btn"
-                className="min-h-[40px] px-3 rounded-[10px] border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] cursor-pointer"
-              >
-                Replay Launch Intro
-              </button>
-            )}
+          <span className="text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] shrink-0">
+            Configure
+          </span>
+        </summary>
+
+        <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
             {onOpenShortcutsGuide && (
               <button
                 type="button"
                 onClick={onOpenShortcutsGuide}
                 data-testid="account-open-shortcuts-btn"
-                className="min-h-[40px] px-3.5 rounded-[10px] bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold shrink-0 cursor-pointer"
+                className="min-h-[36px] px-3 rounded-lg bg-[#0F6B66] dark:bg-[#72C8C0] text-white dark:text-[#003734] text-xs font-semibold cursor-pointer"
               >
-                Open Shortcuts &amp; Gestures Guide
+                Open Shortcuts Guide
+              </button>
+            )}
+            {onReplaySplash && (
+              <button
+                type="button"
+                onClick={onReplaySplash}
+                data-testid="account-replay-splash-btn"
+                className="min-h-[36px] px-3 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0F6B66] cursor-pointer"
+              >
+                Replay Intro
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70">
+            <ToggleSwitch
+              label="Show first-use hints"
+              description="Dismissible tips that stay hidden once closed."
+              checked={interactionPrefs.hintsEnabled}
+              onChange={(checked) => updateInteractionPrefs({ hintsEnabled: checked })}
+              testId="account-toggle-hints"
+            />
+
+            <ToggleSwitch
+              label="Adaptive haptic feedback"
+              description="Tactile response on supported devices."
+              checked={interactionPrefs.hapticsEnabled}
+              onChange={(checked) => updateInteractionPrefs({ hapticsEnabled: checked })}
+              testId="account-toggle-haptics"
+            />
+
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+              <label
+                htmlFor="account-motion-preference-select"
+                className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF]"
+              >
+                Motion preference
+              </label>
+              <SelectDropdown<MotionPreferenceMode>
+                id="account-motion-preference-select"
+                testId="account-motion-preference"
+                ariaLabel="Motion and animation preference"
+                size="sm"
+                minWidthClass="min-w-[220px]"
+                value={interactionPrefs.reducedMotionMode ?? 'system'}
+                onChange={(mode) => updateInteractionPrefs({ reducedMotionMode: mode })}
+                options={[
+                  { value: 'system', label: 'Match system (Recommended)' },
+                  { value: 'reduce', label: 'Reduced motion' },
+                  { value: 'no-preference', label: 'Standard motion' },
+                ]}
+              />
+            </div>
+
+            {interactionPrefs.dismissedHints.length > 0 && (
+              <button
+                type="button"
+                onClick={resetInteractionHints}
+                className="min-h-[32px] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline cursor-pointer"
+              >
+                Restore dismissed hints
               </button>
             )}
           </div>
         </div>
-
-        <div className="rounded-xl bg-[#F7F9F8] dark:bg-[#0B171D] border border-[#DFE7E7] dark:border-[#263B46] p-3 text-xs space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-[#172B36] dark:text-[#E2ECEF]">
-              {hapticCap.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const res = triggerPlatformHaptic('selection', {
-                  hapticsEnabled: interactionPrefs.hapticsEnabled,
-                  reducedMotionMode: interactionPrefs.reducedMotionMode,
-                });
-                setHapticTestNote(
-                  res.firedHardwareHaptic
-                    ? 'Tactile hardware vibration fired cleanly.'
-                    : res.reason === 'ios_safari_unavailable'
-                      ? 'Visual confirmation only — iPhone/iPad Safari does not expose custom Vibration API haptics.'
-                      : res.reason === 'user_disabled'
-                        ? 'Haptics are turned off by your preference toggle below.'
-                        : res.reason === 'reduced_motion'
-                          ? 'Reduced-motion mode is active; vibration is paused respectfully.'
-                          : 'Visual confirmation fired cleanly (no hardware vibration motor reported).',
-                );
-              }}
-              data-testid="account-test-haptic-btn"
-              className="min-h-[34px] px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] cursor-pointer"
-            >
-              Test Feedback
-            </button>
-          </div>
-          <p className="text-[#526571] dark:text-[#A3B4BE] leading-snug">{hapticCap.guidance}</p>
-          {hapticTestNote && (
-            <p
-              role="status"
-              data-testid="account-haptic-test-note"
-              className="text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] pt-0.5"
-            >
-              {hapticTestNote}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2 pt-1 border-t border-[#DFE7E7]/70 dark:border-[#263B46]/70">
-          <ToggleSwitch
-            label="Show first-use gesture & shortcut hints"
-            description="Calm dismissible tips that never return once dismissed."
-            checked={interactionPrefs.hintsEnabled}
-            onChange={(checked) => updateInteractionPrefs({ hintsEnabled: checked })}
-            testId="account-toggle-hints"
-          />
-
-          <ToggleSwitch
-            label="Enable adaptive haptic feedback (where supported)"
-            description="Fires only for meaningful milestones on supported Android hardware; iOS & desktop use visual polish."
-            checked={interactionPrefs.hapticsEnabled}
-            onChange={(checked) => updateInteractionPrefs({ hapticsEnabled: checked })}
-            testId="account-toggle-haptics"
-          />
-
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex-1 min-w-[200px]">
-              <label
-                htmlFor="account-motion-preference-select"
-                className="text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] block"
-              >
-                Motion &amp; animation preference
-              </label>
-              <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
-                Controls compositor transitions and respects reduced-motion needs immediately.
-              </p>
-            </div>
-            <SelectDropdown<MotionPreferenceMode>
-              id="account-motion-preference-select"
-              testId="account-motion-preference"
-              ariaLabel="Motion and animation preference"
-              size="sm"
-              minWidthClass="min-w-[240px]"
-              value={interactionPrefs.reducedMotionMode ?? 'system'}
-              onChange={(mode) => updateInteractionPrefs({ reducedMotionMode: mode })}
-              options={[
-                { value: 'system', label: 'Match system setting (Recommended)' },
-                { value: 'reduce', label: 'Reduced motion (Minimal transitions)' },
-                { value: 'no-preference', label: 'Standard subtle motion' },
-              ]}
-            />
-          </div>
-
-          {interactionPrefs.dismissedHints.length > 0 && (
-            <button
-              type="button"
-              onClick={resetInteractionHints}
-              className="min-h-[34px] text-xs font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline cursor-pointer"
-            >
-              Restore dismissed hints
-            </button>
-          )}
-        </div>
-      </section>
+      </details>
       )}
 
       {/* Settings -> AI Settings -> Connect Your AI (BYOK + Gate 0 Safety Lock) */}

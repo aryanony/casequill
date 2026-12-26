@@ -41,21 +41,20 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
-  CreditCard,
   Download,
   FilePlus2,
   FileStack,
-  Gift,
   Globe,
+  HelpCircle,
   Home,
   Keyboard,
-  Library,
   LifeBuoy,
   LogIn,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
   Search,
+  Settings,
   Shield,
   Sparkles,
   UserCheck,
@@ -320,6 +319,8 @@ export default function App() {
   }>({ open: false, mode: 'checkout', planTier: 'plus', interval: 'monthly' });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarMoreOpen, setSidebarMoreOpen] = useState(false);
+  const [helpMenuOpen, setHelpMenuOpen] = useState(false);
+  const helpMenuRef = useRef<HTMLDivElement | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [authSession, setAuthSession] = useState<AuthSessionSummary | null>(null);
@@ -390,15 +391,43 @@ export default function App() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  const toastTimerRef = useRef<number | null>(null);
+  const lastToastRef = useRef<{ message: string; at: number } | null>(null);
+
+  const scheduleToast = useCallback((message: string, category: NotificationCategory) => {
+    const now = Date.now();
+    if (
+      lastToastRef.current &&
+      lastToastRef.current.message === message &&
+      now - lastToastRef.current.at < 2500
+    ) {
+      return;
+    }
+    lastToastRef.current = { message, at: now };
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToastMeta({ message, category });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMeta((prev) => (prev?.message === message ? null : prev));
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const showToast = useCallback(
     (message: string, category: NotificationCategory = 'success') => {
-      if (!notifPrefs.inAppToastsEnabled) return;
-      setToastMeta({ message, category });
-      window.setTimeout(() => {
-        setToastMeta((prev) => (prev?.message === message ? null : prev));
-      }, 4200);
+      if (!notifPrefs.inAppToastsEnabled || notifPrefs.doNotDisturb) return;
+      scheduleToast(message, category);
     },
-    [notifPrefs.inAppToastsEnabled],
+    [notifPrefs.inAppToastsEnabled, notifPrefs.doNotDisturb, scheduleToast],
   );
 
   const handleUpdateNotifPrefs = useCallback((next: NotificationUserPreferences) => {
@@ -411,15 +440,12 @@ export default function App() {
       setNotifications((prev) => {
         const res = dispatchNotificationWithSound(prev, input, notifPrefs);
         if (res.createdItem && res.showFloatingToast) {
-          setToastMeta({ message: res.createdItem.title, category: res.createdItem.category });
-          window.setTimeout(() => {
-            setToastMeta((cur) => (cur?.message === res.createdItem?.title ? null : cur));
-          }, 4200);
+          scheduleToast(res.createdItem.title, res.createdItem.category);
         }
         return res.nextItems;
       });
     },
-    [notifPrefs],
+    [notifPrefs, scheduleToast],
   );
 
   // Open a case while pushing clean browser history state so Android/iOS/browser Back returns to list
@@ -1071,25 +1097,47 @@ export default function App() {
     };
   }, []);
 
+  type MajorNavGroupId = 'today' | 'cases' | 'mentor' | 'study' | 'settings';
+  const activeMajorGroup: MajorNavGroupId =
+    navTab === 'library' || navTab === 'learn'
+      ? 'study'
+      : navTab === 'account' || navTab === 'plans' || navTab === 'referrals'
+        ? 'settings'
+        : navTab;
+
   const navItems: Array<{
-    id: PrimaryNavTab;
+    id: MajorNavGroupId;
+    targetTab: PrimaryNavTab;
     label: string;
     mobileLabel: string;
     Icon: React.FC<{ className?: string }>;
   }> = [
-    { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
-    { id: 'mentor', label: 'AI Mentor', mobileLabel: 'Mentor', Icon: Sparkles },
-    { id: 'library', label: 'Library', mobileLabel: 'Library', Icon: Library },
-    { id: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
-    { id: 'learn', label: 'Learn', mobileLabel: 'Learn', Icon: BookOpen },
-    { id: 'plans', label: 'Plans', mobileLabel: 'Plans', Icon: CreditCard },
-    { id: 'referrals', label: 'Referrals', mobileLabel: 'Refer', Icon: Gift },
-    { id: 'account', label: 'Settings', mobileLabel: 'Settings', Icon: UserCheck },
+    { id: 'today', targetTab: 'today', label: 'Today', mobileLabel: 'Today', Icon: Home },
+    { id: 'cases', targetTab: 'cases', label: 'Cases', mobileLabel: 'Cases', Icon: FileStack },
+    { id: 'mentor', targetTab: 'mentor', label: 'AI Mentor', mobileLabel: 'Mentor', Icon: Sparkles },
+    { id: 'study', targetTab: 'library', label: 'Study', mobileLabel: 'Study', Icon: BookOpen },
+    { id: 'settings', targetTab: 'account', label: 'Settings', mobileLabel: 'Settings', Icon: Settings },
   ];
 
-  const mobileNavItems = navItems.filter(
-    (item) => item.id !== 'plans' && item.id !== 'referrals' && item.id !== 'learn',
-  );
+  const mobileNavItems = navItems;
+
+  useEffect(() => {
+    if (!helpMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (helpMenuRef.current && !helpMenuRef.current.contains(e.target as Node)) {
+        setHelpMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHelpMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [helpMenuOpen]);
 
   const runSafeUndo = useCallback(() => {
     if (!undoEntry) {
@@ -1749,13 +1797,13 @@ export default function App() {
                   aria-label="Primary navigation"
                   className={`flex flex-col gap-1.5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}
                 >
-                  {navItems.map(({ id, label, Icon }) => {
-                    const active = navTab === id;
+                  {navItems.map(({ id, targetTab, label, Icon }) => {
+                    const active = activeMajorGroup === id;
                     return (
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setNavTab(id)}
+                        onClick={() => setNavTab(targetTab)}
                         data-testid={`desktop-nav-${id}`}
                         aria-current={active ? 'page' : undefined}
                         aria-label={sidebarCollapsed ? label : undefined}
@@ -1857,9 +1905,26 @@ export default function App() {
                         </button>
                       </div>
                     )}
-                    <p className="px-3 pt-1 text-[10px] text-[#7B8D98] dark:text-[#6E8591]">
-                      Offline-first · AI Mentor
-                    </p>
+                    <div className="px-3 pt-1 flex items-center justify-between gap-2 text-[10px] text-[#7B8D98] dark:text-[#6E8591]">
+                      <a
+                        href="https://aryanony.pages.dev/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="sidebar-builder-link"
+                        className="hover:text-[#0F6B66] dark:hover:text-[#72C8C0] hover:underline truncate"
+                      >
+                        By Aaryan Gupta
+                      </a>
+                      <a
+                        href="https://t.me/+yBoyBg8jlf00ZDNl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="sidebar-telegram-link"
+                        className="hover:text-[#0F6B66] dark:hover:text-[#72C8C0] hover:underline shrink-0"
+                      >
+                        Telegram
+                      </a>
+                    </div>
                   </>
                 )}
               </div>
@@ -1923,15 +1988,6 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShortcutsModalOpen(true)}
-                      aria-label="Open Gestures and Shortcuts Guide"
-                      data-testid="mobile-shortcuts-btn"
-                      className="hidden sm:inline-flex min-h-[36px] min-w-[36px] rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] text-[#0F6B66] dark:text-[#72C8C0] items-center justify-center cursor-pointer"
-                    >
-                      <Keyboard className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setSignInModalOpen(true)}
                       aria-label={authSession ? 'Open signed in account' : 'Sign in to CaseQuill'}
                       data-testid="mobile-signin-btn"
@@ -1943,26 +1999,9 @@ export default function App() {
                         <LogIn className="w-4 h-4" aria-hidden="true" />
                       )}
                     </button>
-                    {!pwa.isInstalled && (
-                      <button
-                        type="button"
-                        onClick={() => setInstallGuideOpen(true)}
-                        aria-label="Install CaseQuill App"
-                        data-testid="mobile-install-guide-trigger"
-                        className="min-h-[36px] min-w-[36px] px-2 rounded-lg border border-[#0F6B66]/40 text-[11px] font-semibold text-[#0F6B66] dark:text-[#72C8C0] inline-flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span className="hidden sm:inline">Install</span>
-                      </button>
-                    )}
-                    {!isOnline ? (
+                    {!isOnline && (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6B4208] dark:text-[#F0B865]">
                         <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="hidden min-[380px]:inline">Offline</span>
-                      </span>
-                    ) : (
-                      <span className="hidden sm:inline text-xs font-medium text-[#526571] dark:text-[#A3B4BE]">
-                        Local
                       </span>
                     )}
                   </div>
@@ -2041,43 +2080,72 @@ export default function App() {
                     )}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setShortcutsModalOpen(true)}
-                    data-testid="topbar-shortcuts-btn"
-                    aria-label="Keyboard Shortcuts & Touch Gestures"
-                    title="Shortcuts (?)"
-                    className="cq-press h-9 px-2.5 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <Keyboard className="w-4 h-4" aria-hidden="true" />
-                    <kbd className="hidden xl:inline cq-keycap font-mono-code text-[10px] px-1 py-0.5 rounded text-[#172B36] dark:text-[#D2F2EE]">
-                      ?
-                    </kbd>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTourOpen(true)}
-                    data-testid="topbar-tour-btn"
-                    title="Quick 1-Min Tour"
-                    aria-label="Take Quick 1-Min Tour"
-                    className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#0F6B66] dark:text-[#72C8C0] hover:border-[#0EA5A0] inline-flex items-center justify-center shrink-0 cursor-pointer"
-                  >
-                    <Compass className="w-4 h-4" aria-hidden="true" />
-                  </button>
-
-                  {!pwa.isInstalled && (
+                  <div ref={helpMenuRef} className="relative shrink-0">
                     <button
                       type="button"
-                      onClick={() => setInstallGuideOpen(true)}
-                      data-testid="desktop-install-guide-trigger"
-                      title="Install CaseQuill App"
-                      aria-label="Install CaseQuill App"
-                      className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#172B36] dark:text-[#E2ECEF] hover:border-[#0EA5A0] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                      onClick={() => setHelpMenuOpen((open) => !open)}
+                      data-testid="topbar-help-menu-btn"
+                      aria-expanded={helpMenuOpen}
+                      aria-haspopup="menu"
+                      aria-label="Help, shortcuts, tour, and install"
+                      title="Help & shortcuts"
+                      className="cq-press w-9 h-9 rounded-lg border border-[#DFE7E7] dark:border-[#263B46] bg-white/88 dark:bg-[#112028]/88 text-[#526571] dark:text-[#A3B4BE] hover:text-[#0F6B66] hover:border-[#0EA5A0] inline-flex items-center justify-center cursor-pointer"
                     >
-                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <HelpCircle className="w-4 h-4" aria-hidden="true" />
                     </button>
-                  )}
+                    {helpMenuOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Help and app options"
+                        className="absolute right-0 mt-2 w-52 rounded-xl border border-[#DFE7E7] dark:border-[#263B46] bg-white dark:bg-[#112028] shadow-lg p-1.5 z-40 flex flex-col gap-0.5"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="topbar-shortcuts-btn"
+                          onClick={() => {
+                            setHelpMenuOpen(false);
+                            setShortcutsModalOpen(true);
+                          }}
+                          className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#F1F6F6] dark:hover:bg-[#182A33] inline-flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Keyboard className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#5EEAD4]" aria-hidden="true" />
+                            Shortcuts
+                          </span>
+                          <kbd className="cq-keycap font-mono-code text-[10px] px-1 py-0.5 rounded">?</kbd>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          data-testid="topbar-tour-btn"
+                          onClick={() => {
+                            setHelpMenuOpen(false);
+                            setTourOpen(true);
+                          }}
+                          className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#F1F6F6] dark:hover:bg-[#182A33] inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Compass className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#5EEAD4]" aria-hidden="true" />
+                          Quick 1-Min Tour
+                        </button>
+                        {!pwa.isInstalled && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            data-testid="desktop-install-guide-trigger"
+                            onClick={() => {
+                              setHelpMenuOpen(false);
+                              setInstallGuideOpen(true);
+                            }}
+                            className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-[#172B36] dark:text-[#E2ECEF] hover:bg-[#F1F6F6] dark:hover:bg-[#182A33] inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 text-[#0F6B66] dark:text-[#5EEAD4]" aria-hidden="true" />
+                            Install App
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -2123,6 +2191,81 @@ export default function App() {
               </header>
 
               <main className="flex-1 min-w-0">
+                {!isLoading && activeMajorGroup === 'study' && (
+                  <div className="px-4 sm:px-6 lg:px-8 pt-4">
+                    <div
+                      role="tablist"
+                      aria-label="Study sections"
+                      data-testid="study-section-tabs"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EEF3F4] dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46]"
+                    >
+                      {(
+                        [
+                          { id: 'library', label: 'Library' },
+                          { id: 'learn', label: 'Guides & Viva' },
+                        ] as const
+                      ).map((tab) => {
+                        const active = navTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            data-testid={`study-tab-${tab.id}`}
+                            onClick={() => setNavTab(tab.id)}
+                            className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                              active
+                                ? 'bg-white dark:bg-[#1A2F3A] text-[#0F6B66] dark:text-[#5EEAD4] shadow-xs'
+                                : 'text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {!isLoading && activeMajorGroup === 'settings' && (
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                    <div
+                      role="tablist"
+                      aria-label="Settings sections"
+                      data-testid="settings-section-tabs"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EEF3F4] dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46]"
+                    >
+                      {(
+                        [
+                          { id: 'account', label: 'Account' },
+                          { id: 'plans', label: 'Plans' },
+                          { id: 'referrals', label: 'Referrals' },
+                        ] as const
+                      ).map((tab) => {
+                        const active = navTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            data-testid={`settings-section-tab-${tab.id}`}
+                            onClick={() => setNavTab(tab.id)}
+                            className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                              active
+                                ? 'bg-white dark:bg-[#1A2F3A] text-[#0F6B66] dark:text-[#5EEAD4] shadow-xs'
+                                : 'text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {isLoading ? (
                   <AppInitLoader />
                 ) : navTab === 'today' ? (
@@ -2357,13 +2500,13 @@ export default function App() {
                 className="md:hidden fixed bottom-0 inset-x-0 z-30 cq-glass-bar border-t border-[#DFE7E7]/85 dark:border-[#263B46]/85 safe-pb"
               >
                 <div className="grid grid-cols-5 h-16">
-                  {mobileNavItems.map(({ id, mobileLabel, Icon }) => {
-                    const active = navTab === id;
+                  {mobileNavItems.map(({ id, targetTab, mobileLabel, Icon }) => {
+                    const active = activeMajorGroup === id;
                     return (
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setNavTab(id)}
+                        onClick={() => setNavTab(targetTab)}
                         data-testid={`mobile-nav-${id}`}
                         aria-current={active ? 'page' : undefined}
                         className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${

@@ -1148,6 +1148,38 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
                   de-identification guards, CaseQuill supports Indian MBBS students and interns in
                   building disciplined clinical reasoning habits.
                 </p>
+                <div className="pt-2 border-t border-[#DFE7E7] dark:border-[#263B46] flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <span className="font-bold text-[#172B36] dark:text-[#E2ECEF]">Aaryan Gupta</span>{' '}
+                    <span className="text-[#526571] dark:text-[#A3B4BE]">· Owner, Developer &amp; Builder</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                    <a
+                      href="https://aryanony.pages.dev/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0F6B66] dark:text-[#72C8C0] hover:underline"
+                    >
+                      Portfolio
+                    </a>
+                    <a
+                      href="https://linkedin.com/in/aryanony/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0F6B66] dark:text-[#72C8C0] hover:underline"
+                    >
+                      LinkedIn
+                    </a>
+                    <a
+                      href="https://t.me/+yBoyBg8jlf00ZDNl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0F6B66] dark:text-[#72C8C0] hover:underline"
+                    >
+                      Telegram Community
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
             <ProductEcosystemDiagram />
@@ -1713,9 +1745,40 @@ export const PublicSiteApp: React.FC<PublicSiteAppProps> = ({
             <PublicConsentFooterTrigger />
           </div>
         </div>
-        <div className="border-t border-[#DFE7E7] dark:border-[#263B46] py-4 px-4 text-center text-[11px] text-[#526571] dark:text-[#A3B4BE]">
-          CaseQuill · Educational Clinical Documentation Workspace · Gate 0 (Zero AI) · Legal
-          policies and clinical templates are Draft v1 pending qualified review.
+        <div className="border-t border-[#DFE7E7] dark:border-[#263B46] py-4 px-4 text-center text-[11px] text-[#526571] dark:text-[#A3B4BE] space-y-1">
+          <div>
+            CaseQuill · Educational Clinical Documentation Workspace · Gate 0 (Zero AI) · Legal
+            policies and clinical templates are Draft v1 pending qualified review.
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>
+              Built by{' '}
+              <a
+                href="https://aryanony.pages.dev/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#0F6B66] dark:text-[#72C8C0] hover:underline"
+              >
+                Aaryan Gupta
+              </a>
+            </span>
+            <a
+              href="https://linkedin.com/in/aryanony/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#0F6B66] dark:hover:text-[#72C8C0] hover:underline"
+            >
+              LinkedIn
+            </a>
+            <a
+              href="https://t.me/+yBoyBg8jlf00ZDNl"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#0F6B66] dark:hover:text-[#72C8C0] hover:underline"
+            >
+              Official Telegram Group
+            </a>
+          </div>
         </div>
       </footer>
 

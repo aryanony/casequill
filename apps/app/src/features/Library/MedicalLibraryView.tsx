@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AiGovernanceMode,
   BookBookmark,
@@ -23,6 +23,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -38,6 +39,18 @@ import {
   saveLibraryState,
   type LibraryLocalState,
 } from '../../lib/library-store.ts';
+import { StudyLensRenderer } from './StudyLensRenderer.tsx';
+import {
+  DEFAULT_STUDY_LENS,
+  STUDY_GOAL_OPTIONS,
+  STUDY_LENGTH_OPTIONS,
+  STUDY_TONE_OPTIONS,
+  getLensBadgeLabel,
+  loadStudyLensPrefs,
+  saveStudyLensPrefs,
+  type StudyGoalId,
+  type StudyLensPrefs,
+} from './study-lens.ts';
 
 export interface MedicalLibraryViewProps {
   activeSpecialty?: string;
@@ -70,14 +83,60 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
   const [activePageNum, setActivePageNum] = useState<number>(1);
   const [inBookSearch, setInBookSearch] = useState('');
   const [distractionFree, setDistractionFree] = useState(false);
-  const [readingTheme, setReadingTheme] = useState<'light' | 'paper' | 'dark'>('light');
+  const [readingTheme, setReadingTheme] = useState<'light' | 'paper' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      const saved = window.localStorage.getItem('casequill.reader_theme.v1');
+      return saved === 'paper' || saved === 'dark' ? saved : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [fontScale, setFontScale] = useState<number>(1);
   const [lineSpacing, setLineSpacing] = useState<'normal' | 'relaxed'>('relaxed');
+  const [studyLens, setStudyLens] = useState<StudyLensPrefs>(() => loadStudyLensPrefs());
+  const [tuneOpen, setTuneOpen] = useState(false);
+  const tuneRef = useRef<HTMLDivElement | null>(null);
   const [showOriginalPdf, setShowOriginalPdf] = useState(false);
   const [showToc, setShowToc] = useState(true);
   const [noteDraft, setNoteDraft] = useState('');
   const [highlightDraft, setHighlightDraft] = useState('');
   const [showNoteComposer, setShowNoteComposer] = useState(false);
+
+  const updateStudyLens = (patch: Partial<StudyLensPrefs>) => {
+    setStudyLens((prev) => {
+      const next = { ...prev, ...patch };
+      saveStudyLensPrefs(next);
+      return next;
+    });
+  };
+
+  const changeReadingTheme = (theme: 'light' | 'paper' | 'dark') => {
+    setReadingTheme(theme);
+    try {
+      window.localStorage.setItem('casequill.reader_theme.v1', theme);
+    } catch {
+      // Safe noop in restricted storage
+    }
+  };
+
+  useEffect(() => {
+    if (!tuneOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (tuneRef.current && !tuneRef.current.contains(event.target as Node)) {
+        setTuneOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTuneOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [tuneOpen]);
 
   // Upload authorized personal study reference modal
   const [showUpload, setShowUpload] = useState(false);
@@ -358,9 +417,17 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
     setRagOpen(false);
   };
 
+  const isPaperSurface = readingTheme === 'paper';
+  const hasCustomLens =
+    studyLens.goal !== 'full_book' ||
+    studyLens.tone !== 'standard' ||
+    studyLens.format !== 'reading' ||
+    studyLens.length !== 'balanced';
+  const activeLensLabel = getLensBadgeLabel(studyLens);
+
   const readerSurfaceClass =
     readingTheme === 'paper'
-      ? 'bg-[#F8F3E8] text-[#2A241A] border-[#E3D8C2]'
+      ? `cq-paper-sheet border-[#D6C5A3] ${studyLens.inkLines ? 'cq-paper-sheet-ruled' : ''}`
       : readingTheme === 'dark'
         ? 'bg-[#0F1E26] text-[#E6EFF2] border-[#263B46]'
         : 'bg-white text-[#172B36] border-[#DFE7E7]';
@@ -506,10 +573,12 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
           )}
 
           {/* Main Reader Pane */}
-          <article className={`rounded-2xl border p-5 sm:p-7 space-y-5 shadow-xs ${readerSurfaceClass}`}>
+          <article
+            className={`rounded-2xl border p-5 sm:p-7 ${isPaperSurface ? 'pl-6 pr-4 sm:pl-11 sm:pr-8' : ''} space-y-5 shadow-xs ${readerSurfaceClass}`}
+          >
             {/* Reader Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-current/10 text-xs">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {!distractionFree && (
                   <button
                     type="button"
@@ -519,6 +588,172 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
                     {showToc ? 'Hide TOC' : 'Contents'}
                   </button>
                 )}
+
+                {/* Minimal Study Goal Picker */}
+                <label className="sr-only" htmlFor="reader-study-goal">
+                  Study purpose
+                </label>
+                <select
+                  id="reader-study-goal"
+                  data-testid="reader-study-goal"
+                  value={studyLens.goal}
+                  onChange={(e) => updateStudyLens({ goal: e.target.value as StudyGoalId })}
+                  title="Choose how you want to study this page"
+                  className={`h-8 sm:h-7 pl-2 pr-7 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                    isPaperSurface
+                      ? 'bg-[#FBF5E8] border-[#CBB896] text-[#231A11]'
+                      : 'border-current/20 bg-transparent'
+                  }`}
+                >
+                  {STUDY_GOAL_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Compact Tune Popover (Format, Style, Length, Ruled Ink Lines) */}
+                <div className="relative" ref={tuneRef}>
+                  <button
+                    type="button"
+                    data-testid="reader-study-tune-btn"
+                    aria-expanded={tuneOpen}
+                    onClick={() => setTuneOpen((v) => !v)}
+                    className={`h-7 px-2 rounded-md border inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer ${
+                      tuneOpen || studyLens.format === 'visual' || studyLens.tone !== 'standard' || studyLens.inkLines
+                        ? isPaperSurface
+                          ? 'border-[#19594D] bg-[#E9EFE4] text-[#154F44]'
+                          : 'border-[#0F6B66] bg-[#E6F3F1] dark:bg-[#084E4A] text-[#084E4A] dark:text-[#D2F2EE]'
+                        : 'border-current/20'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
+                    <span>Tune</span>
+                  </button>
+
+                  {tuneOpen && (
+                    <div
+                      data-testid="reader-study-tune-popover"
+                      role="dialog"
+                      aria-label="Study reading options"
+                      className={`absolute left-0 top-9 z-30 w-64 rounded-xl border p-3 space-y-3 shadow-lg ${
+                        isPaperSurface
+                          ? 'bg-[#FBF5E8] border-[#C5B290] text-[#231A11]'
+                          : 'bg-white dark:bg-[#112028] border-[#DFE7E7] dark:border-[#263B46] text-[#172B36] dark:text-[#E2ECEF]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                          Reading Lens
+                        </span>
+                        {hasCustomLens || studyLens.inkLines ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStudyLens(DEFAULT_STUDY_LENS);
+                              saveStudyLensPrefs(DEFAULT_STUDY_LENS);
+                            }}
+                            className="text-[10px] font-semibold underline opacity-75 hover:opacity-100 cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-semibold opacity-70">Format</div>
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              { id: 'reading', label: 'Reading' },
+                              { id: 'visual', label: 'Visual Map' },
+                            ] as const
+                          ).map((fmt) => (
+                            <button
+                              key={fmt.id}
+                              type="button"
+                              data-testid={`tune-format-${fmt.id}`}
+                              onClick={() => updateStudyLens({ format: fmt.id })}
+                              className={`h-7 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                                studyLens.format === fmt.id
+                                  ? isPaperSurface
+                                    ? 'border-[#19594D] bg-[#19594D] text-[#FBF6EA]'
+                                    : 'border-[#0F6B66] bg-[#0F6B66] text-white'
+                                  : 'border-current/15 opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              {fmt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-semibold opacity-70">Style</div>
+                        <div className="flex flex-col gap-1">
+                          {STUDY_TONE_OPTIONS.map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              data-testid={`tune-tone-${t.id}`}
+                              onClick={() => updateStudyLens({ tone: t.id })}
+                              className={`h-7 px-2.5 rounded-md border text-left text-[11px] font-semibold cursor-pointer ${
+                                studyLens.tone === t.id
+                                  ? isPaperSurface
+                                    ? 'border-[#19594D] bg-[#19594D] text-[#FBF6EA]'
+                                    : 'border-[#0F6B66] bg-[#0F6B66] text-white'
+                                  : 'border-current/15 opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              {t.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-semibold opacity-70">Length</div>
+                        <div className="grid grid-cols-3 gap-1">
+                          {STUDY_LENGTH_OPTIONS.map((len) => (
+                            <button
+                              key={len.id}
+                              type="button"
+                              data-testid={`tune-length-${len.id}`}
+                              onClick={() => updateStudyLens({ length: len.id })}
+                              className={`h-7 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                                studyLens.length === len.id
+                                  ? isPaperSurface
+                                    ? 'border-[#19594D] bg-[#19594D] text-[#FBF6EA]'
+                                    : 'border-[#0F6B66] bg-[#0F6B66] text-white'
+                                  : 'border-current/15 opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              {len.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {isPaperSurface && (
+                        <label className="flex items-center justify-between pt-2 border-t border-current/10 text-[11px] font-semibold cursor-pointer">
+                          <span>Ruled ink lines</span>
+                          <input
+                            type="checkbox"
+                            data-testid="tune-ink-lines"
+                            checked={studyLens.inkLines}
+                            onChange={(e) => updateStudyLens({ inkLines: e.target.checked })}
+                            className="accent-[#19594D] w-3.5 h-3.5 cursor-pointer"
+                          />
+                        </label>
+                      )}
+
+                      <p className="text-[10px] opacity-60 leading-snug pt-1 border-t border-current/10">
+                        Saved privately on this device. Instant, offline-ready.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setFontScale((s) => Math.max(0.85, Number((s - 0.1).toFixed(2))))}
@@ -548,12 +783,18 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setReadingTheme(t)}
-                    className={`h-7 px-2 rounded-md border capitalize cursor-pointer ${
-                      readingTheme === t ? 'border-[#0F6B66] font-bold' : 'border-current/20 opacity-75'
+                    data-testid={`reader-theme-${t}`}
+                    onClick={() => changeReadingTheme(t)}
+                    aria-pressed={readingTheme === t}
+                    className={`h-7 px-2.5 rounded-md border capitalize cursor-pointer ${
+                      readingTheme === t
+                        ? t === 'paper'
+                          ? 'border-[#19594D] bg-[#EFE4CC] text-[#154F44] font-bold'
+                          : 'border-[#0F6B66] font-bold'
+                        : 'border-current/20 opacity-75 hover:opacity-100'
                     }`}
                   >
-                    {t}
+                    {t === 'paper' ? 'Paper & Ink' : t}
                   </button>
                 ))}
               </div>
@@ -568,10 +809,30 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
             ) : (
               <>
                 <header className="space-y-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F6B66] dark:text-[#72C8C0]">
-                    {currentPage.chapter}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                        isPaperSurface ? 'text-[#19594D]' : 'text-[#0F6B66] dark:text-[#72C8C0]'
+                      }`}
+                    >
+                      {currentPage.chapter}
+                    </div>
+                    {hasCustomLens && (
+                      <span
+                        data-testid="reader-active-lens-label"
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                          isPaperSurface
+                            ? 'border-[#19594D]/30 bg-[#E9EFE4]/75 text-[#154F44]'
+                            : 'border-[#0F6B66]/30 bg-[#E6F3F1]/70 dark:bg-[#084E4A]/45 text-[#084E4A] dark:text-[#CCF5EF]'
+                        }`}
+                      >
+                        {activeLensLabel}
+                      </span>
+                    )}
                   </div>
-                  <h3 className="font-headline text-xl font-bold">{currentPage.section}</h3>
+                  <h3 className={`text-xl font-bold ${isPaperSurface ? 'font-serif text-[#231A11]' : 'font-headline'}`}>
+                    {currentPage.section}
+                  </h3>
                   <div className="flex items-center gap-2 text-[11px] opacity-75">
                     <span>Page {currentPage.pageNumber} of {activePages.length}</span>
                     {currentPage.ocrRequired && (
@@ -587,12 +848,15 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
                   </div>
                 </header>
 
-                <div
-                  className={`${lineSpacing === 'relaxed' ? 'leading-8' : 'leading-6'} whitespace-pre-line select-text`}
-                  style={{ fontSize: `${Math.round(15 * fontScale)}px` }}
-                >
-                  {currentPage.text}
-                </div>
+                <StudyLensRenderer
+                  sectionTitle={currentPage.section}
+                  chapterTitle={currentPage.chapter}
+                  text={currentPage.text}
+                  prefs={studyLens}
+                  fontScale={fontScale}
+                  lineSpacing={lineSpacing}
+                  isPaper={isPaperSurface}
+                />
               </>
             )}
 
@@ -692,6 +956,7 @@ export const MedicalLibraryView: React.FC<MedicalLibraryViewProps> = ({
               onJumpToCitation={jumpToCitation}
               onClose={() => setRagOpen(false)}
               activeBookTitle={activeBook.title}
+              activeLensLabel={hasCustomLens ? activeLensLabel : undefined}
             />
           )}
         </div>
@@ -1015,6 +1280,7 @@ interface RagChatPanelProps {
   onJumpToCitation: (bookId: string, pageNumber: number) => void;
   onClose: () => void;
   activeBookTitle?: string;
+  activeLensLabel?: string;
 }
 
 const RagChatPanel: React.FC<RagChatPanelProps> = ({
@@ -1029,6 +1295,7 @@ const RagChatPanel: React.FC<RagChatPanelProps> = ({
   onJumpToCitation,
   onClose,
   activeBookTitle,
+  activeLensLabel,
 }) => (
   <aside
     data-testid="rag-chat-panel"
@@ -1037,9 +1304,16 @@ const RagChatPanel: React.FC<RagChatPanelProps> = ({
   >
     <div className="p-3.5 border-b border-[#DFE7E7] dark:border-[#263B46] space-y-2.5 bg-[#F4FAF9] dark:bg-[#0E2428]">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0]" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-[#172B36] dark:text-[#E2ECEF]">Ask Library</h3>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Sparkles className="w-4 h-4 text-[#0F6B66] dark:text-[#72C8C0] shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-[#172B36] dark:text-[#E2ECEF] leading-tight">Ask Library</h3>
+            {activeLensLabel && (
+              <p className="text-[10px] text-[#0F6B66] dark:text-[#72C8C0] truncate">
+                Study view: {activeLensLabel}
+              </p>
+            )}
+          </div>
         </div>
         <button type="button" onClick={onClose} aria-label="Close Ask Library" className="cursor-pointer p-1">
           <X className="w-4 h-4" />

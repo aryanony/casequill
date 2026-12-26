@@ -72,10 +72,16 @@ export interface NotificationUserPreferences {
 const INBOX_STORAGE_KEY = 'casequill_notification_inbox_v1';
 const PREFS_STORAGE_KEY = 'casequill_notification_prefs_v1';
 
+const NOISY_DEFAULT_OFF_CATEGORIES: ReadonlySet<NotificationCategory> = new Set([
+  'information',
+  'reminder',
+  'update_release',
+]);
+
 export function buildDefaultNotificationPrefs(): NotificationUserPreferences {
   const enabledCategories = {} as Record<NotificationCategory, boolean>;
   for (const cat of ALL_NOTIFICATION_CATEGORIES) {
-    enabledCategories[cat] = true;
+    enabledCategories[cat] = !NOISY_DEFAULT_OFF_CATEGORIES.has(cat);
   }
   return {
     inAppToastsEnabled: true,
@@ -87,7 +93,7 @@ export function buildDefaultNotificationPrefs(): NotificationUserPreferences {
     },
     enabledCategories,
     sound: { ...DEFAULT_SOUND_PREFERENCES },
-    maxHistoryItems: 60,
+    maxHistoryItems: 30,
   };
 }
 
@@ -180,77 +186,25 @@ export function saveNotificationPreferences(prefs: NotificationUserPreferences):
 }
 
 export function buildSeedNotifications(): CaseQuillNotificationItem[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'notif_seed_privacy',
-      category: 'security',
-      priority: 'high',
-      title: 'Local-first privacy guard active',
-      message:
-        'Case drafts save locally on your device. Browser notifications never contain clinical text or patient IDs.',
-      createdAt: new Date(now - 1000 * 60 * 15).toISOString(),
-      read: false,
-      dedupeKey: 'seed-privacy',
-      deliveryStatus: 'delivered_in_app',
-      soundCue: 'important_warning',
-      action: {
-        label: 'Privacy & Notifications',
-        targetSurface: 'app',
-        targetNavTab: 'account',
-      },
-    },
-    {
-      id: 'notif_seed_sync_ready',
-      category: 'sync_offline',
-      priority: 'normal',
-      title: 'Offline workspace initialized',
-      message:
-        'IndexedDB draft storage is ready. When cloud sign-in is connected, queued updates sync automatically.',
-      createdAt: new Date(now - 1000 * 60 * 45).toISOString(),
-      read: false,
-      dedupeKey: 'seed-sync',
-      deliveryStatus: 'delivered_in_app',
-      soundCue: 'sync_complete',
-      action: {
-        label: 'Review Cases',
-        targetSurface: 'app',
-        targetNavTab: 'cases',
-      },
-    },
-    {
-      id: 'notif_seed_release_stage16',
-      category: 'update_release',
-      priority: 'low',
-      title: 'Workspace UI & sound controls updated',
-      message:
-        'Quiet hours, category sound preferences, and semantic status badges are now available in Account.',
-      createdAt: new Date(now - 1000 * 60 * 120).toISOString(),
-      read: true,
-      dedupeKey: 'seed-release-16',
-      deliveryStatus: 'delivered_in_app',
-      soundCue: 'new_notification',
-      action: {
-        label: 'Open Knowledge Hub',
-        targetSurface: 'docs',
-      },
-    },
-  ];
+  // Keep initial inbox clean — only real, actionable events appear here.
+  return [];
 }
 
 export function readNotificationInbox(): CaseQuillNotificationItem[] {
-  if (typeof window === 'undefined') return buildSeedNotifications();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(INBOX_STORAGE_KEY);
-    if (!raw) {
-      const seed = buildSeedNotifications();
-      window.localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as CaseQuillNotificationItem[];
-    return Array.isArray(parsed) ? parsed : buildSeedNotifications();
+    if (!Array.isArray(parsed)) return [];
+    // Automatically purge legacy fake seeded notices from older sessions
+    const cleaned = parsed.filter((item) => item && !String(item.id).startsWith('notif_seed_'));
+    if (cleaned.length !== parsed.length) {
+      window.localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
-    return buildSeedNotifications();
+    return [];
   }
 }
 
@@ -299,21 +253,21 @@ export function enqueueNotificationPure(
     };
   }
 
-  const dedupeWindow = input.dedupeWindowMs ?? 4000;
-  if (input.dedupeKey) {
-    const duplicate = currentItems.find((item) => {
-      if (item.dedupeKey !== input.dedupeKey) return false;
-      const age = nowMs - new Date(item.createdAt).getTime();
-      return age >= 0 && age < dedupeWindow;
-    });
-    if (duplicate) {
-      return {
-        nextItems: [...currentItems],
-        createdItem: null,
-        suppressedByDedupe: true,
-        suppressedByCategory: false,
-      };
-    }
+  const dedupeWindow = input.dedupeWindowMs ?? 1_800_000;
+  const dedupeKey = input.dedupeKey ?? `${input.category}:${input.title.trim().toLowerCase()}`;
+  const duplicate = currentItems.find((item) => {
+    const itemKey = item.dedupeKey ?? `${item.category}:${item.title.trim().toLowerCase()}`;
+    if (itemKey !== dedupeKey) return false;
+    const age = nowMs - new Date(item.createdAt).getTime();
+    return age >= 0 && age < dedupeWindow;
+  });
+  if (duplicate) {
+    return {
+      nextItems: [...currentItems],
+      createdItem: null,
+      suppressedByDedupe: true,
+      suppressedByCategory: false,
+    };
   }
 
   const meta = NOTIFICATION_CATEGORY_META[input.category];

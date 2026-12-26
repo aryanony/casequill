@@ -80,9 +80,9 @@ export interface SoundPreferences {
 }
 
 export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
-  soundsEnabled: true,
+  soundsEnabled: false,
   masterMuted: false,
-  volume: 0.45,
+  volume: 0.35,
   disabledCategories: [],
 };
 

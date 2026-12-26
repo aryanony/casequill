@@ -124,33 +124,50 @@ const FEEDBACK_STATUSES: FeedbackWorkflowStatus[] = [
   'closed',
 ];
 
+type AdminGroupId = 'overview_group' | 'clinical_group' | 'growth_group' | 'platform_group' | 'security_group';
+
 const NAV_ITEMS: Array<{
   id: AdminModuleId;
   label: string;
   shortLabel: string;
+  group: AdminGroupId;
   Icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'overview', label: 'Command Centre', shortLabel: 'Overview', Icon: LayoutDashboard },
-  { id: 'monetisation_pricing', label: 'Pricing & Plans', shortLabel: 'Pricing', Icon: IndianRupee },
-  { id: 'growth_marketing', label: 'Growth & Marketing', shortLabel: 'Growth', Icon: Gift },
-  { id: 'analytics_intel', label: 'Analytics & Insights (12)', shortLabel: 'Analytics', Icon: BarChart3 },
-  { id: 'device_compat', label: 'Browser & Device Compat', shortLabel: 'Devices', Icon: Cpu },
-  { id: 'seo_marketing', label: 'SEO, GEO & Growth', shortLabel: 'SEO/GEO', Icon: Globe },
-  { id: 'notifications_ops', label: 'Notifications & Visual Ops', shortLabel: 'Notify', Icon: Bell },
-  { id: 'storage_cost_ops', label: 'Storage, Backups & Cost Ops', shortLabel: 'Storage', Icon: HardDrive },
-  { id: 'setup_wizard', label: 'Guided Setup Wizard', shortLabel: 'Wizard', Icon: Wrench },
-  { id: 'environments', label: 'Environments', shortLabel: 'Envs', Icon: Layers },
-  { id: 'credentials', label: 'Credential Registry', shortLabel: 'Creds', Icon: KeyRound },
-  { id: 'deployments', label: 'Deployments & Releases', shortLabel: 'Releases', Icon: Rocket },
-  { id: 'database', label: 'Database Operations', shortLabel: 'Database', Icon: Database },
-  { id: 'feature_flags', label: 'Feature Flags', shortLabel: 'Flags', Icon: Flag },
-  { id: 'security', label: 'Security & RBAC', shortLabel: 'Security', Icon: Shield },
-  { id: 'feedback', label: 'Feedback Intelligence', shortLabel: 'Feedback', Icon: MessageSquare },
-  { id: 'clinical_content', label: 'Clinical Templates', shortLabel: 'Templates', Icon: ClipboardCheck },
-  { id: 'medical_library', label: 'Medical Library & OCR', shortLabel: 'Library', Icon: BookOpen },
-  { id: 'users_privacy', label: 'Users & Privacy Ops', shortLabel: 'Privacy', Icon: Users },
-  { id: 'ai_management', label: 'AI Management Centre', shortLabel: 'AI Gate', Icon: Cpu },
-  { id: 'monitoring_audit', label: 'Monitoring & Audit', shortLabel: 'Audit', Icon: Activity },
+  { id: 'overview', label: 'Command Centre', shortLabel: 'Overview', group: 'overview_group', Icon: LayoutDashboard },
+  { id: 'analytics_intel', label: 'Analytics & Insights', shortLabel: 'Analytics', group: 'overview_group', Icon: BarChart3 },
+  { id: 'monitoring_audit', label: 'Monitoring & Audit', shortLabel: 'Audit', group: 'overview_group', Icon: Activity },
+  { id: 'medical_library', label: 'Medical Library & OCR', shortLabel: 'Library & OCR', group: 'clinical_group', Icon: BookOpen },
+  { id: 'clinical_content', label: 'Clinical Templates', shortLabel: 'Templates', group: 'clinical_group', Icon: ClipboardCheck },
+  { id: 'feedback', label: 'Feedback Intelligence', shortLabel: 'Feedback', group: 'clinical_group', Icon: MessageSquare },
+  { id: 'monetisation_pricing', label: 'Pricing & Plans', shortLabel: 'Pricing', group: 'growth_group', Icon: IndianRupee },
+  { id: 'growth_marketing', label: 'Growth & Referrals', shortLabel: 'Growth', group: 'growth_group', Icon: Gift },
+  { id: 'seo_marketing', label: 'SEO & GEO', shortLabel: 'SEO/GEO', group: 'growth_group', Icon: Globe },
+  { id: 'notifications_ops', label: 'Notifications', shortLabel: 'Notify', group: 'growth_group', Icon: Bell },
+  { id: 'setup_wizard', label: 'Guided Setup', shortLabel: 'Setup', group: 'platform_group', Icon: Wrench },
+  { id: 'environments', label: 'Environments', shortLabel: 'Envs', group: 'platform_group', Icon: Layers },
+  { id: 'deployments', label: 'Deployments', shortLabel: 'Releases', group: 'platform_group', Icon: Rocket },
+  { id: 'database', label: 'Database', shortLabel: 'Database', group: 'platform_group', Icon: Database },
+  { id: 'storage_cost_ops', label: 'Storage & Costs', shortLabel: 'Storage', group: 'platform_group', Icon: HardDrive },
+  { id: 'device_compat', label: 'Devices', shortLabel: 'Devices', group: 'platform_group', Icon: Cpu },
+  { id: 'feature_flags', label: 'Feature Flags', shortLabel: 'Flags', group: 'platform_group', Icon: Flag },
+  { id: 'security', label: 'Security & RBAC', shortLabel: 'Security', group: 'security_group', Icon: Shield },
+  { id: 'credentials', label: 'Credentials', shortLabel: 'Keys', group: 'security_group', Icon: KeyRound },
+  { id: 'ai_management', label: 'AI Gate', shortLabel: 'AI Gate', group: 'security_group', Icon: Cpu },
+  { id: 'users_privacy', label: 'Users & Privacy', shortLabel: 'Privacy', group: 'security_group', Icon: Users },
+];
+
+const ADMIN_NAV_GROUPS: Array<{
+  id: AdminGroupId;
+  label: string;
+  shortLabel: string;
+  defaultModule: AdminModuleId;
+  Icon: React.FC<{ className?: string }>;
+}> = [
+  { id: 'overview_group', label: 'Overview', shortLabel: 'Overview', defaultModule: 'overview', Icon: LayoutDashboard },
+  { id: 'clinical_group', label: 'Clinical & Library', shortLabel: 'Clinical', defaultModule: 'medical_library', Icon: BookOpen },
+  { id: 'growth_group', label: 'Growth & Plans', shortLabel: 'Growth', defaultModule: 'monetisation_pricing', Icon: IndianRupee },
+  { id: 'platform_group', label: 'Platform & Infra', shortLabel: 'Platform', defaultModule: 'setup_wizard', Icon: Layers },
+  { id: 'security_group', label: 'Security & AI', shortLabel: 'Security', defaultModule: 'security', Icon: Shield },
 ];
 
 export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => {
@@ -171,6 +188,10 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
 
   const envMeta = ENV_META[activeEnv];
   const currentEnvConfig = state.environments[activeEnv];
+  const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
+  const activeGroupId: AdminGroupId = activeNavMeta.group;
+  const activeGroupMeta = ADMIN_NAV_GROUPS.find((g) => g.id === activeGroupId) ?? ADMIN_NAV_GROUPS[0];
+  const activeGroupItems = NAV_ITEMS.filter((n) => n.group === activeGroupId);
 
   const appendAudit = (entry: Omit<AdminAuditRecord, 'id' | 'timestamp'>) => {
     const record: AdminAuditRecord = {
@@ -611,23 +632,23 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
 
             <nav
               aria-label="Admin module navigation"
-              className={`flex flex-col gap-1 w-full ${sidebarCollapsed ? 'items-center' : ''}`}
+              className={`flex flex-col gap-1.5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}
             >
-              {NAV_ITEMS.map(({ id, label, Icon }) => {
-                const active = activeModule === id;
+              {ADMIN_NAV_GROUPS.map(({ id, label, defaultModule, Icon }) => {
+                const active = activeGroupId === id;
                 return (
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setActiveModule(id)}
+                    onClick={() => setActiveModule(defaultModule)}
                     data-testid={`admin-nav-${id}`}
                     aria-current={active ? 'page' : undefined}
                     aria-label={sidebarCollapsed ? label : undefined}
                     title={sidebarCollapsed ? label : undefined}
-                    className={`cq-press rounded-xl border text-xs font-semibold flex items-center transition-all cursor-pointer ${
+                    className={`cq-press rounded-xl border text-sm font-semibold flex items-center transition-all cursor-pointer ${
                       sidebarCollapsed
                         ? 'w-11 h-11 px-0 justify-center'
-                        : 'w-full min-h-[40px] px-3 gap-2.5'
+                        : 'w-full min-h-[44px] px-3 gap-2.5'
                     } ${
                       active
                         ? 'bg-gradient-to-r from-[#E6F3F1] to-[#E5F6FA] dark:from-[#0C4646]/80 dark:to-[#0E3A4F]/75 text-[#084E4A] dark:text-[#D2F2EE] border-[#0EA5A0]/40 dark:border-[#2DD4BF]/40 shadow-[0_4px_12px_-4px_rgba(14,165,160,0.34)]'
@@ -679,7 +700,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h1 className="font-headline text-base sm:text-lg font-bold text-[#172B36] dark:text-[#E2ECEF] truncate">
-                    {NAV_ITEMS.find((n) => n.id === activeModule)?.label}
+                    {activeNavMeta.label}
                   </h1>
                   <HelpTooltip
                     title="What can Admins see?"
@@ -687,7 +708,7 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
                   />
                 </div>
                 <p className="text-[11px] text-[#526571] dark:text-[#A3B4BE]">
-                  Safe Operations Panel · No Raw Passwords · No Private Clinical Case Access · AI Safely Locked Off
+                  {activeGroupMeta.label} · Safe Operations Panel · AI Safely Locked Off
                 </p>
               </div>
             </div>
@@ -732,18 +753,18 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
             </div>
           </header>
 
-          {/* Mobile Horizontal Module Strip */}
+          {/* Mobile Horizontal Section Strip */}
           <nav
             aria-label="Mobile admin modules"
             className="md:hidden flex items-center gap-1.5 overflow-x-auto cq-scroller-x px-3 py-2 bg-white/88 dark:bg-[#112028]/88 backdrop-blur-md border-b border-[#DFE7E7] dark:border-[#263B46]"
           >
-            {NAV_ITEMS.map(({ id, shortLabel }) => (
+            {ADMIN_NAV_GROUPS.map(({ id, shortLabel, defaultModule }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveModule(id)}
+                onClick={() => setActiveModule(defaultModule)}
                 className={`cq-press min-h-[36px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap transition-all ${
-                  activeModule === id
+                  activeGroupId === id
                     ? 'cq-tab-active'
                     : 'border-transparent text-[#526571] dark:text-[#A3B4BE]'
                 }`}
@@ -754,6 +775,35 @@ export const AdminApp: React.FC<AdminAppProps> = ({ onReturnToClinicalApp }) => 
           </nav>
 
           <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
+            {/* Compact Sub-Tabs for Active Major Section */}
+            <div
+              role="tablist"
+              aria-label={`${activeGroupMeta.label} tabs`}
+              data-testid="admin-group-tabs"
+              className="flex items-center gap-1 p-1 rounded-xl bg-[#EEF3F4] dark:bg-[#112028] border border-[#DFE7E7] dark:border-[#263B46] overflow-x-auto cq-scroller-x w-fit max-w-full"
+            >
+              {activeGroupItems.map((item) => {
+                const active = activeModule === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`admin-subtab-${item.id}`}
+                    onClick={() => setActiveModule(item.id)}
+                    className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? 'bg-white dark:bg-[#1A2F3A] text-[#0F6B66] dark:text-[#5EEAD4] shadow-xs'
+                        : 'text-[#526571] dark:text-[#A3B4BE] hover:text-[#172B36] dark:hover:text-[#E2ECEF]'
+                    }`}
+                  >
+                    {item.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Audit Reason & Production Confirmation Bar */}
             <section
               aria-label="Change governance bar"
